@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "Zoeken…",
   "admin.shell.sortMenu.label": "Sorteren: {label}",
   "ui.editor.youtubePrompt": "Plak de URL van de YouTube-video:",
-  "admin.shell.rail.waitingForReview": "{count} wachten op beoordeling"
+  "admin.shell.rail.waitingForReview": "{count, plural, one {# post wacht op beoordeling} other {# posts wachten op beoordeling}}"
 }

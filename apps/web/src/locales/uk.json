@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "Пошук…",
   "admin.shell.sortMenu.label": "Сортування: {label}",
   "ui.editor.youtubePrompt": "Вставте посилання на відео YouTube:",
-  "admin.shell.rail.waitingForReview": "На перевірці: {count}"
+  "admin.shell.rail.waitingForReview": "{count, plural, one {# допис чекає на перевірку} few {# дописи чекають на перевірку} many {# дописів чекають на перевірку} other {# допису чекає на перевірку}}"
 }

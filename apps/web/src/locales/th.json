@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "ค้นหา…",
   "admin.shell.sortMenu.label": "เรียง: {label}",
   "ui.editor.youtubePrompt": "วาง URL วิดีโอ YouTube:",
-  "admin.shell.rail.waitingForReview": "รอการตรวจสอบ {count} รายการ"
+  "admin.shell.rail.waitingForReview": "{count, plural, other {รอการตรวจสอบ # รายการ}}"
 }

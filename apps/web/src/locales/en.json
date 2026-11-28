@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "Search…",
   "admin.shell.sortMenu.label": "Sort: {label}",
   "ui.editor.youtubePrompt": "Paste YouTube video URL:",
-  "admin.shell.rail.waitingForReview": "{count} waiting for review"
+  "admin.shell.rail.waitingForReview": "{count, plural, one {# waiting for review} other {# waiting for review}}"
 }

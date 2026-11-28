@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "Поиск…",
   "admin.shell.sortMenu.label": "Сортировка: {label}",
   "ui.editor.youtubePrompt": "Вставьте ссылку на видео YouTube:",
-  "admin.shell.rail.waitingForReview": "На проверке: {count}"
+  "admin.shell.rail.waitingForReview": "{count, plural, one {# предложение ждёт проверки} few {# предложения ждут проверки} many {# предложений ждут проверки} other {# предложения ждут проверки}}"
 }

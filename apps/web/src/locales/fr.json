@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "Rechercher…",
   "admin.shell.sortMenu.label": "Trier : {label}",
   "ui.editor.youtubePrompt": "Collez l’URL de la vidéo YouTube :",
-  "admin.shell.rail.waitingForReview": "{count} en attente de vérification"
+  "admin.shell.rail.waitingForReview": "{count, plural, one {# publication en attente de vérification} other {# publications en attente de vérification}}"
 }

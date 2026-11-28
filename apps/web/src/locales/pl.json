@@ -2976,5 +2976,5 @@
   "admin.shell.listHeader.search": "Szukaj…",
   "admin.shell.sortMenu.label": "Sortuj: {label}",
   "ui.editor.youtubePrompt": "Wklej adres URL filmu z YouTube:",
-  "admin.shell.rail.waitingForReview": "Do sprawdzenia: {count}"
+  "admin.shell.rail.waitingForReview": "{count, plural, one {# wpis czeka na sprawdzenie} few {# wpisy czekają na sprawdzenie} many {# wpisów czeka na sprawdzenie} other {# wpisu czeka na sprawdzenie}}"
 }
