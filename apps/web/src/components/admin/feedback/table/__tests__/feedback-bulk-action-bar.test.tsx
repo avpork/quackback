@@ -1,3 +1,4 @@
+import { renderInEnglish } from '@/test/english-intl'
 // @vitest-environment happy-dom
 /**
  * Coverage for the feedback inbox bulk-action bar: it surfaces while a
@@ -6,7 +7,7 @@
  * it out over the selection), and the clear control drops the selection.
  */
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PostStatusEntity } from '@/lib/shared/db-types'
 
@@ -21,7 +22,7 @@ const STATUSES = [
 ] as unknown as PostStatusEntity[]
 
 function renderBar(props: Partial<React.ComponentProps<typeof FeedbackBulkActionBar>> = {}) {
-  return render(
+  return renderInEnglish(
     <FeedbackBulkActionBar
       count={3}
       statuses={STATUSES}

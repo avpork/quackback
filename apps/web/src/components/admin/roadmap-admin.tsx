@@ -31,6 +31,7 @@ import { Route } from '@/routes/admin/roadmap'
 import type { RoadmapViewPost, RoadmapPostsListResult } from '@/lib/shared/types'
 import { Link } from '@tanstack/react-router'
 import { FormattedMessage, useIntl } from 'react-intl'
+import { roadmapBucketLabel } from './roadmap/roadmap-labels'
 import { Button } from '@/components/ui/button'
 import { NewButton } from '@/components/shared/new-button'
 import { usePageLocale } from '@/components/ui/local-date'
@@ -178,7 +179,12 @@ export function RoadmapAdmin() {
             // Restore the two column caches we hand-moved above.
             if (previousSource) queryClient.setQueryData(sourceKey, previousSource)
             if (previousTarget) queryClient.setQueryData(targetKey, previousTarget)
-            toast.error('Could not move the post. Try again.')
+            toast.error(
+              intl.formatMessage({
+                id: 'admin.roadmap.admin.couldNotMoveThe',
+                defaultMessage: 'Could not move the post. Try again.',
+              })
+            )
           },
         }
       )
@@ -188,7 +194,15 @@ export function RoadmapAdmin() {
       if (bucket && (bucket.targetMonth ?? null) !== currentEta) {
         setEta.mutate(
           { postId: active.id as PostId, eta: bucket.targetMonth },
-          { onError: () => toast.error('Could not update the ETA. Try again.') }
+          {
+            onError: () =>
+              toast.error(
+                intl.formatMessage({
+                  id: 'admin.roadmap.admin.couldNotUpdateThe',
+                  defaultMessage: 'Could not update the ETA. Try again.',
+                })
+              ),
+          }
         )
       }
     }
@@ -223,6 +237,7 @@ export function RoadmapAdmin() {
             <div className="border-b border-border/50">
               <div className="px-4 pt-3.5 sm:px-6">
                 <PageHeader
+                  written
                   title={selectedRoadmap.name}
                   description={selectedRoadmap.description ?? undefined}
                 />
@@ -273,11 +288,22 @@ export function RoadmapAdmin() {
                         roadmapId={selectedRoadmapId as RoadmapId}
                         columnId={bucket.id}
                         bucketId={bucket.id}
-                        title={bucket.label}
+                        title={roadmapBucketLabel(bucket, intl)}
                         subtitle={
                           bucket.targetMonth
-                            ? `Sets ETA to ${formatEtaMonth(bucket.targetMonth, locale)}`
-                            : 'Clears ETA'
+                            ? intl.formatMessage(
+                                {
+                                  id: 'admin.roadmap.admin.setsEta',
+                                  defaultMessage: 'Sets ETA to {month}',
+                                },
+                                {
+                                  month: formatEtaMonth(bucket.targetMonth, locale),
+                                }
+                              )
+                            : intl.formatMessage({
+                                id: 'admin.roadmap.admin.clearsEta',
+                                defaultMessage: 'Clears ETA',
+                              })
                         }
                         color={bucket.noEta ? '#6b7280' : '#3b82f6'}
                         filters={filters}
@@ -313,7 +339,13 @@ export function RoadmapAdmin() {
                 }
               />
             ) : (
-              <EmptyState icon={MapIcon} title="No roadmap selected" />
+              <EmptyState
+                icon={MapIcon}
+                title={intl.formatMessage({
+                  id: 'admin.roadmap.admin.noRoadmapSelected',
+                  defaultMessage: 'No roadmap selected',
+                })}
+              />
             )}
           </div>
         )}
