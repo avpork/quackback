@@ -4,27 +4,60 @@
  * days. Deleting also removes the redirect rules that point at it, and a
  * restore does not bring them back.
  */
+import type { IntlShape } from 'react-intl'
 
-export const ARTICLE_DELETE_DESCRIPTION =
-  'The article moves to Deleted items. You can restore it from there for 30 days. Redirects to it are removed.'
-
-function count(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`
+export function articleDeleteDescription(intl: IntlShape): string {
+  return intl.formatMessage({
+    id: 'admin.helpCenter.deleteCopy.article',
+    defaultMessage:
+      'The article moves to Deleted items. You can restore it from there for 30 days. Redirects to it are removed.',
+  })
 }
 
 export function categoryDeleteDescription(
+  intl: IntlShape,
   name: string,
   impact: { descendantCount: number; articleCount: number }
 ): string {
   const parts: string[] = []
   if (impact.descendantCount > 0) {
-    parts.push(count(impact.descendantCount, 'sub-category', 'sub-categories'))
+    parts.push(
+      intl.formatMessage(
+        {
+          id: 'admin.helpCenter.deleteCopy.subCategories',
+          defaultMessage: '{count, plural, one {# sub-category} other {# sub-categories}}',
+        },
+        { count: impact.descendantCount }
+      )
+    )
   }
   if (impact.articleCount > 0) {
-    parts.push(count(impact.articleCount, 'article', 'articles'))
+    parts.push(
+      intl.formatMessage(
+        {
+          id: 'admin.helpCenter.deleteCopy.articles',
+          defaultMessage: '{count, plural, one {# article} other {# articles}}',
+        },
+        { count: impact.articleCount }
+      )
+    )
   }
   if (parts.length === 0) {
-    return `"${name}" moves to Deleted items. You can restore it from there for 30 days. Redirects to it are removed.`
+    return intl.formatMessage(
+      {
+        id: 'admin.helpCenter.deleteCopy.category',
+        defaultMessage:
+          '"{name}" moves to Deleted items. You can restore it from there for 30 days. Redirects to it are removed.',
+      },
+      { name }
+    )
   }
-  return `"${name}" along with ${parts.join(' and ')} moves to Deleted items. You can restore each from there for 30 days. Redirects to them are removed.`
+  return intl.formatMessage(
+    {
+      id: 'admin.helpCenter.deleteCopy.categoryWith',
+      defaultMessage:
+        '"{name}" along with {contents} moves to Deleted items. You can restore each from there for 30 days. Redirects to them are removed.',
+    },
+    { name, contents: intl.formatList(parts, { type: 'conjunction' }) }
+  )
 }
