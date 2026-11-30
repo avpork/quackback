@@ -134,7 +134,7 @@
       "serverRequests": 1,
       "requests": 132,
       "jsRequests": 125,
-      "jsKB": 428.3,
+      "jsKB": 428.5,
       "htmlTransferKB": 38.1,
       "componentRenders": 487
     },
@@ -360,7 +360,7 @@
       "serverRequests": 3,
       "requests": 107,
       "jsRequests": 100,
-      "jsKB": 397.5,
+      "jsKB": 397.7,
       "htmlTransferKB": 28.8,
       "componentRenders": 464
     },
@@ -373,7 +373,7 @@
       "serverRequests": 1,
       "requests": 132,
       "jsRequests": 125,
-      "jsKB": 428.3,
+      "jsKB": 428.5,
       "htmlTransferKB": 38.1,
       "componentRenders": 516
     },
@@ -386,7 +386,7 @@
       "serverRequests": 1,
       "requests": 132,
       "jsRequests": 127,
-      "jsKB": 437.3,
+      "jsKB": 437.5,
       "htmlTransferKB": 30.6,
       "componentRenders": 340
     },
@@ -412,7 +412,7 @@
       "serverRequests": 2,
       "requests": 97,
       "jsRequests": 90,
-      "jsKB": 393,
+      "jsKB": 393.2,
       "htmlTransferKB": 27.2,
       "componentRenders": 301
     },
@@ -451,7 +451,7 @@
       "serverRequests": 1,
       "requests": 106,
       "jsRequests": 102,
-      "jsKB": 406.4,
+      "jsKB": 406.6,
       "htmlTransferKB": 29.9,
       "componentRenders": 348
     },
@@ -477,7 +477,7 @@
       "serverRequests": 1,
       "requests": 124,
       "jsRequests": 119,
-      "jsKB": 432.9,
+      "jsKB": 433.1,
       "htmlTransferKB": 31.9,
       "componentRenders": 399
     },
@@ -568,7 +568,7 @@
       "serverRequests": 1,
       "requests": 132,
       "jsRequests": 127,
-      "jsKB": 432.1,
+      "jsKB": 432.3,
       "htmlTransferKB": 34.3,
       "componentRenders": 431
     },
@@ -601,7 +601,7 @@
       "serverRequests": 1,
       "requests": 128,
       "jsRequests": 124,
-      "jsKB": 433.5,
+      "jsKB": 433.7,
       "htmlTransferKB": 32.5,
       "componentRenders": 464
     },
@@ -653,7 +653,7 @@
       "serverRequests": 1,
       "requests": 102,
       "jsRequests": 97,
-      "jsKB": 397.6,
+      "jsKB": 397.9,
       "htmlTransferKB": 39.7,
       "componentRenders": 430
     },
