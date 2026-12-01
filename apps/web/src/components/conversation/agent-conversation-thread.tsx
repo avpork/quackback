@@ -34,7 +34,6 @@ import type { ScrollToOptions } from '@tanstack/react-virtual'
 import { canDeleteAgentMessage, canEditAgentMessage } from '@/components/conversation/message-edit'
 import {
   PaperAirplaneIcon,
-  PaperClipIcon,
   PencilSquareIcon,
   ChevronLeftIcon,
   ChevronDownIcon,
@@ -123,6 +122,7 @@ import {
 } from '@/lib/shared/tickets'
 import { useLocalTimeZone } from '@/components/ui/local-date'
 import { AgentMessageBubble, UnreadDivider, DayDivider } from '@/components/conversation/message-bubble'
+import { ComposerAttachMenu } from '@/components/shared/conversation/composer-attach-menu'
 import {
   ConversationGalleryContext,
   useGalleryValue,
@@ -588,7 +588,6 @@ export function AgentConversationThread({
     clear: clearAttachments,
     uploading,
   } = useConversationComposerAttachments(upload)
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Both kind's thread queries are always called (rules of hooks) but only one
   // is ever `enabled` — the conversation adapter is unchanged from before the
@@ -2334,19 +2333,6 @@ export function AgentConversationThread({
                 )}
               </div>
             )}
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              className="hidden"
-              onChange={(e) => {
-                const files = e.target.files
-                // Reply and note both attach via the shared tray — uploaded and
-                // sent as `attachments`, then rendered below the bubble.
-                if (files && files.length > 0) stageFiles(files)
-                e.target.value = ''
-              }}
-            />
             {/* Reply and Note share the unified RichTextEditor; reply keeps
                 @-mentions on (agent surface), note is the team-internal preset.
                 Enter sends, Shift+Enter breaks; formatting comes from the editor's
@@ -2404,17 +2390,9 @@ export function AgentConversationThread({
             )}
             <div className="flex flex-wrap items-center gap-0.5 pt-1">
               {/* Attach is available in reply and note mode, for both kinds.
-                  A tracker's Reply all carries text only. */}
-              {!replyAllMode && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
-                  aria-label="Attach files"
-                >
-                  <PaperClipIcon className="h-4 w-4" />
-                </button>
-              )}
+                  A tracker's Reply all carries text only. The menu picks the
+                  file kind; the upload path is the same tray either way. */}
+              {!replyAllMode && <ComposerAttachMenu onFiles={stageFiles} />}
               {capabilities.emojiPicker && (
                 <EmojiPicker className="size-8" onSelect={selectEmoji} />
               )}

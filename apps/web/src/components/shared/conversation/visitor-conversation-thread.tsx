@@ -26,7 +26,7 @@ import { ConversationThreadSkeleton } from './conversation-thread-skeleton'
 import { SystemEventNotice } from './system-event-notice'
 import { conversationAvailable } from '@/lib/shared/conversation/presence'
 import { ArrowUpIcon, ChevronDownIcon } from '@heroicons/react/24/solid'
-import { ChatBubbleLeftRightIcon, PaperClipIcon, BookOpenIcon } from '@heroicons/react/24/outline'
+import { ChatBubbleLeftRightIcon, BookOpenIcon } from '@heroicons/react/24/outline'
 import type { ConversationId } from '@quackback/ids'
 import { Avatar } from '@/components/ui/avatar'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -42,6 +42,7 @@ import {
   type ComposerUploadFn,
 } from '@/lib/client/hooks/use-conversation-composer-attachments'
 import { ComposerAttachmentTray } from '@/components/shared/composer-attachment-tray'
+import { ComposerAttachMenu } from '@/components/shared/conversation/composer-attach-menu'
 import {
   ConversationGalleryContext,
   useGalleryValue,
@@ -434,7 +435,6 @@ export function VisitorConversationThread({
     clear: clearAttachments,
     uploading,
   } = useConversationComposerAttachments(uploadFile)
-  const fileInputRef = useRef<HTMLInputElement>(null)
   const composerPlaceholder = intl.formatMessage({
     id: 'widget.messenger.placeholder',
     defaultMessage: 'Message...',
@@ -1562,18 +1562,6 @@ export function VisitorConversationThread({
           onPaste={handleComposerPaste}
           onDrop={handleComposerDrop}
         >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              // Attach via the shared tray, same as admin.
-              const files = e.target.files
-              if (files && files.length > 0) void addFiles(files)
-              e.target.value = ''
-            }}
-          />
           <ScrollArea
             className="[&_[data-slot=scroll-area-viewport]]:max-h-32"
             scrollBarClassName="w-1.5"
@@ -1632,18 +1620,7 @@ export function VisitorConversationThread({
             <ComposerLinkPreviews draft={composerDraft} getAuthHeaders={getAuthHeaders} />
           )}
           <div className="flex items-center gap-0.5 pt-1">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={composerLock.disabled}
-              className="shrink-0 flex items-center justify-center size-8 rounded-md text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
-              aria-label={intl.formatMessage({
-                id: 'widget.messenger.attach',
-                defaultMessage: 'Attach files',
-              })}
-            >
-              <PaperClipIcon className="w-5 h-5" />
-            </button>
+            <ComposerAttachMenu onFiles={addFiles} disabled={composerLock.disabled} className="size-8" />
             <div className="flex-1" />
             <ComposerSendButton
               draft={composerDraft}
