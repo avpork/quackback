@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { FormattedMessage, useIntl, type IntlShape } from 'react-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   InboxIcon,
@@ -74,19 +74,41 @@ import { useFeatureFlag } from '@/lib/client/hooks/use-root-context'
 // teammate's own work and secondary personal feeds.
 // Status is no longer a view; it's a list filter. Quinn AI and the Tickets
 // section (below) render as their own nav groups, in that order (§2.3).
+//
+// `label` is the English the catalog carries for `labelId`; the row renders
+// `labelId` through the catalog, so the two must stay word for word (see
+// locales/__tests__/default-messages.test.ts). `scopeLabelFor` below resolves
+// the same rows by id for the list header, and reads their labels from the
+// catalog too rather than from this array, so a scope can never read English
+// in one place and Russian in the other.
 export const CONVERSATION_VIEWS = [
-  { view: 'all', label: 'All conversations', Icon: InboxIcon },
-  { view: 'mine', label: 'Assigned to me', Icon: UserIcon },
-  { view: 'unassigned', label: 'Unassigned', Icon: InboxArrowDownIcon },
-  { view: 'mentions', label: 'Mentions', Icon: AtSymbolIcon },
-  { view: 'created_by_me', label: 'Created by me', Icon: PencilSquareIcon },
-  { view: 'saved', label: 'Saved messages', Icon: BookmarkIcon },
+  { view: 'all', label: 'All conversations', labelId: 'inbox.nav.all', Icon: InboxIcon },
+  { view: 'mine', label: 'Assigned to me', labelId: 'inbox.nav.mine', Icon: UserIcon },
+  {
+    view: 'unassigned',
+    label: 'Unassigned',
+    labelId: 'inbox.nav.unassigned',
+    Icon: InboxArrowDownIcon,
+  },
+  { view: 'mentions', label: 'Mentions', labelId: 'inbox.nav.mentions', Icon: AtSymbolIcon },
+  {
+    view: 'created_by_me',
+    label: 'Created by me',
+    labelId: 'inbox.nav.createdByMe',
+    Icon: PencilSquareIcon,
+  },
+  { view: 'saved', label: 'Saved messages', labelId: 'inbox.nav.saved', Icon: BookmarkIcon },
   // The spam lifecycle's holding pen: spam-ended threads leave every triage
   // scope above and land here, restorable from the thread.
-  { view: 'spam', label: 'Spam', Icon: NoSymbolIcon },
+  { view: 'spam', label: 'Spam', labelId: 'inbox.nav.spam', Icon: NoSymbolIcon },
 ] as const
 
-const QUINN_VIEW = { view: 'quinn', label: 'AI agent activity', Icon: SparklesIcon } as const
+const QUINN_VIEW = {
+  view: 'quinn',
+  label: 'AI agent activity',
+  labelId: 'inbox.nav.quinn',
+  Icon: SparklesIcon,
+} as const
 
 /**
  * The solid beaker, drawn here rather than imported: the settings menu's icon
@@ -114,6 +136,24 @@ function BeakerIcon({ className }: { className?: string }) {
 
 const TEST_ITEM: InboxNavItem = { kind: 'view', view: 'test' }
 
+/** The Test view's row, so `scopeLabelFor` can name it from the catalog too. */
+const TEST_VIEW_ROW = {
+  view: 'test',
+  label: 'Test conversations',
+  labelId: 'inbox.view.test',
+} as const
+
+/**
+ * The English each scope-fallback uses when a referenced tag/segment/team/view
+ * has gone. Kept beside the catalog keys it mirrors, so the two cannot drift.
+ */
+const SCOPE_FALLBACK = {
+  label: 'Label',
+  segment: 'Segment',
+  team: 'Team',
+  view: 'View',
+} as const
+
 /** The Test view only earns a row while there is test data to look at or clear. */
 export function showsTestView(counts: { test: number } | undefined, active: boolean): boolean {
   return active || (counts?.test ?? 0) > 0
@@ -126,10 +166,25 @@ function TestViewLabel() {
 /** The Tickets nav section (UNIFIED-INBOX-SPEC.md §2.3), visible only when
  *  `supportTickets` is enabled — see `useSupportTicketsEnabled`. */
 export const TICKET_INBOX_VIEWS = [
-  { view: 'tickets_all', label: 'All tickets', Icon: InboxIcon },
-  { view: 'tickets_customer', label: 'Customer', Icon: TicketIcon },
-  { view: 'tickets_back_office', label: 'Back office', Icon: BuildingOffice2Icon },
-  { view: 'tickets_tracker', label: 'Trackers', Icon: RectangleStackIcon },
+  { view: 'tickets_all', label: 'All tickets', labelId: 'inbox.nav.tickets.all', Icon: InboxIcon },
+  {
+    view: 'tickets_customer',
+    label: 'Customer',
+    labelId: 'inbox.nav.tickets.customer',
+    Icon: TicketIcon,
+  },
+  {
+    view: 'tickets_back_office',
+    label: 'Back office',
+    labelId: 'inbox.nav.tickets.backOffice',
+    Icon: BuildingOffice2Icon,
+  },
+  {
+    view: 'tickets_tracker',
+    label: 'Trackers',
+    labelId: 'inbox.nav.tickets.trackers',
+    Icon: RectangleStackIcon,
+  },
 ] as const
 
 /** Shared (deduped) source of `supportTickets` — gates the Tickets nav section. */
@@ -191,47 +246,39 @@ export function useConversationViews() {
 
 export { inboxTeamsQueryOptions, useInboxTeams, type InboxTeam }
 
-/** Human label for the active scope, resolving a tag/segment/team/view id. */
+/**
+ * Human label for the active scope, resolving a tag/segment/team/view id.
+ *
+ * A tag/segment/team/view is the workspace's own data, so its name is returned
+ * as stored. The built-in scopes have no stored name: theirs come from the
+ * catalog, through the `labelId` the nav rows already carry, so the list header
+ * reads the same words as the row that selected it (and in the same language).
+ */
 export function scopeLabelFor(
+  intl: IntlShape,
   nav: InboxNavItem,
   tags?: ConversationTagWithCount[],
   segments?: InboxSegmentWithCount[],
   teams?: InboxTeam[],
   views?: ConversationViewDTO[]
 ): string {
-  if (nav.kind === 'tag') return tags?.find((t) => t.id === nav.tagId)?.name ?? 'Label'
+  const scopeFallback = (key: 'label' | 'segment' | 'team' | 'view') =>
+    intl.formatMessage({ id: `inbox.nav.scope.${key}`, defaultMessage: SCOPE_FALLBACK[key] })
+  if (nav.kind === 'tag')
+    return tags?.find((t) => t.id === nav.tagId)?.name ?? scopeFallback('label')
   if (nav.kind === 'segment')
-    return segments?.find((s) => s.id === nav.segmentId)?.name ?? 'Segment'
-  if (nav.kind === 'team') return teams?.find((t) => t.id === nav.teamId)?.name ?? 'Team'
-  if (nav.kind === 'custom') return views?.find((v) => v.id === nav.viewId)?.name ?? 'View'
-  switch (nav.view) {
-    case 'mentions':
-      return 'Mentions'
-    case 'created_by_me':
-      return 'Created by me'
-    case 'spam':
-      return 'Spam'
-    case 'test':
-      return 'Test conversations'
-    case 'quinn':
-      return 'AI agent activity'
-    case 'saved':
-      return 'Saved messages'
-    case 'mine':
-      return 'Assigned to me'
-    case 'unassigned':
-      return 'Unassigned'
-    case 'tickets_all':
-      return 'All tickets'
-    case 'tickets_customer':
-      return 'Customer tickets'
-    case 'tickets_back_office':
-      return 'Back office tickets'
-    case 'tickets_tracker':
-      return 'Trackers'
-    default:
-      return 'All conversations'
-  }
+    return segments?.find((s) => s.id === nav.segmentId)?.name ?? scopeFallback('segment')
+  if (nav.kind === 'team')
+    return teams?.find((t) => t.id === nav.teamId)?.name ?? scopeFallback('team')
+  if (nav.kind === 'custom')
+    return views?.find((v) => v.id === nav.viewId)?.name ?? scopeFallback('view')
+  // Every built-in view, including the ticket section's, is named in one place:
+  // the nav row lists above.
+  const row = [...CONVERSATION_VIEWS, ...TICKET_INBOX_VIEWS, QUINN_VIEW, TEST_VIEW_ROW].find(
+    (r) => r.view === nav.view
+  )
+  if (row) return intl.formatMessage({ id: row.labelId, defaultMessage: row.label })
+  return intl.formatMessage({ id: 'inbox.nav.all', defaultMessage: 'All conversations' })
 }
 
 // Mirrors the settings secondary-nav item aesthetic (settings-nav.tsx) so the
@@ -408,12 +455,20 @@ function ViewsFilterSection({
   onEditView?: (view: ConversationViewDTO) => void
 }) {
   const { pin, unpin, remove } = useViewMutations()
+  const intl = useIntl()
   // The section is always shown (with its + button) so views can be created
   // from an empty inbox; when there are none it renders just the create action.
   return (
     <FilterSection
-      title="Saved views"
-      action={onCreateView ? <PaneAddButton label="New view" onClick={onCreateView} /> : undefined}
+      title={intl.formatMessage({ id: 'inbox.nav.savedViews', defaultMessage: 'Saved views' })}
+      action={
+        onCreateView ? (
+          <PaneAddButton
+            label={intl.formatMessage({ id: 'inbox.nav.newView', defaultMessage: 'New view' })}
+            onClick={onCreateView}
+          />
+        ) : undefined
+      }
     >
       {views.length > 0 && (
         <div className="space-y-1">
@@ -442,7 +497,13 @@ function ViewsFilterSection({
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      aria-label={`Manage view ${v.name}`}
+                      aria-label={intl.formatMessage(
+                        {
+                          id: 'inbox.nav.manageViewAria',
+                          defaultMessage: 'Manage view {name}',
+                        },
+                        { name: v.name }
+                      )}
                       className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-muted group-hover:opacity-100"
                     >
                       <EllipsisHorizontalIcon className="h-4 w-4" />
@@ -458,16 +519,21 @@ function ViewsFilterSection({
                       ) : (
                         <StarIcon className="h-4 w-4" />
                       )}
-                      {v.isPinned ? 'Unpin' : 'Pin'}
+                      <FormattedMessage
+                        id={v.isPinned ? 'inbox.nav.unpin' : 'inbox.nav.pin'}
+                        defaultMessage={v.isPinned ? 'Unpin' : 'Pin'}
+                      />
                     </DropdownMenuItem>
                     {onEditView && (
-                      <DropdownMenuItem onClick={() => onEditView(v)}>Edit</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => onEditView(v)}>
+                        <FormattedMessage id="common.edit" defaultMessage="Edit" />
+                      </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
                       className="text-destructive"
                       onClick={() => remove.mutate(v.id)}
                     >
-                      Delete
+                      <FormattedMessage id="common.delete" defaultMessage="Delete" />
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -532,6 +598,7 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
   const { data: teams } = useInboxTeams()
   const { data: views } = useConversationViews()
   const { data: counts } = useInboxCounts()
+  const intl = useIntl()
   const showTickets = useSupportTicketsEnabled()
   const showConversations = useSupportConversationsEnabled()
   const activeKey = inboxNavKey(nav)
@@ -546,14 +613,22 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
       className="hidden w-64 shrink-0 flex-col overflow-hidden border-e border-chrome-hairline bg-background lg:flex xl:w-72"
     >
       <div className="px-5 py-3.5">
-        <PageHeader as="h2" title="Support" />
+        <PageHeader
+          as="h2"
+          title={intl.formatMessage({ id: 'inbox.nav.title', defaultMessage: 'Support' })}
+        />
       </div>
       <ScrollArea className="min-h-0 flex-1">
         <div className="px-2.5 pb-5">
           {showConversations && (
-            <FilterSection title="Conversations">
+            <FilterSection
+              title={intl.formatMessage({
+                id: 'inbox.nav.section.conversations',
+                defaultMessage: 'Conversations',
+              })}
+            >
               <div className="space-y-1">
-                {CONVERSATION_VIEWS.map(({ view, label, Icon }) => {
+                {CONVERSATION_VIEWS.map(({ view, label, labelId, Icon }) => {
                   const item: InboxNavItem = { kind: 'view', view }
                   const active = activeKey === inboxNavKey(item)
                   return (
@@ -565,7 +640,9 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
                       className={itemClass(active)}
                     >
                       <Icon className={cn('size-4 shrink-0', active && 'text-primary')} />
-                      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                      <span className="min-w-0 flex-1 truncate text-left">
+                        <FormattedMessage id={labelId} defaultMessage={label} />
+                      </span>
                       <NavRowCount count={countForConversationView(view, counts)} />
                     </button>
                   )
@@ -579,7 +656,9 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
                   <QUINN_VIEW.Icon
                     className={cn('size-4 shrink-0', quinnActive && 'text-primary')}
                   />
-                  <span className="min-w-0 flex-1 truncate text-left">{QUINN_VIEW.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-left">
+                    <FormattedMessage id={QUINN_VIEW.labelId} defaultMessage={QUINN_VIEW.label} />
+                  </span>
                 </button>
                 {showsTestView(counts, testActive) && (
                   <button
@@ -600,9 +679,14 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
           )}
 
           {showTickets && (
-            <FilterSection title="Tickets">
+            <FilterSection
+              title={intl.formatMessage({
+                id: 'inbox.nav.section.tickets',
+                defaultMessage: 'Tickets',
+              })}
+            >
               <div className="space-y-1">
-                {TICKET_INBOX_VIEWS.map(({ view, label, Icon }) => {
+                {TICKET_INBOX_VIEWS.map(({ view, label, labelId, Icon }) => {
                   const item: InboxNavItem = { kind: 'view', view }
                   const active = activeKey === inboxNavKey(item)
                   const count = countForTicketView(view, counts)
@@ -615,7 +699,9 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
                       className={itemClass(active)}
                     >
                       <Icon className={cn('size-4 shrink-0', active && 'text-primary')} />
-                      <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                      <span className="min-w-0 flex-1 truncate text-left">
+                        <FormattedMessage id={labelId} defaultMessage={label} />
+                      </span>
                       <NavRowCount count={count} />
                     </button>
                   )
@@ -627,7 +713,7 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
           {/* Teams, tags and segments only ever list conversations. */}
           {showConversations && (
             <ScopeFilterSection
-              title="Teams"
+              title={intl.formatMessage({ id: 'inbox.nav.section.teams', defaultMessage: 'Teams' })}
               rows={teamRows}
               activeKey={activeKey}
               onSelect={onSelect}
@@ -645,14 +731,17 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
           {showConversations && (
             <>
               <ScopeFilterSection
-                title="Tags"
+                title={intl.formatMessage({ id: 'inbox.nav.section.tags', defaultMessage: 'Tags' })}
                 rows={tags ?? []}
                 activeKey={activeKey}
                 onSelect={onSelect}
                 makeItem={tagNavItem}
               />
               <ScopeFilterSection
-                title="Segments"
+                title={intl.formatMessage({
+                  id: 'inbox.nav.section.segments',
+                  defaultMessage: 'Segments',
+                })}
                 rows={segments ?? []}
                 activeKey={activeKey}
                 onSelect={onSelect}
@@ -683,6 +772,7 @@ export function InboxScopeMenu({
   const { data: teams } = useInboxTeams()
   const { data: views } = useConversationViews()
   const { data: counts } = useInboxCounts()
+  const intl = useIntl()
   const showTickets = useSupportTicketsEnabled()
   const showConversations = useSupportConversationsEnabled()
   const activeKey = inboxNavKey(nav)
@@ -696,15 +786,20 @@ export function InboxScopeMenu({
           type="button"
           className="flex items-center gap-1 text-sm font-semibold leading-tight"
         >
-          <span className="truncate">{scopeLabelFor(nav, tags, segments, teams, views)}</span>
+          <span className="truncate">{scopeLabelFor(intl, nav, tags, segments, teams, views)}</span>
           <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
         {showConversations && (
           <>
-            <DropdownMenuLabel className="text-muted-foreground">Conversations</DropdownMenuLabel>
-            {CONVERSATION_VIEWS.map(({ view, label, Icon }) => {
+            <DropdownMenuLabel className="text-muted-foreground">
+              <FormattedMessage
+                id="inbox.nav.section.conversations"
+                defaultMessage="Conversations"
+              />
+            </DropdownMenuLabel>
+            {CONVERSATION_VIEWS.map(({ view, label, labelId, Icon }) => {
               const item: InboxNavItem = { kind: 'view', view }
               const count = countForConversationView(view, counts)
               return (
@@ -714,7 +809,9 @@ export function InboxScopeMenu({
                   className={cn('gap-2', activeKey === inboxNavKey(item) && 'text-primary')}
                 >
                   <Icon className="h-4 w-4" />
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <FormattedMessage id={labelId} defaultMessage={label} />
+                  </span>
                   <NavRowCount count={count} />
                 </DropdownMenuItem>
               )
@@ -736,8 +833,10 @@ export function InboxScopeMenu({
         {showTickets && (
           <>
             {showConversations && <DropdownMenuSeparator />}
-            <DropdownMenuLabel className="text-muted-foreground">Tickets</DropdownMenuLabel>
-            {TICKET_INBOX_VIEWS.map(({ view, label, Icon }) => {
+            <DropdownMenuLabel className="text-muted-foreground">
+              <FormattedMessage id="inbox.nav.section.tickets" defaultMessage="Tickets" />
+            </DropdownMenuLabel>
+            {TICKET_INBOX_VIEWS.map(({ view, label, labelId, Icon }) => {
               const item: InboxNavItem = { kind: 'view', view }
               const count = countForTicketView(view, counts)
               return (
@@ -747,7 +846,9 @@ export function InboxScopeMenu({
                   className={cn('gap-2', activeKey === inboxNavKey(item) && 'text-primary')}
                 >
                   <Icon className="h-4 w-4" />
-                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <FormattedMessage id={labelId} defaultMessage={label} />
+                  </span>
                   <NavRowCount count={count} />
                 </DropdownMenuItem>
               )
@@ -762,10 +863,10 @@ export function InboxScopeMenu({
               className={cn('gap-2', activeKey === inboxNavKey(quinnItem) && 'text-primary')}
             >
               <QUINN_VIEW.Icon className="h-4 w-4" />
-              {QUINN_VIEW.label}
+              <FormattedMessage id={QUINN_VIEW.labelId} defaultMessage={QUINN_VIEW.label} />
             </DropdownMenuItem>
             <ScopeMenuSection
-              title="Teams"
+              title={intl.formatMessage({ id: 'inbox.nav.section.teams', defaultMessage: 'Teams' })}
               rows={teamRows}
               activeKey={activeKey}
               onSelect={onSelect}
@@ -777,7 +878,9 @@ export function InboxScopeMenu({
         {(views ?? []).length > 0 && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-muted-foreground">Saved views</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-muted-foreground">
+              <FormattedMessage id="inbox.nav.savedViews" defaultMessage="Saved views" />
+            </DropdownMenuLabel>
             {(views ?? []).map((v) => {
               const item: InboxNavItem = { kind: 'custom', viewId: v.id }
               return (
@@ -800,14 +903,17 @@ export function InboxScopeMenu({
         {showConversations && (
           <>
             <ScopeMenuSection
-              title="Tags"
+              title={intl.formatMessage({ id: 'inbox.nav.section.tags', defaultMessage: 'Tags' })}
               rows={tags ?? []}
               activeKey={activeKey}
               onSelect={onSelect}
               makeItem={tagNavItem}
             />
             <ScopeMenuSection
-              title="Segments"
+              title={intl.formatMessage({
+                id: 'inbox.nav.section.segments',
+                defaultMessage: 'Segments',
+              })}
               rows={segments ?? []}
               activeKey={activeKey}
               onSelect={onSelect}

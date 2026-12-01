@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { IntlProvider } from 'react-intl'
 import { afterEach, expect, it } from 'vitest'
 import en from '@/locales/en.json'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 import { PlanNoticeQuiet } from '../plan-notice-banner'
 
 afterEach(cleanup)
@@ -39,9 +39,14 @@ it('shows a running trial quietly until its last three days', () => {
 
 it('words the trial line in the viewer language', () => {
   render(
-    <IntlProvider locale="de" messages={de}>
+    <IntlProvider locale="ru" messages={ru}>
       <PlanNoticeQuiet notice={{ ...trial(14), trialPlan: 'Pro' }} />
     </IntlProvider>
   )
-  expect(screen.getByRole('link', { name: 'Pro-Testphase · 14 Tage' })).toBeInTheDocument()
+  // `onboarding.trial.quietPlan` in Russian, with 14 taking the "many" plural
+  // form: "Пробный период Pro · 14 дней". Russian has four plural categories
+  // where English has two, so the rendered word proves ru's own rule ran.
+  expect(
+    screen.getByRole('link', { name: /^Пробный период Pro · 14 дней$/ })
+  ).toBeInTheDocument()
 })

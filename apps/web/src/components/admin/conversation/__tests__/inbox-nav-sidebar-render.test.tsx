@@ -10,6 +10,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { IntlProvider } from 'react-intl'
 import type { InboxNavItem } from '@/lib/client/conversation/inbox-scope'
 
 afterEach(cleanup)
@@ -85,7 +86,9 @@ function renderSidebar() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <Parent />
+      <IntlProvider locale="en">
+        <Parent />
+      </IntlProvider>
     </QueryClientProvider>
   )
   return { rerenderParent: () => rerenderParent() }

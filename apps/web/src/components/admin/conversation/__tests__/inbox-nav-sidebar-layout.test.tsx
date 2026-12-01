@@ -7,6 +7,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { IntlProvider } from 'react-intl'
 import type { InboxNavItem } from '@/lib/client/conversation/inbox-scope'
 
 afterEach(cleanup)
@@ -47,7 +48,9 @@ function renderSidebar() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <InboxNavSidebar nav={NAV} onSelect={vi.fn()} onCreateView={vi.fn()} />
+      <IntlProvider locale="en">
+        <InboxNavSidebar nav={NAV} onSelect={vi.fn()} onCreateView={vi.fn()} />
+      </IntlProvider>
     </QueryClientProvider>
   )
 }

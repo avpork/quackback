@@ -40,8 +40,11 @@ function ready(locale: (typeof SUPPORTED_LOCALES)[number], trial = true) {
 
 describe('recipientLocale', () => {
   it('takes the first supported language, else English', () => {
-    expect(recipientLocale(null, 'de-DE', 'fr')).toBe('de')
-    expect(recipientLocale('xx', undefined, 'pt-BR')).toBe('pt-br')
+    // German and French catalogs no longer ship, so a browser asking for
+    // either now falls through to English.
+    expect(recipientLocale(null, 'de-DE', 'fr')).toBe('en')
+    expect(recipientLocale('xx', undefined, 'pt-BR')).toBe('en')
+    expect(recipientLocale(null, 'ru-RU')).toBe('ru')
     expect(recipientLocale(null, 'klingon')).toBe('en')
   })
 })
@@ -72,19 +75,12 @@ describe('readyEmailCopy', () => {
     expect(copy.paragraphs.join(' ')).not.toMatch(/trial/)
   })
 
-  it('is written in German for a German recipient', async () => {
-    const copy = await ready('de')
-    expect(copy.lang).toBe('de')
+  it('is written in Russian for a Russian recipient', async () => {
+    const copy = await ready('ru')
+    expect(copy.lang).toBe('ru')
     expect(copy.subject).not.toBe('Acme is ready, Sam')
     expect(copy.subject).toContain('Acme')
     expect(copy.paragraphs[0]).toContain('acme.quackback.test')
-  })
-
-  it('is right to left in Arabic', async () => {
-    const copy = await ready('ar')
-    expect(copy.lang).toBe('ar')
-    expect(copy.dir).toBe('rtl')
-    expect(copy.heading).not.toBe('Acme is ready')
   })
 
   it('names the help center and status page links for those goals', async () => {
@@ -152,7 +148,7 @@ describe('nudgeEmailCopy', () => {
 
   it('translates the step title from the plan catalogue', async () => {
     const copy = await nudgeEmailCopy({
-      locale: 'de',
+      locale: 'ru',
       name: 'Sam',
       workspaceName: 'Acme',
       goal: 'customer_support',

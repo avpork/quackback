@@ -9,7 +9,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { IntlProvider } from 'react-intl'
 import type { PostId } from '@quackback/ids'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 
 type Doc = { json(): unknown; html(): string; markdown(): string }
 
@@ -78,10 +78,10 @@ describe('CommentForm when the person is blocked', () => {
   it('shows the blocked line from the catalogue, in the visitor language', async () => {
     await submitRefused(
       typedRefusal('BLOCKED', "You can't post, vote or comment here."),
-      'de',
-      de as Record<string, string>
+      'ru',
+      ru as Record<string, string>
     )
-    expect(await screen.findByText((de as Record<string, string>)['portal.blocked']!)).toBeTruthy()
+    expect(await screen.findByText((ru as Record<string, string>)['portal.blocked']!)).toBeTruthy()
     expect(screen.queryByText("You can't post, vote or comment here.")).toBeNull()
   })
 

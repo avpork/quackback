@@ -22,14 +22,14 @@ describe('useIntlSetup', () => {
   })
 
   it('loads the catalog for another language the page did not seed', async () => {
-    const { result } = renderHook(() => useIntlSetup('de'))
-    await waitFor(() => expect(result.current).toEqual({ greeting: 'hello in de' }))
-    expect(loadMessages).toHaveBeenCalledWith('de')
+    const { result } = renderHook(() => useIntlSetup('ru'))
+    await waitFor(() => expect(result.current).toEqual({ greeting: 'hello in ru' }))
+    expect(loadMessages).toHaveBeenCalledWith('ru')
   })
 
   it('keeps a seeded catalog without loading it again', async () => {
-    const seeded = { greeting: 'hallo' }
-    const { result } = renderHook(() => useIntlSetup('de', seeded))
+    const seeded = { greeting: 'Привет' }
+    const { result } = renderHook(() => useIntlSetup('ru', seeded))
     await act(async () => {})
     expect(result.current).toBe(seeded)
     expect(loadMessages).not.toHaveBeenCalled()
@@ -37,9 +37,9 @@ describe('useIntlSetup', () => {
 
   it('drops the catalog without loading anything when the locale turns English', async () => {
     const { result, rerender } = renderHook(
-      ({ locale }) => useIntlSetup(locale, { greeting: 'hallo' }),
+      ({ locale }) => useIntlSetup(locale, { greeting: 'Привет' }),
       {
-        initialProps: { locale: 'de' as 'de' | 'en' },
+        initialProps: { locale: 'ru' as 'ru' | 'en' },
       }
     )
     rerender({ locale: 'en' })

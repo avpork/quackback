@@ -64,7 +64,7 @@ function Opener({ files, index }: { files: ViewerFile[]; index: number }) {
 // first open in a busy run is not timed against the module transform.
 beforeAll(async () => {
   await import('../file-viewer')
-  await Promise.all([loadViewerMessages('en'), loadViewerMessages('de')])
+  await Promise.all([loadViewerMessages('en'), loadViewerMessages('ru')])
 })
 
 beforeEach(() => {
@@ -141,10 +141,10 @@ describe('FileViewerProvider', () => {
       <FileViewerProvider>
         <Opener files={[deck]} index={0} />
       </FileViewerProvider>,
-      { locale: 'de', messages: { 'files.download': 'Herunterladen' } }
+      { locale: 'ru', messages: { 'files.download': 'Скачать' } }
     )
     await clickToOpen(screen.getByRole('button', { name: 'Open files' }))
-    expect(await screen.findByRole('button', { name: 'Schließen' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Закрыть' })).toBeInTheDocument()
   })
 
   it("keeps the page's own viewer strings when its catalog has them", async () => {
@@ -152,11 +152,15 @@ describe('FileViewerProvider', () => {
       <FileViewerProvider>
         <Opener files={[deck]} index={0} />
       </FileViewerProvider>,
-      { locale: 'de', messages: { 'files.viewer.close': 'Zu' } }
+      // A page-supplied variant, deliberately different from the catalog's own
+      // `files.viewer.close` ("Закрыть"), so the assertion below can tell which
+      // one won. (The German version of this test used "Zu" the same way; it was
+      // never a de.json value either.)
+      { locale: 'ru', messages: { 'files.viewer.close': 'Закрыто' } }
     )
     await clickToOpen(screen.getByRole('button', { name: 'Open files' }))
-    expect(await screen.findByRole('button', { name: 'Zu' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Schließen' })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Закрыто' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Закрыть$/ })).toBeNull()
   })
 
   it('ignores an empty gallery', async () => {

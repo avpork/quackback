@@ -8,7 +8,7 @@ import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { IntlProvider } from 'react-intl'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 import { InlineModerationActions } from '../inline-moderation-actions'
 
 afterEach(cleanup)
@@ -50,8 +50,8 @@ describe('InlineModerationActions', () => {
   })
 
   it('speaks the reader language', () => {
-    renderIn(<InlineModerationActions pending noun="post" forAuthor />, de, 'de')
-    expect(screen.getByText(de['portal.moderation.card.authorNote'])).toBeInTheDocument()
+    renderIn(<InlineModerationActions pending noun="post" forAuthor />, ru, 'ru')
+    expect(screen.getByText(ru['portal.moderation.card.authorNote'])).toBeInTheDocument()
   })
 
   it('renders nothing once the item is no longer held', () => {

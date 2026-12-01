@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IntlProvider } from 'react-intl'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 import type { BillingCatalogue } from '@/lib/server/control-plane/client'
 import type { BillingProjectionOverview } from '@/lib/server/domains/billing/projection-overview'
 import { BillingPlansView, EmailsPausedNotice } from '../billing-settings'
@@ -151,10 +151,14 @@ describe('BillingPlansView', () => {
         ...paidOverview,
         ai: { ...paidOverview.ai!, resetsAt: '2026-11-08T09:00:00.000Z' },
       },
-      locale: 'de',
-      messages: de,
+      locale: 'ru',
+      messages: ru,
     })
-    expect(screen.getByText(/Wird am .*zurückgesetzt/)).toBeInTheDocument()
+    // `admin.billing.aiResets` in Russian is "Сброс {date}", with the date
+    // formatted in the page's language: "Сброс 8 нояб."
+    expect(
+      screen.getByText(new RegExp(ru['admin.billing.aiResets'].replace('{date}', '.+')))
+    ).toBeInTheDocument()
   })
 
   it('calls the seat meter Team seats, as every other surface does', () => {

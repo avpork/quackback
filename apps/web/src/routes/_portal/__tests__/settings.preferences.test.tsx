@@ -49,11 +49,11 @@ describe('settings/preferences loader', () => {
 
   it("reads the matrix's strings in the visitor's language", async () => {
     const data = await (Route as unknown as { loader: Loader }).loader({
-      context: { acceptLanguageLocale: 'pl' },
+      context: { acceptLanguageLocale: 'ru' },
     })
 
     expect(data.messages['portal.settings.notifications.pauseAll.label']).toBe(
-      'Wstrzymaj wszystkie e-maile'
+      'Приостановить всю почту'
     )
     const ids = Object.keys(data.messages)
     expect(ids.filter((id) => !id.startsWith('portal.settings.notifications.'))).toEqual([])

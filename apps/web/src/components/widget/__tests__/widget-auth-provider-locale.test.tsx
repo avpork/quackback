@@ -36,7 +36,7 @@ function LocaleProbe() {
   return <span data-testid="locale">{useIntl().locale}</span>
 }
 
-function renderWidget(initialLocale?: 'en' | 'de' | 'fr' | 'ar') {
+function renderWidget(initialLocale?: 'en' | 'ru') {
   const qc = new QueryClient()
   return render(
     <QueryClientProvider client={qc}>
@@ -54,7 +54,7 @@ describe('WidgetAuthProvider locale (hydration safety #133)', () => {
   })
 
   it('uses the SSR-resolved initialLocale prop', () => {
-    expect(renderWidget('de').getByTestId('locale').textContent).toBe('de')
+    expect(renderWidget('ru').getByTestId('locale').textContent).toBe('ru')
   })
 
   it('falls back to DEFAULT_LOCALE, never navigator.language, when no locale is provided', () => {
@@ -63,14 +63,13 @@ describe('WidgetAuthProvider locale (hydration safety #133)', () => {
     expect(renderWidget().getByTestId('locale').textContent).toBe('en')
   })
 
-  it('owns its iframe document lang/dir (RTL for an RTL locale)', () => {
+  it('owns its iframe document lang/dir', () => {
     // The widget is a separate document with a runtime-changeable locale, so it
     // sets its own <html lang>/dir rather than relying on the root document.
-    renderWidget('ar')
-    expect(document.documentElement.lang).toBe('ar')
-    expect(document.documentElement.dir).toBe('rtl')
-    renderWidget('de')
-    expect(document.documentElement.lang).toBe('de')
+    // This used to also check `dir="rtl"` for `ar`; no RTL catalog ships here
+    // any more, so only the LTR case is left to assert.
+    renderWidget('ru')
+    expect(document.documentElement.lang).toBe('ru')
     expect(document.documentElement.dir).toBe('ltr')
   })
 })

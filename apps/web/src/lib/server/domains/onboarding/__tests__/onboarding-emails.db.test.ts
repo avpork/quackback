@@ -264,23 +264,25 @@ describe.skipIf(!fixture.available)('setup emails (real DB)', () => {
   })
 
   it('writes in the language the owner chose, else the one their browser asked for', async () => {
+    // Neither Arabic nor German ships in this fork, so both fall back to
+    // English; the request locale only wins when a shipped catalog backs it.
     expect(await sendOnboardingEmail('welcome', owner, new Date(), 'ar')).toEqual({ sent: true })
-    expect(mail.welcome.mock.calls[0][0]).toMatchObject({ lang: 'ar', dir: 'rtl' })
+    expect(mail.welcome.mock.calls[0][0]).toMatchObject({ lang: 'en', dir: 'ltr' })
 
     await testDb.delete(onboardingEmails)
     const [row] = await testDb.select().from(principal).where(eq(principal.id, owner))
-    await testDb.update(user).set({ preferredLanguage: 'de' }).where(eq(user.id, row.userId!))
+    await testDb.update(user).set({ preferredLanguage: 'ru' }).where(eq(user.id, row.userId!))
     expect(await sendOnboardingEmail('welcome', owner, new Date(), 'ar')).toEqual({ sent: true })
-    const german = mail.welcome.mock.calls[1][0] as { lang: string; subject: string }
-    expect(german.lang).toBe('de')
-    expect(german.subject).not.toBe('Acme is ready, Sam')
+    const russian = mail.welcome.mock.calls[1][0] as { lang: string; subject: string }
+    expect(russian.lang).toBe('ru')
+    expect(russian.subject).not.toBe('Acme is ready, Sam')
   })
 
   it('carries the browser language from the first landing into the queued jobs', async () => {
-    await scheduleOnboardingEmails(owner, new Date(), 'fr')
+    await scheduleOnboardingEmails(owner, new Date(), 'ru')
     const jobs = (await testDb.execute(
       sql`select payload from job_queue where queue = ${ONBOARDING_EMAIL_QUEUE} and payload->>'principalId' = ${owner}`
     )) as unknown as { payload: { locale?: string } }[]
-    expect(jobs.map((job) => job.payload.locale)).toEqual(['fr', 'fr'])
+    expect(jobs.map((job) => job.payload.locale)).toEqual(['ru', 'ru'])
   })
 })

@@ -3,16 +3,20 @@ import { documentLocale, htmlLangDir } from '../document-locale'
 
 // The argument is the matched route-id chain (root -> leaf), as exposed by
 // useRouterState's `matches`.
+//
+// These used to pass `zh-cn`/`zh-tw`/`ar`: locales whose catalogs this fork
+// removed. `resolved` is a SupportedLocale, so only `en` and `ru` are left to
+// pass. RTL is still handled by htmlLangDir (`?rtl=1`, isRtlLocale), but no
+// shipped locale is RTL, so nothing here can exercise it any more.
 describe('documentLocale', () => {
   it('localizes any page under the portal layout', () => {
-    expect(documentLocale(['__root__', '/_portal', '/_portal/'], 'zh-cn')).toBe('zh-cn')
-    expect(documentLocale(['__root__', '/_portal', '/_portal/hc'], 'zh-cn')).toBe('zh-cn')
-    expect(documentLocale(['__root__', '/_portal', '/_portal/roadmap/'], 'zh-tw')).toBe('zh-tw')
+    expect(documentLocale(['__root__', '/_portal', '/_portal/'], 'ru')).toBe('ru')
+    expect(documentLocale(['__root__', '/_portal', '/_portal/hc'], 'ru')).toBe('ru')
   })
   it('localizes the standalone auth and widget routes', () => {
-    expect(documentLocale(['__root__', '/auth/reset-password'], 'zh-cn')).toBe('zh-cn')
-    expect(documentLocale(['__root__', '/widget'], 'ar')).toBe('ar')
-    expect(documentLocale(['__root__', '/unsubscribe'], 'ar')).toBe('ar')
+    expect(documentLocale(['__root__', '/auth/reset-password'], 'ru')).toBe('ru')
+    expect(documentLocale(['__root__', '/widget'], 'ru')).toBe('ru')
+    expect(documentLocale(['__root__', '/unsubscribe'], 'ru')).toBe('ru')
   })
   it('localizes the AI & Automation pages under settings and the workflow builder', () => {
     for (const id of [
@@ -24,7 +28,7 @@ describe('documentLocale', () => {
       '/admin/settings/workflows',
       '/admin/settings_/workflows/$workflowId',
     ]) {
-      expect(documentLocale(['__root__', '/admin', id], 'zh-cn'), id).toBe('zh-cn')
+      expect(documentLocale(['__root__', '/admin', id], 'ru'), id).toBe('ru')
     }
   })
   it('keeps the other settings pages on the default', () => {
@@ -35,39 +39,39 @@ describe('documentLocale', () => {
       '/admin/settings/integrations',
       '/admin/settings/widget',
     ]) {
-      expect(documentLocale(['__root__', '/admin', '/admin/settings', id], 'zh-cn'), id).toBe('en')
+      expect(documentLocale(['__root__', '/admin', '/admin/settings', id], 'ru'), id).toBe('en')
     }
   })
   it('keeps untranslated auth utility pages on the default locale', () => {
     // These render hard-coded English with no IntlProvider — labeling them
-    // `lang="ar" dir="rtl"` would misstate the language and flip the layout.
-    expect(documentLocale(['__root__', '/auth/login'], 'ar')).toBe('en')
-    expect(documentLocale(['__root__', '/auth/signup'], 'zh-cn')).toBe('en')
-    expect(documentLocale(['__root__', '/auth/two-factor'], 'ar')).toBe('en')
-    expect(documentLocale(['__root__', '/auth/auth-complete'], 'zh-cn')).toBe('en')
-    expect(documentLocale(['__root__', '/auth/widget-handoff'], 'zh-tw')).toBe('en')
+    // `lang="ru"` would misstate the language. (The old comment named
+    // `lang="ar" dir="rtl"`, but no RTL locale ships here any more.)
+    expect(documentLocale(['__root__', '/auth/login'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/auth/signup'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/auth/two-factor'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/auth/auth-complete'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/auth/widget-handoff'], 'ru')).toBe('en')
   })
   it('keeps the admin app (incl. its English-first login) and system routes on the default', () => {
     // /admin/login renders an English heading + email stage on first paint, so
     // it stays English until that copy is localized.
-    expect(documentLocale(['__root__', '/admin/login'], 'ar')).toBe('en')
-    expect(documentLocale(['__root__', '/admin/posts'], 'zh-cn')).toBe('en')
-    expect(documentLocale(['__root__', '/onboarding'], 'ar')).toBe('en')
-    expect(documentLocale(['__root__', '/apps'], 'zh-cn')).toBe('en')
-    expect(documentLocale(['__root__', '/verify-magic-link'], 'zh-cn')).toBe('en')
+    expect(documentLocale(['__root__', '/admin/login'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/admin/posts'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/onboarding'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/apps'], 'ru')).toBe('en')
+    expect(documentLocale(['__root__', '/verify-magic-link'], 'ru')).toBe('en')
   })
 })
 
 describe('htmlLangDir', () => {
-  it('emits a canonical BCP-47 lang (upper-cased region subtag)', () => {
-    expect(htmlLangDir('zh-cn').lang).toBe('zh-CN')
-    expect(htmlLangDir('zh-tw').lang).toBe('zh-TW')
-    expect(htmlLangDir('pt-br').lang).toBe('pt-BR')
-    expect(htmlLangDir('en').lang).toBe('en') // no region subtag, unchanged
+  it('emits the locale as its BCP-47 lang', () => {
+    // The region-upper-casing branch (`zh-cn` -> `zh-CN`, `pt-br` -> `pt-BR`)
+    // is unreachable now: neither shipped locale carries a region subtag.
+    expect(htmlLangDir('en').lang).toBe('en')
+    expect(htmlLangDir('ru').lang).toBe('ru')
   })
   it('sets dir from the locale', () => {
-    expect(htmlLangDir('ar').dir).toBe('rtl')
     expect(htmlLangDir('en').dir).toBe('ltr')
-    expect(htmlLangDir('zh-cn').dir).toBe('ltr')
+    expect(htmlLangDir('ru').dir).toBe('ltr')
   })
 })

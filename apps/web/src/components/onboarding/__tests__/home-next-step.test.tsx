@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en.json'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 import { launchPath, type LaunchStatus } from '@/lib/shared/launch-checklist'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -279,18 +279,19 @@ describe("Home's launch plan card", () => {
     }
     client.setQueryData(['admin', 'onboarding'], short)
     render(
-      <IntlProvider locale="de" messages={de}>
+      <IntlProvider locale="ru" messages={ru}>
         <QueryClientProvider client={client}>
           <HomeNextStep status={short} pending={false} onCreateBoard={() => {}} />
         </QueryClientProvider>
       </IntlProvider>
     )
-    // German keeps its capitals and joins with "und".
-    expect(screen.getByText(/^Später:/).textContent).toBe(
-      'Später: Erstes Update veröffentlichen und Lass es nach deiner Marke aussehen'
+    // Russian joins with "и" and leaves the first item's capital alone (only
+    // items after the first continue the sentence, and "ru" is in SENTENCE_CASE).
+    expect(screen.getByText(/^Позже:/).textContent).toBe(
+      'Позже: Опубликовать первое обновление и оформите в стиле вашего бренда'
     )
     // The region says which language it is in; the admin document stays English.
-    expect(screen.getByText(/^Später:/).closest('[lang]')).toHaveAttribute('lang', 'de')
+    expect(screen.getByText(/^Позже:/).closest('[lang]')).toHaveAttribute('lang', 'ru')
   })
 
   describe('the brand step', () => {

@@ -141,6 +141,7 @@ import {
 import { PERMISSIONS, type PermissionKey } from '@/lib/shared/permissions'
 import { QuinnViewHeader } from '@/components/admin/conversation/quinn-view-header'
 import { TestViewHeader } from '@/components/admin/conversation/test-view-header'
+import { useIntl } from 'react-intl'
 
 // URL is the source of truth for open item + filters (refresh-safe, shareable).
 // `?c=` is the legacy alias for `?i=`, accepted forever.
@@ -434,6 +435,7 @@ const THREAD_ECHO_HOLD_MS = 5_000
 const SCOPE_REFETCH_JITTER_MS = 2_000
 
 function InboxPage() {
+  const intl = useIntl()
   const queryClient = useQueryClient()
   const navigate = Route.useNavigate()
   const {
@@ -593,7 +595,7 @@ function InboxPage() {
   const { data: navSegments } = useInboxSegmentsWithCounts()
   const { data: navTeams } = useInboxTeams()
   const { data: navViews } = useConversationViews()
-  const scopeLabel = scopeLabelFor(nav, navTags, navSegments, navTeams, navViews)
+  const scopeLabel = scopeLabelFor(intl, nav, navTags, navSegments, navTeams, navViews)
 
   // The active custom view (if any): its saved rules become the list-query
   // params, and its own sort is the default until the user re-sorts. The

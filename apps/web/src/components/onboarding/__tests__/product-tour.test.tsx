@@ -4,7 +4,7 @@ import { IntlProvider } from 'react-intl'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/locales/en.json'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 import { adminSeedMessages } from '@/lib/shared/i18n'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 
@@ -325,13 +325,15 @@ describe('guided tour', () => {
 
 describe('strings', () => {
   it('loads the overlay strings an admin page leaves out of its seed', async () => {
-    const seeded = adminSeedMessages(de)
+    const seeded = adminSeedMessages(ru)
     expect(seeded['onboarding.tour.next']).toBeUndefined()
-    mount(undefined, { locale: 'de', messages: seeded })
+    mount(undefined, { locale: 'ru', messages: seeded })
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Start tour' }))
     })
-    await waitFor(() => expect(dialog()).toHaveTextContent('Weiter'), { timeout: 5000 })
-    expect(dialog()).toHaveTextContent(de['onboarding.tour.stop.feedback.lead'])
+    await waitFor(() => expect(dialog()).toHaveTextContent(ru['onboarding.tour.next']), {
+      timeout: 5000,
+    })
+    expect(dialog()).toHaveTextContent(ru['onboarding.tour.stop.feedback.lead'])
   })
 })

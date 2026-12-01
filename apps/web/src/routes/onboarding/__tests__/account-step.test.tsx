@@ -663,33 +663,33 @@ describe('account step — a self-hosted first user', () => {
 // A translated visitor sees each screen in one language: every string the
 // first-user form and its way back in render is in the catalogue.
 describe('account step: in a translated locale', () => {
-  it('renders the first-user screen and the way back in from the German catalogue', async () => {
-    const de = await loadMessages('de')
+  it('renders the first-user screen and the way back in from the Russian catalogue', async () => {
+    const ru = await loadMessages('ru')
     const props = preStamped()
     // Passwords off, so the first-user screen is the emailed-link one.
     props.authConfig.oauth = { ...DEFAULT_AUTH_CONFIG.oauth, password: false, magicLink: true }
     props.authConfig.signInOAuth = { password: true, github: true }
     rtlRender(
-      <IntlProvider locale="de" defaultLocale="en" messages={de} onError={() => {}}>
+      <IntlProvider locale="ru" defaultLocale="en" messages={ru} onError={() => {}}>
         <AccountStep {...props} />
       </IntlProvider>
     )
 
     expect(
-      screen.getByText('Erstelle dein Admin-Konto, um diesen Workspace einzurichten.')
+      screen.getByText('Создайте аккаунт администратора, чтобы настроить это рабочее пространство.')
     ).toBeInTheDocument()
-    expect(screen.getByText(/Schon mit der Einrichtung begonnen\?/)).toBeInTheDocument()
+    expect(screen.getByText(/Уже начали настройку\?/)).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Anmelden' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Willkommen zurück')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('С возвращением')
     expect(
       screen.getByText(
-        'Melde dich mit dem Konto an, das du hier erstellt hast, um die Einrichtung abzuschließen.'
+        'Войдите в аккаунт, созданный здесь, чтобы завершить настройку.'
       )
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'Stattdessen ein neues Konto erstellen' })
+      screen.getByRole('button', { name: 'Вместо этого создать новый аккаунт' })
     ).toBeInTheDocument()
   })
 })

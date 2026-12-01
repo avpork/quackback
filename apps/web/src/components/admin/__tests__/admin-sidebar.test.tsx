@@ -609,14 +609,14 @@ describe('AdminSidebar: language', () => {
   afterEach(() => cleanup())
 
   it('names the rail items in the workspace language', async () => {
-    const de = (await import('@/locales/de.json')).default as Record<string, string>
-    renderSidebar('admin', { flags: ALL_ON, locale: 'de', messages: de })
+    const ru = (await import('@/locales/ru.json')).default as Record<string, string>
+    renderSidebar('admin', { flags: ALL_ON, locale: 'ru', messages: ru })
     const rail = document.querySelector('aside nav[data-tour="products"]') as HTMLElement
-    expect(rail.textContent).toContain(de['admin.nav.home'])
-    expect(rail.textContent).toContain(de['admin.nav.helpCenter'])
+    expect(rail.textContent).toContain(ru['admin.nav.home'])
+    expect(rail.textContent).toContain(ru['admin.nav.helpCenter'])
     expect(rail.textContent).not.toContain('Help center')
-    expect(document.querySelector('aside')?.textContent).toContain(de['admin.nav.settings'])
+    expect(document.querySelector('aside')?.textContent).toContain(ru['admin.nav.settings'])
     expect(document.querySelector('aside')?.textContent).not.toContain('View portal')
-    expect(document.querySelector('aside')?.getAttribute('lang')).toBe('de')
+    expect(document.querySelector('aside')?.getAttribute('lang')).toBe('ru')
   })
 })

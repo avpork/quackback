@@ -77,25 +77,18 @@ describe('unavailableResponse', () => {
   })
 
   it("speaks the visitor's language, since there is no workspace to take one from", async () => {
-    const res = await unavailableResponse(browser('de-DE,de;q=0.9,en;q=0.5'), 'paused', {
+    const res = await unavailableResponse(browser('ru-RU,ru;q=0.9,en;q=0.5'), 'paused', {
       status: 503,
       host: 't1.example.com',
     })
     const html = await res.text()
-    expect(html).toContain('<html lang="de" dir="ltr">')
-    expect(html).toContain('Dieser Workspace ist pausiert')
-  })
-
-  it('lays the page out right to left for Arabic', async () => {
-    const html = await (
-      await unavailableResponse(browser('ar'), 'deleted', { status: 404, host: 't1.example.com' })
-    ).text()
-    expect(html).toContain('dir="rtl"')
+    expect(html).toContain('<html lang="ru" dir="ltr">')
+    expect(html).toContain('Это пространство приостановлено')
   })
 
   it('escapes the host inside the translated sentence', async () => {
     const html = await (
-      await unavailableResponse(browser('fr'), 'unknown', {
+      await unavailableResponse(browser('ru'), 'unknown', {
         status: 404,
         host: '<b>x</b>.example.com',
       })

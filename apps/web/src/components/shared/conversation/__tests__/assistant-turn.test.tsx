@@ -6,11 +6,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render as renderRTL, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { IntlProvider } from 'react-intl'
+import { IntlProvider, createIntl } from 'react-intl'
 import { AssistantAnswer, AssistantSourcesTrace, type RenderableCitation } from '../assistant-turn'
 import type { ConversationMessageCitation } from '@/lib/shared/conversation/types'
 import en from '@/locales/en.json'
-import de from '@/locales/de.json'
+import ru from '@/locales/ru.json'
 
 afterEach(cleanup)
 
@@ -136,16 +136,32 @@ describe('<AssistantAnswer> hovercard freshness line', () => {
 })
 
 describe('citation localization', () => {
+  // The Russian catalog's own wording, formatted by the same ICU machinery the
+  // component uses, so no Russian string is written out by hand here.
+  const ruIntl = createIntl({ locale: 'ru', defaultLocale: 'en', messages: ru })
+
   it('localizes accessible public and internal source labels', () => {
     renderRTL(
-      <IntlProvider locale="de" messages={de}>
+      <IntlProvider locale="ru" messages={ru}>
         <AssistantAnswer text="Read [1] and [2]." citations={[publicCitation, internalCitation]} />
       </IntlProvider>
     )
     expect(
-      screen.getByRole('link', { name: 'Quelle 1: Resetting your password' })
+      screen.getByRole('link', {
+        name: ruIntl.formatMessage(
+          { id: 'widget.messenger.assistant.citationLabel' },
+          { n: 1, title: 'Resetting your password' }
+        ),
+      })
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Interne Quelle 2: Refund policy (internal)')).toBeInTheDocument()
+    expect(
+      screen.getByLabelText(
+        ruIntl.formatMessage(
+          { id: 'widget.messenger.assistant.citationInternalLabel' },
+          { n: 2, title: 'Refund policy (internal)' }
+        )
+      )
+    ).toBeInTheDocument()
     expect(screen.queryByLabelText('Source 1: Resetting your password')).not.toBeInTheDocument()
   })
 
@@ -155,24 +171,41 @@ describe('citation localization', () => {
       updatedAt: new Date(Date.now() - 8 * 86400000).toISOString(),
     }
     renderRTL(
-      <IntlProvider locale="de" messages={de}>
+      <IntlProvider locale="ru" messages={ru}>
         <AssistantAnswer text="Read [1]." citations={[cited]} />
       </IntlProvider>
     )
-    await userEvent.hover(screen.getByLabelText('Interne Quelle 1: Refund policy (internal)'))
-    expect(await screen.findByText('Intern')).toBeInTheDocument()
-    expect(await screen.findByText('Aktualisiert vor 8 Tagen')).toBeInTheDocument()
+    await userEvent.hover(
+      screen.getByLabelText(
+        ruIntl.formatMessage(
+          { id: 'widget.messenger.assistant.citationInternalLabel' },
+          { n: 1, title: 'Refund policy (internal)' }
+        )
+      )
+    )
+    expect(
+      await screen.findByText(ru['widget.messenger.assistant.citationInternal'])
+    ).toBeInTheDocument()
+    // The freshness line wraps a relative time the runtime formats in `ru`.
+    expect(
+      await screen.findByText(
+        ruIntl.formatMessage(
+          { id: 'widget.messenger.assistant.citationUpdated' },
+          { time: new Intl.RelativeTimeFormat('ru', { numeric: 'always' }).format(-8, 'day') }
+        )
+      )
+    ).toBeInTheDocument()
     expect(screen.queryByText(/Updated|days ago/)).not.toBeInTheDocument()
   })
 
   it('localizes the knowledge trace and exposes its expanded state', async () => {
     renderRTL(
-      <IntlProvider locale="de" messages={de}>
+      <IntlProvider locale="ru" messages={ru}>
         <AssistantSourcesTrace citations={[publicCitation]} />
       </IntlProvider>
     )
     const trigger = screen.getByRole('button', {
-      name: 'Wissensdatenbank durchsucht · 1 Quelle',
+      name: ruIntl.formatMessage({ id: 'widget.messenger.assistant.searched' }, { count: 1 }),
     })
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(trigger)
