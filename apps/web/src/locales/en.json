@@ -7534,5 +7534,8 @@
   "admin.settings.workspace.teamDialog.methodRoundRobin": "Round robin (rotate over online members)",
   "admin.settings.workspace.teamDialog.methodBalanced": "Balanced (least busy online member)",
   "admin.shell.settingsList.actionsFor": "Actions for {name}",
-  "admin.shell.settingsList.actions": "Actions"
+  "admin.shell.settingsList.actions": "Actions",
+  "admin.settings.workspace.auditLogPage.actorRole": "{role, select, admin {Admin} member {Member} user {Portal user} other {{raw}}}",
+  "admin.shell.errorNotice.code.cloudUnavailable": "Quackback Cloud is temporarily unavailable. Please try again.",
+  "admin.settings.workspace.billing.removeAction": "{key, select, maxBoards {Remove {count, plural, one {# board} other {# boards}}} maxPosts {Remove {count, plural, one {# post} other {# posts}}} maxTeamSeats {Remove {count, plural, one {# seat} other {# seats}}} maxStatusComponents {Remove {count, plural, one {# status component} other {# status components}}} maxCustomRoles {Remove {count, plural, one {# custom role} other {# custom roles}}} maxSendingDomains {Remove {count, plural, one {# sending domain} other {# sending domains}}} maxInboundEmailAddresses {Remove {count, plural, one {# inbound email address} other {# inbound email addresses}}} maxHelpCenterLocales {Remove {count, plural, one {# help center language} other {# help center languages}}} other {Remove {count, plural, one {# status subscriber} other {# status subscribers}}}}"
 }
