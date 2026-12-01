@@ -1,20 +1,21 @@
 export const DEFAULT_LOCALE = 'en' as const
 
-export const SUPPORTED_LOCALES = [
-  'en',
-  'de',
-  'fr',
-  'es',
-  'ar',
-  'ru',
-  'pt-br',
-  'zh-cn',
-  'zh-tw',
-  'nl',
-  'pl',
-  'th',
-  'uk',
-] as const
+/**
+ * The languages this deployment ships.
+ *
+ * This is a FORK of upstream Quackback, and it serves one client: Lite Invest's
+ * Russian-speaking traders and its support desk. Upstream ships thirteen
+ * catalogs; keeping them all would mean every string this fork adds has to be
+ * translated into eleven more languages at once — and a catalog entry that
+ * merely repeats the English is exactly what `locale-parity.test.ts` rejects as
+ * untranslated. Carrying two languages it can maintain beats carrying thirteen
+ * it cannot, so the other catalogs are removed and the gate stays strict.
+ *
+ * Restoring one is a single commit: drop its `xx.json` back in and add it here
+ * (`locale-parity.test.ts` derives the catalog list from the files on disk, so
+ * there is no second list to update).
+ */
+export const SUPPORTED_LOCALES = ['en', 'ru'] as const
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number]
 
@@ -34,27 +35,17 @@ export function normalizeLocale(locale: string): SupportedLocale | null {
     return lower as SupportedLocale
   }
 
-  // Strip region subtag (e.g. "fr-FR" -> "fr"), but only accept 2-letter base codes
+  // Strip region subtag (e.g. "ru-RU" -> "ru"), but only accept 2-letter base codes
   const parts = lower.split('-')
 
-  // Chinese is script-sensitive: Simplified (zh-cn) and Traditional (zh-tw) are
-  // separate catalogs, so the generic "strip to base" rule below would wrongly
-  // collapse them to a non-existent "zh". Infer the script from CLDR's
-  // likely-subtags data via Intl.Locale.maximize(): an explicit "Hant" script
-  // or a Traditional region (TW/HK/MO, etc.) yields "Hant" → zh-tw; everything
-  // else under "zh" (bare zh, Hans, CN, SG) maximizes to "Hans" → zh-cn.
-  if (parts[0] === 'zh') {
-    try {
-      return new Intl.Locale(lower).maximize().script === 'Hant' ? 'zh-tw' : 'zh-cn'
-    } catch {
-      // Irregular tag Intl can't parse (e.g. "zh-min-nan") → Simplified default.
-      return 'zh-cn'
-    }
-  }
+  // Chinese was script-sensitive while both zh catalogs shipped (Simplified
+  // zh-cn vs Traditional zh-tw, which the generic rule below would have
+  // collapsed to a non-existent "zh"). Neither ships in this fork, so every
+  // Chinese tag falls through to English, as any other unsupported tag does.
+  // The branch is kept so the upstream logic is easy to restore alongside the
+  // catalogs.
 
-  // Portuguese ships a single catalog, Brazilian. Without this, a bare "pt" or a
-  // European tag ("pt-PT") strips to an unsupported "pt" and falls back to English.
-  if (parts[0] === 'pt') return 'pt-br'
+  // Portuguese shipped one catalog, Brazilian; neither ships here now.
 
   if (parts.length >= 2) {
     const base = parts[0]
