@@ -103,6 +103,22 @@ export function uploadFile(file: File, options: UploadFileOptions): Promise<Uplo
         reject(new UploadError(message ?? 'Too many uploads, slow down', 'rate_limited'))
         return
       }
+      // A 413 whose body the app did not author is a reverse proxy refusing the
+      // request before it arrived (nginx answers a `client_max_body_size` breach
+      // with an HTML page, not JSON). Two things follow, and both matter:
+      //
+      //  - it is a SIZE rejection, not a transient fault. Left reasonless it
+      //    would be retryable, so the tray offers "Try again" for a file that
+      //    will fail identically every time — which is exactly what a trader
+      //    sees when a video will not upload.
+      //  - its limit is the PROXY's, which this code cannot know, so it must NOT
+      //    be reported as 'too_large': that reason makes the tray name the APP's
+      //    cap, and "Over 50 MB" for a 2 MB file would be a lie. A distinct
+      //    reason carries a message that claims no number.
+      if (xhr.status === 413 && body.reason === undefined) {
+        reject(new UploadError(message ?? 'The file is too large to upload', 'too_large_upload'))
+        return
+      }
       reject(new UploadError(message ?? 'Upload failed', body.reason))
     }
     xhr.send(file)

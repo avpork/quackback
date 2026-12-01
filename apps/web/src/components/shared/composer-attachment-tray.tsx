@@ -49,6 +49,17 @@ function localizedError(item: ComposerAttachmentItem, intl: IntlShape): string {
         id: 'files.upload.error.rateLimited',
         defaultMessage: 'Too many uploads. Try again in a minute.',
       })
+    // A reverse proxy refused the request for its size (nginx answers a
+    // `client_max_body_size` breach with HTML, so the app never saw it). The
+    // proxy's limit is unknown here, which is why this is not 'too_large': that
+    // case names the app's cap, and naming 50 MB for a 2 MB file would mislead.
+    // It is still a SIZE refusal, so retrying is pointless — the reason makes it
+    // non-retryable, and this wording sends the user to a link instead.
+    case 'too_large_upload':
+      return intl.formatMessage({
+        id: 'files.upload.error.tooLargeForServer',
+        defaultMessage: 'This file is too large to upload. Send a link to it instead.',
+      })
     case 'cap':
       return intl.formatMessage(
         { id: 'files.tray.capReached', defaultMessage: 'You can attach up to {max} files' },

@@ -2390,5 +2390,6 @@
   "portal.blocked": "You can't post, vote or comment here.",
   "widget.blocked": "You can't post, vote or comment here.",
   "common.edit": "Edit",
-  "common.delete": "Delete"
+  "common.delete": "Delete",
+  "files.upload.error.tooLargeForServer": "This file is too large to upload. Send a link to it instead."
 }

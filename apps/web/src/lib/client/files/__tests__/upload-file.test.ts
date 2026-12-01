@@ -148,6 +148,37 @@ describe('uploadFile', () => {
     await expect(promise).rejects.toMatchObject({ message: 'Upload failed', reason: undefined })
   })
 
+  // A reverse proxy (nginx behind `client_max_body_size`) refuses an oversized
+  // request BEFORE the app sees it and answers with an HTML page, so there is no
+  // { error, reason } to read. Left reasonless the failure looks transient, and
+  // the tray offers "Try again" for a file that will fail identically every
+  // time — which is what a trader saw when a video would not upload.
+  it('treats a proxy 413 with an HTML body as a size refusal, not a transient fault', async () => {
+    const f = file('clip.mp4', 1, 'video/mp4')
+    const promise = uploadFile(f, { endpoint: '/api/upload/file' })
+    const xhr = lastXhr()
+    xhr.status = 413
+    xhr.responseText = '<html><head><title>413 Request Entity Too Large</title></head></html>'
+    xhr.onload?.()
+    const err = await promise.catch((e) => e)
+    expect(err).toBeInstanceOf(UploadError)
+    // A reason is what makes the tray's tile non-retryable.
+    expect(err.reason).toBe('too_large_upload')
+    // And it must NOT masquerade as the app's own cap, whose message names a
+    // number the proxy's limit does not match.
+    expect(err.reason).not.toBe('too_large')
+  })
+
+  it("keeps the app's own too_large reason when the app is the one refusing", async () => {
+    const f = file('clip.mp4', 1, 'video/mp4')
+    const promise = uploadFile(f, { endpoint: '/api/upload/file' })
+    const xhr = lastXhr()
+    xhr.status = 413
+    xhr.responseText = JSON.stringify({ error: 'Over 50 MB', reason: 'too_large' })
+    xhr.onload?.()
+    await expect(promise).rejects.toMatchObject({ message: 'Over 50 MB', reason: 'too_large' })
+  })
+
   it('reads the message out of a widget error response, which answers { error: { code, message } }', async () => {
     const f = file('a.png', 1, 'image/png')
     const promise = uploadFile(f, { endpoint: '/api/widget/files' })
