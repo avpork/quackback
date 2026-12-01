@@ -124,13 +124,18 @@ describe('parseHcLocalePath', () => {
 })
 
 describe('resolveHcLandingLocale', () => {
-  const base = { enabledAdditionalLocales: ['de', 'fr'], defaultLocale: 'en' }
+  // A workspace can only enable locales the product ships (the help-centre
+  // settings schema is z.enum(SUPPORTED_LOCALES)), and this fork ships English
+  // and Russian. A workspace that enabled a locale it no longer ships is not a
+  // configuration the product can be in, so the fixture uses the one additional
+  // locale it can be in; the behaviour under test is unchanged.
+  const base = { enabledAdditionalLocales: ['ru'], defaultLocale: 'en' }
 
   it('never redirects when no additional locale is enabled', () => {
     expect(
       resolveHcLandingLocale({
-        cookieLocale: 'de',
-        acceptLanguage: 'de',
+        cookieLocale: 'ru',
+        acceptLanguage: 'ru',
         enabledAdditionalLocales: [],
         defaultLocale: 'en',
       })
@@ -138,27 +143,37 @@ describe('resolveHcLandingLocale', () => {
   })
 
   it('a manual cookie choice wins over Accept-Language', () => {
-    expect(resolveHcLandingLocale({ ...base, cookieLocale: 'fr', acceptLanguage: 'de' })).toBe('fr')
+    expect(resolveHcLandingLocale({ ...base, cookieLocale: 'ru', acceptLanguage: 'en' })).toBe('ru')
   })
 
   it('an explicit cookie choice of the default locale is honored (no redirect)', () => {
-    expect(resolveHcLandingLocale({ ...base, cookieLocale: 'en', acceptLanguage: 'de' })).toBeNull()
+    expect(resolveHcLandingLocale({ ...base, cookieLocale: 'en', acceptLanguage: 'ru' })).toBeNull()
   })
 
-  it('ignores a stale cookie referencing a since-disabled locale', () => {
+  it('ignores a stale cookie referencing a locale the product does not ship', () => {
+    // A visitor who chose German while that catalog still shipped keeps the
+    // cookie after the locale is retired; the landing must not honour it.
     expect(
-      resolveHcLandingLocale({ ...base, cookieLocale: 'zh-cn', acceptLanguage: null })
+      resolveHcLandingLocale({ ...base, cookieLocale: 'de', acceptLanguage: null })
     ).toBeNull()
   })
 
   it('falls back to Accept-Language detection with no cookie', () => {
     expect(
-      resolveHcLandingLocale({ ...base, cookieLocale: null, acceptLanguage: 'de-DE,de;q=0.9' })
-    ).toBe('de')
+      resolveHcLandingLocale({ ...base, cookieLocale: null, acceptLanguage: 'ru-RU,ru;q=0.9' })
+    ).toBe('ru')
   })
 
   it('stays on default when Accept-Language does not match an enabled locale', () => {
     expect(resolveHcLandingLocale({ ...base, cookieLocale: null, acceptLanguage: 'ja' })).toBeNull()
+  })
+
+  it('stays on default when the browser prefers a locale the product does not ship', () => {
+    // German was a shipped locale before this fork narrowed the set. A browser
+    // that still asks for it now gets the default, with no redirect.
+    expect(
+      resolveHcLandingLocale({ ...base, cookieLocale: null, acceptLanguage: 'de-DE,de;q=0.9' })
+    ).toBeNull()
   })
 
   it('stays on default when Accept-Language resolves to the default locale itself', () => {
