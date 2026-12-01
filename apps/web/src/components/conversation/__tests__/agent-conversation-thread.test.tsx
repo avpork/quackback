@@ -125,6 +125,12 @@ vi.mock('../message-bubble', () => ({
     <div data-testid={`bubble-${message.id}`}>{message.content}</div>
   ),
   UnreadDivider: () => <div data-testid="unread-divider" />,
+  // The day separator renders real markup in the app; the mock exposes the day it
+  // was keyed by, so a test can assert where boundaries fall without depending
+  // on how a label happens to be formatted.
+  DayDivider: ({ dayKey, kind }: { dayKey: string; kind: string }) => (
+    <div data-testid="day-divider" data-day={dayKey} data-kind={kind} />
+  ),
 }))
 
 vi.mock('../macro-picker', () => ({

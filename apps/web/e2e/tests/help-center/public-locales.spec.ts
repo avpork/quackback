@@ -16,12 +16,20 @@ import {
   type HcArticle,
 } from '../../product/help-center'
 
-const FRENCH = {
+/**
+ * The workspace's one additional language: Russian, the only locale besides
+ * English this fork ships (see SUPPORTED_LOCALES in lib/shared/i18n.ts; the
+ * previous fixture named French, whose catalog was removed). The title is the
+ * landing heading's own wording in apps/web/src/locales/ru.json
+ * (`portal.hc.home.title`); the description is an admin's own text, so the
+ * fixture's arbitrary wording stays arbitrary, only in Russian.
+ */
+const RUSSIAN = {
   help_center_config: {
-    'locales.additional': ['fr'],
-    'locales.chrome.fr': {
-      homepageTitle: 'Comment pouvons-nous vous aider ?',
-      homepageDescription: 'Cherchez dans nos articles',
+    'locales.additional': ['ru'],
+    'locales.chrome.ru': {
+      homepageTitle: 'Чем мы можем помочь?',
+      homepageDescription: 'Ищите в наших статьях',
       searchPlaceholder: '',
     },
   },
@@ -30,17 +38,17 @@ const FRENCH = {
 async function translate(article: HcArticle, title: string) {
   await supportDb()`INSERT INTO kb_article_translations
       (id, article_id, locale, title, content, status, created_at, updated_at)
-    VALUES (gen_random_uuid(), ${article.uuid}, 'fr', ${title}, ${`Texte de ${title}.`},
+    VALUES (gen_random_uuid(), ${article.uuid}, 'ru', ${title}, ${`Текст: ${title}.`},
       'published', NOW(), NOW())`
 }
 
-test.describe('the help center in French', { tag: '@isolated' }, () => {
+test.describe('the help center in Russian', { tag: '@isolated' }, () => {
   test.beforeEach(() => {
     test.skip(!ISOLATED, ISOLATED_SKIP)
   })
 
   test(
-    'HC-P-24 /hc/fr shows the French homepage texts and only translated content',
+    'HC-P-24 /hc/ru shows the Russian homepage texts and only translated content',
     { tag: '@core' },
     async ({ page, marker, playwright }) => {
       const hc = await hcApi(playwright)
@@ -50,29 +58,29 @@ test.describe('the help center in French', { tag: '@isolated' }, () => {
         title: `English only? no ${marker}`,
         publish: true,
       })
-      await withSettings(FRENCH, async () => {
-        await translate(translated, `Traduit ${marker}`)
-        await page.goto('/hc/fr')
+      await withSettings(RUSSIAN, async () => {
+        await translate(translated, `Переведено ${marker}`)
+        await page.goto('/hc/ru')
         await expect(
-          page.getByRole('heading', { level: 1, name: 'Comment pouvons-nous vous aider ?' })
+          page.getByRole('heading', { level: 1, name: 'Чем мы можем помочь?' })
         ).toBeVisible()
-        await expect(page.getByText('Cherchez dans nos articles')).toBeVisible()
-        await page.goto(articlePath(translated, 'fr'))
+        await expect(page.getByText('Ищите в наших статьях')).toBeVisible()
+        await page.goto(articlePath(translated, 'ru'))
         await expect(
-          page.getByRole('heading', { level: 1, name: `Traduit ${marker}` })
+          page.getByRole('heading', { level: 1, name: `Переведено ${marker}` })
         ).toBeVisible()
       })
     }
   )
 
   test(
-    'HC-P-27 an untranslated article has no French page, and related links on a French page work',
+    'HC-P-27 an untranslated article has no Russian page, and related links on a Russian page work',
     {
       tag: '@core',
     },
     async ({ page, request, marker, playwright }) => {
       const hc = await hcApi(playwright)
-      const category = await hcCategory(hc, `Related fr ${marker}`)
+      const category = await hcCategory(hc, `Related ru ${marker}`)
       const main = await hcArticle(hc, {
         categoryId: category.id,
         title: `Router setup guide ${marker}`,
@@ -85,18 +93,18 @@ test.describe('the help center in French', { tag: '@isolated' }, () => {
         content: `Router setup advanced steps. ${marker}`,
         publish: true,
       })
-      await withSettings(FRENCH, async () => {
-        await translate(main, `Guide du routeur ${marker}`)
+      await withSettings(RUSSIAN, async () => {
+        await translate(main, `Руководство по роутеру ${marker}`)
         // Strict: no English fallback on portal URLs.
-        const untranslated = await request.get(articlePath(sibling, 'fr'), {
+        const untranslated = await request.get(articlePath(sibling, 'ru'), {
           headers: { cookie: 'e2e=1' },
           maxRedirects: 0,
         })
         expect(untranslated.status()).toBe(404)
 
-        await page.goto(articlePath(main, 'fr'))
+        await page.goto(articlePath(main, 'ru'))
         await expect(
-          page.getByRole('heading', { level: 1, name: `Guide du routeur ${marker}` })
+          page.getByRole('heading', { level: 1, name: `Руководство по роутеру ${marker}` })
         ).toBeVisible()
         const related = page.getByRole('link', { name: new RegExp(sibling.title) })
         await expect(related).toBeVisible()

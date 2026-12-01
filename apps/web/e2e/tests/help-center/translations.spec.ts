@@ -20,11 +20,19 @@ import {
   type HcArticle,
 } from '../../product/help-center'
 
-const FRENCH = {
+/**
+ * The workspace's one additional language: Russian, the only locale besides
+ * English this fork ships (see SUPPORTED_LOCALES in lib/shared/i18n.ts; the
+ * previous fixture named French, whose catalog was removed). The chrome only
+ * has to be valid for an enabled locale: its title is the Russian catalog's
+ * own wording for the landing heading (`portal.hc.home.title` in
+ * apps/web/src/locales/ru.json), the text an admin would paste in.
+ */
+const RUSSIAN = {
   help_center_config: {
-    'locales.additional': ['fr'],
-    'locales.chrome.fr': {
-      homepageTitle: 'Comment pouvons-nous aider ?',
+    'locales.additional': ['ru'],
+    'locales.chrome.ru': {
+      homepageTitle: 'Чем мы можем помочь?',
       homepageDescription: '',
       searchPlaceholder: '',
     },
@@ -43,15 +51,15 @@ async function translationRow(article: HcArticle, locale: string) {
   return row
 }
 
-/** Open an article's Translations dialog on French. */
-async function openFrench(admin: Page, article: HcArticle) {
+/** Open an article's Translations dialog on Russian. */
+async function openRussian(admin: Page, article: HcArticle) {
   await admin.goto(editorPath(article))
   const manage = admin.getByRole('button', { name: 'Manage' })
   await waitForHydration(manage)
   await manage.click()
   const dialog = admin.getByRole('dialog', { name: 'Translations' })
   await dialog.getByRole('combobox').click()
-  await admin.getByRole('option', { name: 'Français' }).click()
+  await admin.getByRole('option', { name: 'Русский' }).click()
   await expect(dialog.locator('#translation-title')).not.toHaveValue('')
   return dialog
 }
@@ -66,15 +74,18 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
     { tag: '@core' },
     async ({ asPerson, page }) => {
       await withSettings({ help_center_config: { 'locales.additional': [] } }, async () => {
-        expect((await visit(page, '/hc/de')).status).toBe(404)
+        // Russian is shipped but not enabled here, so its pages are offline.
+        expect((await visit(page, '/hc/ru')).status).toBe(404)
         const admin = await asPerson('admin')
         await admin.goto('/admin/settings/help-center?tab=domains-languages')
         const add = admin.getByRole('combobox').filter({ hasText: 'Add a language…' })
         await waitForHydration(add)
         await add.click()
-        await admin.getByRole('option', { name: 'Deutsch' }).click()
+        // The only candidate left: English is the default locale, so Russian is
+        // the sole answer the picker offers.
+        await admin.getByRole('option', { name: 'Русский' }).click()
         await admin.getByRole('button', { name: 'Add', exact: true }).click()
-        await expect(admin.getByRole('button', { name: 'Remove Deutsch' })).toBeVisible()
+        await expect(admin.getByRole('button', { name: 'Remove Русский' })).toBeVisible()
 
         const [row] = await supportDb()`SELECT help_center_config FROM settings LIMIT 1`
         const locales = (
@@ -82,9 +93,11 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
             locales: { additional: string[]; chrome: Record<string, unknown> }
           }
         ).locales
-        expect(locales.additional).toEqual(['de'])
-        expect(locales.chrome.de).toMatchObject({ homepageTitle: 'How can we help?' })
-        expect((await visit(page, '/hc/de')).status).toBe(200)
+        expect(locales.additional).toEqual(['ru'])
+        // The Add button seeds the English default title from DEFAULT_HELP_CENTER_CONFIG
+        // (domains-languages-tab.tsx), not a translated string, so it stays English.
+        expect(locales.chrome.ru).toMatchObject({ homepageTitle: 'How can we help?' })
+        expect((await visit(page, '/hc/ru')).status).toBe(200)
       })
     }
   )
@@ -100,24 +113,24 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
         title: `Language off ${marker}`,
         publish: true,
       })
-      await withSettings(FRENCH, async () => {
+      await withSettings(RUSSIAN, async () => {
         await supportDb()`INSERT INTO kb_article_translations
             (id, article_id, locale, title, content, status, created_at, updated_at)
-          VALUES (gen_random_uuid(), ${article.uuid}, 'fr', ${`Langue ${marker}`}, 'Texte.',
+          VALUES (gen_random_uuid(), ${article.uuid}, 'ru', ${`Язык ${marker}`}, 'Текст.',
             'published', NOW(), NOW())`
-        const fr = articlePath(article, 'fr')
-        expect((await visit(page, fr)).status).toBe(200)
+        const ru = articlePath(article, 'ru')
+        expect((await visit(page, ru)).status).toBe(200)
 
         const admin = await asPerson('admin')
         await admin.goto('/admin/settings/help-center?tab=domains-languages')
-        const remove = admin.getByRole('button', { name: 'Remove Français' })
+        const remove = admin.getByRole('button', { name: 'Remove Русский' })
         await waitForHydration(remove)
         await remove.click()
         await expect(remove).toBeHidden()
 
-        expect((await visit(page, fr)).status).toBe(404)
-        expect((await visit(page, '/hc/fr')).status).toBe(404)
-        expect((await translationRow(article, 'fr'))?.title).toBe(`Langue ${marker}`)
+        expect((await visit(page, ru)).status).toBe(404)
+        expect((await visit(page, '/hc/ru')).status).toBe(404)
+        expect((await translationRow(article, 'ru'))?.title).toBe(`Язык ${marker}`)
       })
     }
   )
@@ -135,9 +148,9 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
         content: `Original body ${marker}`,
         publish: true,
       })
-      await withSettings(FRENCH, async () => {
+      await withSettings(RUSSIAN, async () => {
         const admin = await asPerson('admin')
-        const dialog = await openFrench(admin, article)
+        const dialog = await openRussian(admin, article)
         await expect(dialog).toContainText('Untranslated')
         await expect(dialog.locator('#translation-title')).toHaveValue(article.title)
         await expect(dialog.locator('#translation-description')).toHaveValue(
@@ -147,14 +160,14 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
           new RegExp(`Original body ${marker}`)
         )
 
-        await dialog.locator('#translation-title').fill(`Traduit ${marker}`)
-        await dialog.locator('#translation-content').fill(`Corps traduit ${marker}`)
+        await dialog.locator('#translation-title').fill(`Переведено ${marker}`)
+        await dialog.locator('#translation-content').fill(`Переведённый текст ${marker}`)
         await dialog.getByRole('button', { name: 'Save draft' }).click()
         await expect(dialog).toContainText('Draft')
-        await expect.poll(async () => (await translationRow(article, 'fr'))?.status).toBe('draft')
-        expect((await translationRow(article, 'fr'))?.title).toBe(`Traduit ${marker}`)
-        // A draft translation is not public: the French URL is a 404.
-        expect((await visit(page, articlePath(article, 'fr'))).status).toBe(404)
+        await expect.poll(async () => (await translationRow(article, 'ru'))?.status).toBe('draft')
+        expect((await translationRow(article, 'ru'))?.title).toBe(`Переведено ${marker}`)
+        // A draft translation is not public: the Russian URL is a 404.
+        expect((await visit(page, articlePath(article, 'ru'))).status).toBe(404)
       })
     }
   )
@@ -164,33 +177,33 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
     { tag: '@core' },
     async ({ asPerson, marker, page, playwright }) => {
       const hc = await hcApi(playwright)
-      const category = await hcCategory(hc, `Publish fr ${marker}`)
+      const category = await hcCategory(hc, `Publish ru ${marker}`)
       const article = await hcArticle(hc, {
         categoryId: category.id,
         title: `Base ${marker}`,
         publish: true,
       })
-      await withSettings(FRENCH, async () => {
+      await withSettings(RUSSIAN, async () => {
         const admin = await asPerson('admin')
-        const dialog = await openFrench(admin, article)
-        await dialog.locator('#translation-title').fill(`Publié ${marker}`)
+        const dialog = await openRussian(admin, article)
+        await dialog.locator('#translation-title').fill(`Опубликовано ${marker}`)
         await dialog.getByRole('button', { name: 'Save draft' }).click()
-        await expect.poll(async () => (await translationRow(article, 'fr'))?.status).toBe('draft')
+        await expect.poll(async () => (await translationRow(article, 'ru'))?.status).toBe('draft')
 
         await dialog.getByRole('button', { name: 'Publish' }).click()
         await expect
-          .poll(async () => (await translationRow(article, 'fr'))?.status)
+          .poll(async () => (await translationRow(article, 'ru'))?.status)
           .toBe('published')
-        const live = await visit(page, articlePath(article, 'fr'))
+        const live = await visit(page, articlePath(article, 'ru'))
         expect(live.status).toBe(200)
-        expect(live.text).toContain(`Publié ${marker}`)
+        expect(live.text).toContain(`Опубликовано ${marker}`)
 
         await dialog.getByRole('button', { name: 'Unpublish' }).click()
-        await expect.poll(async () => (await translationRow(article, 'fr'))?.status).toBe('draft')
-        expect((await visit(page, articlePath(article, 'fr'))).status).toBe(404)
+        await expect.poll(async () => (await translationRow(article, 'ru'))?.status).toBe('draft')
+        expect((await visit(page, articlePath(article, 'ru'))).status).toBe(404)
 
         await dialog.getByRole('button', { name: 'Delete translation' }).click()
-        await expect.poll(async () => (await translationRow(article, 'fr')) ?? null).toBeNull()
+        await expect.poll(async () => (await translationRow(article, 'ru')) ?? null).toBeNull()
         await expect(dialog).toContainText('Untranslated')
       })
     }
@@ -209,24 +222,24 @@ test.describe('help center languages', { tag: '@isolated' }, () => {
         title: `Quirk ${marker}`,
         publish: true,
       })
-      await withSettings(FRENCH, async () => {
+      await withSettings(RUSSIAN, async () => {
         await supportDb()`INSERT INTO kb_article_translations
             (id, article_id, locale, title, content, status, created_at, updated_at)
-          VALUES (gen_random_uuid(), ${article.uuid}, 'fr', ${`En ligne ${marker}`}, 'Texte.',
+          VALUES (gen_random_uuid(), ${article.uuid}, 'ru', ${`Онлайн ${marker}`}, 'Текст.',
             'published', NOW(), NOW())`
         const admin = await asPerson('admin')
-        const dialog = await openFrench(admin, article)
-        await expect(dialog.locator('#translation-title')).toHaveValue(`En ligne ${marker}`)
-        await dialog.locator('#translation-title').fill(`Brouillon ${marker}`)
+        const dialog = await openRussian(admin, article)
+        await expect(dialog.locator('#translation-title')).toHaveValue(`Онлайн ${marker}`)
+        await dialog.locator('#translation-title').fill(`Черновик ${marker}`)
         await dialog.getByRole('button', { name: 'Save draft' }).click()
         await expect
           .poll(async () => {
-            const row = await translationRow(article, 'fr')
-            return row?.title === `Brouillon ${marker}` || row?.status === 'draft'
+            const row = await translationRow(article, 'ru')
+            return row?.title === `Черновик ${marker}` || row?.status === 'draft'
           })
           .toBe(true)
-        const live = await visit(page, articlePath(article, 'fr'))
-        expect(live.text).not.toContain(`Brouillon ${marker}`)
+        const live = await visit(page, articlePath(article, 'ru'))
+        expect(live.text).not.toContain(`Черновик ${marker}`)
       })
     }
   )
