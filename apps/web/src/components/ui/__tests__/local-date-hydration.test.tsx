@@ -189,13 +189,15 @@ describe('LocalDate inside an IntlProvider', () => {
 })
 
 describe('viewerLocaleFor', () => {
+  // One row per behaviour this fork can still reach: a regional variant of a
+  // shipped language wins, a preference for a language the product does not ship
+  // is passed over in favour of the app's own, and an unreadable tag is skipped.
+  // Rows for removed catalogs (de, pt-br, pl, zh-cn) are gone with them: with
+  // only en and ru shipped, no such app locale can be passed in.
   it.each([
     ['en', ['en-GB', 'en'], 'en-GB'],
-    ['de', ['fr-FR', 'de-AT'], 'de-AT'],
-    ['pt-br', ['pt-BR'], 'pt-BR'],
-    ['pl', ['de-DE', 'en'], 'pl'],
-    // Traditional Chinese is not a regional form of Simplified Chinese.
-    ['zh-cn', ['zh-TW'], 'zh-cn'],
+    ['ru', ['en-US', 'ru-RU'], 'ru-RU'],
+    ['ru', ['de-DE', 'en'], 'ru'],
     ['en', [], 'en'],
     // Chromium on a POSIX locale reports a tag Intl rejects; it is passed over.
     ['en', ['en-US@posix', 'en-GB'], 'en-GB'],
