@@ -77,7 +77,9 @@ import {
   CONVERSATION_NOTE_FEATURES,
 } from '@/components/conversation/conversation-editor-features'
 import { isEmptyTiptapDoc } from '@/lib/shared/utils/is-empty-tiptap-doc'
-import { useLocalDateFormatter } from '@/components/ui/local-date'
+import { useLocalDateFormatter, CalendarDate } from '@/components/ui/local-date'
+import { FormattedMessage } from 'react-intl'
+import type { DayDividerKind } from '@/lib/shared/conversation/date-separators'
 
 /** A message's time of day, e.g. "3:04 PM". */
 const TIME_LABEL: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
@@ -305,6 +307,43 @@ export function UnreadDivider() {
         New
       </span>
       <span className="h-px flex-1 bg-primary/30" />
+    </div>
+  )
+}
+
+/** The date on a day divider, e.g. "November 25, 2026" / "25 ноября 2026". */
+const DAY_LABEL: Intl.DateTimeFormatOptions = {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+}
+
+/**
+ * A compact divider between messages of different calendar days: "Today",
+ * "Yesterday", or the date itself. Same geometry as the "New" divider, so a
+ * thread reads as one set of separators.
+ *
+ * The older case shows the calendar day the caller keyed the divider by, read
+ * through `<CalendarDate>` so it names that day for every viewer (it is a day,
+ * not a moment — see lib/shared/conversation/date-separators). Before hydration
+ * `kind` is always 'older', so the server's render and the hydrating render
+ * agree and the thread never trips React's hydration check; the label switches
+ * to "Today"/"Yesterday" once the viewer's own day is known.
+ */
+export function DayDivider({ kind, dayKey }: { kind: DayDividerKind; dayKey: string }) {
+  return (
+    <div className="my-3 flex items-center gap-2" role="separator">
+      <span className="h-px flex-1 bg-chrome-hairline" />
+      <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+        {kind === 'today' ? (
+          <FormattedMessage id="widget.messenger.dayDivider.today" defaultMessage="Today" />
+        ) : kind === 'yesterday' ? (
+          <FormattedMessage id="widget.messenger.dayDivider.yesterday" defaultMessage="Yesterday" />
+        ) : (
+          <CalendarDate value={dayKey} options={DAY_LABEL} />
+        )}
+      </span>
+      <span className="h-px flex-1 bg-chrome-hairline" />
     </div>
   )
 }

@@ -6,6 +6,11 @@ import type {
 } from '@/lib/shared/conversation/types'
 import type { WorkflowBlockPayload } from '@/lib/shared/db-types'
 import { INTERACTIVE_BLOCK_KINDS } from '@/lib/shared/db-types'
+import {
+  createDayTracker,
+  type DayDividerKind,
+  type DaySeparatorOptions,
+} from '@/lib/shared/conversation/date-separators'
 
 /**
  * A conversational block's derived interaction state (Phase C, PHASE-C-BLOCK-
@@ -225,6 +230,10 @@ export function deriveComposerLock(
 export type ConversationRow =
   | { type: 'load-older'; key: 'load-older' }
   | { type: 'greeting'; key: 'greeting' }
+  // A calendar-day separator between messages of different days. Inserted by
+  // `createDayTracker` (lib/shared/conversation/date-separators); `kind` is
+  // 'older' on the first render, when the viewer's own day is not yet known.
+  | { type: 'day-divider'; key: string; dayKey: string; kind: DayDividerKind }
   // `blockState` is set only when `message.block` is a non-null interactive
   // kind (buttons/collect/collectReply/csat) — undefined for an ordinary
   // message or a SEND-kind block (message/replyTime), which render as a
@@ -266,6 +275,11 @@ export interface ConversationRowsInput {
    *  derivePendingBlock's own doc for why. Omitted by every existing caller
    *  (tests, any one-off usage), which keeps computing it fresh. */
   blockStates?: Map<string, BlockState>
+  /** Day separators: the grouping zone, the moment that counts as "now" and
+   *  whether "Today"/"Yesterday" may be told apart from it. Omitted by callers
+   *  that render no separators (every existing fixture), which leaves the row
+   *  list exactly as it was. See lib/shared/conversation/date-separators. */
+  daySeparators?: DaySeparatorOptions
 }
 
 /**
@@ -277,9 +291,21 @@ export function buildConversationRows(input: ConversationRowsInput): Conversatio
   const rows: ConversationRow[] = []
   const blockStates =
     input.blockStates ?? computeBlockStates(input.messages, input.conversationStatus === 'closed')
+  const trackDay =
+    input.daySeparators === undefined ? null : createDayTracker(input.daySeparators)
   if (input.hasMoreOlder) rows.push({ type: 'load-older', key: 'load-older' })
   if (input.hasGreeting) rows.push({ type: 'greeting', key: 'greeting' })
   for (const message of input.messages) {
+    // The day separator sits above the first message of each calendar day.
+    const divider = trackDay?.(message.createdAt)
+    if (divider) {
+      rows.push({
+        type: 'day-divider',
+        key: divider.key,
+        dayKey: divider.dayKey,
+        kind: divider.kind,
+      })
+    }
     // System events (e.g. "assigned to …") render as a centered notice, not a
     // bubble. An embedded post rides on contentJson and routes to a normal row.
     if (message.senderType === 'system') {

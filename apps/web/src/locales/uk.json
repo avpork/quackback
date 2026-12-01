@@ -635,6 +635,8 @@
   "widget.messenger.replyTime.away": "Зараз нас немає на місці. Ми відповімо вам, щойно знову будемо онлайн.",
   "widget.messenger.replyTime.online": "Ми онлайн, зазвичай відповідаємо менш ніж за годину.",
   "widget.messenger.seen": "Переглянуто",
+  "widget.messenger.dayDivider.today": "Сьогодні",
+  "widget.messenger.dayDivider.yesterday": "Учора",
   "widget.messenger.send": "Надіслати",
   "widget.messenger.startPrompt": "Напишіть нам, і ми відповімо вам.",
   "widget.messenger.suggestedArticles": "Рекомендовані статті",

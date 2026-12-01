@@ -602,6 +602,16 @@ export const MODULE_STATE_LEDGER: readonly LedgerEntry[] = [
       'the requesting workspace would have built for the same locale.',
   },
   {
+    file: 'apps/web/src/lib/shared/conversation/date-separators.ts',
+    name: 'dayKeyFormatters',
+    category: 'content-addressed',
+    reason:
+      'Intl.DateTimeFormat instances keyed by IANA timezone, with the locale pinned to en-US and ' +
+      'fixed Y/M/D options. The formatter is a pure function of the zone, and its output is only ' +
+      'ever used as an internal day key (never rendered), so a cross-workspace hit returns exactly ' +
+      'the formatter the requesting workspace would have built for the same zone.',
+  },
+  {
     file: 'apps/web/src/lib/shared/office-hours.ts',
     name: 'zonedFormatterCache',
     category: 'content-addressed',

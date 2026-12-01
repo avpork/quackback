@@ -635,6 +635,8 @@
   "widget.messenger.replyTime.away": "نحن غير متواجدين حاليًا. سنعاود التواصل معك بمجرد عودتنا.",
   "widget.messenger.replyTime.online": "نحن متواجدون الآن، عادةً ما نرد خلال أقل من ساعة.",
   "widget.messenger.seen": "تمت المشاهدة",
+  "widget.messenger.dayDivider.today": "اليوم",
+  "widget.messenger.dayDivider.yesterday": "أمس",
   "widget.messenger.send": "إرسال",
   "widget.messenger.startPrompt": "أرسل لنا رسالة وسنرد عليك.",
   "widget.messenger.suggestedArticles": "مقالات مقترحة",

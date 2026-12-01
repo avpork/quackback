@@ -169,6 +169,39 @@ export function useLocalDateFormatter(locale?: string): LocalDateFormatter {
   }, [hydrated, locale, appLocale])
 }
 
+/**
+ * The zone the first render groups days in, and whether that is the viewer's own.
+ *
+ * `timeZone` is the fixed first-render zone until hydration and the viewer's own
+ * afterwards; `viewerZone` says which of the two this render is. Callers that
+ * bucket messages by calendar day (see lib/shared/conversation/date-separators)
+ * use both: the zone to key days by, and `viewerZone` to decide whether
+ * "Today"/"Yesterday" may be told apart from the server, which cannot know the
+ * viewer's day and so must render the date instead.
+ */
+export function useLocalTimeZone(): { timeZone: string; viewerZone: boolean } {
+  const hydrated = useHydrated()
+  return useMemo(
+    () => ({
+      timeZone: hydrated ? resolvedViewerZone() : FIRST_RENDER_TIME_ZONE,
+      viewerZone: hydrated,
+    }),
+    [hydrated]
+  )
+}
+
+/**
+ * The viewer's IANA zone, or UTC when the runtime cannot name one. Read lazily
+ * so the server, which has no `Intl` zone of its own to trust, never calls it.
+ */
+function resolvedViewerZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || FIRST_RENDER_TIME_ZONE
+  } catch {
+    return FIRST_RENDER_TIME_ZONE
+  }
+}
+
 interface LocalDateProps {
   date: DateInput | null | undefined
   /** `Intl.DateTimeFormat` options, e.g. `{ month: 'short', day: 'numeric', year: 'numeric' }`. */

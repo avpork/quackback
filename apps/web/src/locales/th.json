@@ -904,6 +904,8 @@
   "widget.messenger.replyTime.away": "ขณะนี้เราไม่อยู่ เราจะตอบกลับโดยเร็วเมื่อกลับมาออนไลน์",
   "widget.messenger.replyTime.online": "เราออนไลน์อยู่ โดยปกติจะตอบภายในหนึ่งชั่วโมง",
   "widget.messenger.seen": "อ่านแล้ว",
+  "widget.messenger.dayDivider.today": "วันนี้",
+  "widget.messenger.dayDivider.yesterday": "เมื่อวาน",
   "widget.messenger.send": "ส่ง",
   "widget.messenger.startPrompt": "ส่งข้อความถึงเรา แล้วเราจะตอบกลับ",
   "widget.messenger.suggestedArticles": "บทความแนะนำ",

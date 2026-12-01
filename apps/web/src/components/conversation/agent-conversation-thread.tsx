@@ -121,7 +121,8 @@ import {
   resolveDefaultClosedStatusId,
   resolveResolvedStatusId,
 } from '@/lib/shared/tickets'
-import { AgentMessageBubble, UnreadDivider } from '@/components/conversation/message-bubble'
+import { useLocalTimeZone } from '@/components/ui/local-date'
+import { AgentMessageBubble, UnreadDivider, DayDivider } from '@/components/conversation/message-bubble'
 import {
   ConversationGalleryContext,
   useGalleryValue,
@@ -880,6 +881,10 @@ export function AgentConversationThread({
     [messages, conversation?.status]
   )
 
+  // The zone day separators group by, and whether it is the viewer's own (it is
+  // UTC until hydration, when the server cannot yet know the viewer's day).
+  const { timeZone, viewerZone } = useLocalTimeZone()
+
   // Flatten the thread into virtualized rows (load-older → messages w/ unread
   // divider → empty → seen → typing). anchorTo:'end' + followOnAppend keep the
   // view pinned to the newest message and stick to the bottom as messages stream
@@ -895,6 +900,7 @@ export function AgentConversationThread({
         showSeen: lastAgentSeen && !isVisitorTyping,
         showTyping: capabilities.typing && isVisitorTyping,
         blockStates,
+        daySeparators: { timeZone, viewerZone, now: new Date(), classify: viewerZone },
       }),
     [
       messages,
@@ -904,6 +910,8 @@ export function AgentConversationThread({
       isVisitorTyping,
       capabilities.typing,
       blockStates,
+      timeZone,
+      viewerZone,
     ]
   )
 
@@ -1901,6 +1909,8 @@ export function AgentConversationThread({
         )
       case 'unread':
         return <UnreadDivider />
+      case 'day-divider':
+        return <DayDivider kind={row.kind} dayKey={row.dayKey} />
       case 'message': {
         const m = row.message
         return (

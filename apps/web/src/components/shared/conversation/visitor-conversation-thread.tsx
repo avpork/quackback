@@ -47,7 +47,7 @@ import {
   useGalleryValue,
 } from '@/components/shared/files/conversation-gallery'
 import { VISITOR_CONVERSATION_FEATURES } from '@/components/conversation/conversation-editor-features'
-import { VisitorMessageBubble } from '@/components/conversation/message-bubble'
+import { VisitorMessageBubble, DayDivider } from '@/components/conversation/message-bubble'
 import {
   ThreadViewport,
   docHasContentNode,
@@ -79,7 +79,7 @@ import type { BlockReplyMetadata } from '@/lib/shared/db-types'
 import { useVisitorSurfaceRpc } from '@/lib/client/visitor-surface-rpc'
 import { getWidgetCapabilitiesFn } from '@/lib/server/functions/widget-capabilities'
 import { TicketHeaderCard } from './ticket-header-card'
-import { useLocalDateFormatter } from '@/components/ui/local-date'
+import { useLocalDateFormatter, useLocalTimeZone } from '@/components/ui/local-date'
 import type { RequesterTicketDTO } from '@/lib/server/domains/tickets'
 
 /** A message's time of day, e.g. "3:04 PM". */
@@ -304,6 +304,9 @@ export function VisitorConversationThread({
 }: VisitorConversationThreadProps) {
   const intl = useIntl()
   const formatDate = useLocalDateFormatter()
+  // The zone day separators group by, and whether it is the viewer's own (it is
+  // UTC until hydration, when the server cannot yet know the viewer's day).
+  const { timeZone, viewerZone } = useLocalTimeZone()
   const queryClient = useQueryClient()
   const rpc = useVisitorSurfaceRpc()
   const firstName = firstNameOf(currentUser?.name)
@@ -938,6 +941,7 @@ export function VisitorConversationThread({
           (showCsatPrompt || csatRating != null),
         conversationStatus,
         blockStates,
+        daySeparators: { timeZone, viewerZone, now: new Date(), classify: viewerZone },
       }),
     [
       messages,
@@ -953,6 +957,8 @@ export function VisitorConversationThread({
       hasCsatBlock,
       conversationStatus,
       blockStates,
+      timeZone,
+      viewerZone,
     ]
   )
 
@@ -1143,6 +1149,8 @@ export function VisitorConversationThread({
             </button>
           </div>
         )
+      case 'day-divider':
+        return <DayDivider kind={row.kind} dayKey={row.dayKey} />
       case 'greeting':
         // The assistant fronts the greeting when enabled; the team name
         // otherwise. Identity only — replies still come from the team.

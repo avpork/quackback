@@ -635,6 +635,8 @@
   "widget.messenger.replyTime.away": "Wir sind gerade nicht da und melden uns, sobald wir wieder online sind.",
   "widget.messenger.replyTime.online": "Wir sind online und antworten meist innerhalb einer Stunde.",
   "widget.messenger.seen": "Gesehen",
+  "widget.messenger.dayDivider.today": "Heute",
+  "widget.messenger.dayDivider.yesterday": "Gestern",
   "widget.messenger.send": "Senden",
   "widget.messenger.startPrompt": "Schreib uns eine Nachricht – wir melden uns bei dir.",
   "widget.messenger.suggestedArticles": "Passende Artikel",

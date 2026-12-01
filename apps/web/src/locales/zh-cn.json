@@ -635,6 +635,8 @@
   "widget.messenger.replyTime.away": "我们目前不在线。我们回来后会尽快与你联系。",
   "widget.messenger.replyTime.online": "我们在线，通常会在一小时内回复。",
   "widget.messenger.seen": "已读",
+  "widget.messenger.dayDivider.today": "今天",
+  "widget.messenger.dayDivider.yesterday": "昨天",
   "widget.messenger.send": "发送",
   "widget.messenger.startPrompt": "给我们发消息，我们会尽快回复你。",
   "widget.messenger.suggestedArticles": "推荐文章",

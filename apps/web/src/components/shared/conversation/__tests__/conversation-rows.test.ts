@@ -39,6 +39,66 @@ describe('buildConversationRows', () => {
     expect(rows.every((r) => r.type === 'message')).toBe(true)
   })
 
+  // The trader-facing thread (portal support + the embedded widget) shares this
+  // builder, so day separators land there through the same code path the staff
+  // thread uses.
+  describe('day separators', () => {
+    const daySeparators = {
+      timeZone: 'UTC',
+      now: '2026-11-26T12:00:00.000Z',
+      classify: true,
+    }
+    const at = (id: string, createdAt: string) => msg({ id, createdAt })
+
+    it('leaves the row list untouched when daySeparators is omitted', () => {
+      const rows = buildConversationRows({
+        ...base,
+        messages: [at('a', '2026-11-25T10:00:00.000Z'), at('b', '2026-11-26T10:00:00.000Z')],
+      })
+      expect(rows.map((r) => r.key)).toEqual(['a', 'b'])
+    })
+
+    it('inserts a divider at each day boundary, naming the two recent days', () => {
+      const rows = buildConversationRows({
+        ...base,
+        messages: [
+          at('a', '2026-11-24T10:00:00.000Z'),
+          at('b', '2026-11-25T10:00:00.000Z'),
+          at('c', '2026-11-25T20:00:00.000Z'),
+          at('d', '2026-11-26T10:00:00.000Z'),
+        ],
+        daySeparators,
+      })
+      expect(rows.map((r) => r.key)).toEqual([
+        'day-2026-11-24',
+        'a',
+        'day-2026-11-25',
+        'b',
+        'c',
+        'day-2026-11-26',
+        'd',
+      ])
+      expect(rows.filter((r) => r.type === 'day-divider').map((r) => r.kind)).toEqual([
+        'older',
+        'yesterday',
+        'today',
+      ])
+    })
+
+    it('sits above a system-event row, so a notice is grouped with its day', () => {
+      const rows = buildConversationRows({
+        ...base,
+        messages: [
+          at('a', '2026-11-25T10:00:00.000Z'),
+          msg({ id: 's', createdAt: '2026-11-26T10:00:00.000Z', senderType: 'system' }),
+        ],
+        daySeparators,
+      })
+      expect(rows.map((r) => r.key)).toEqual(['day-2026-11-25', 'a', 'day-2026-11-26', 's'])
+      expect(rows.map((r) => r.type)).toEqual(['day-divider', 'message', 'day-divider', 'system'])
+    })
+  })
+
   it('orders load-older, greeting, messages, then trailing seen/typing/csat', () => {
     const rows = buildConversationRows({
       ...base,
