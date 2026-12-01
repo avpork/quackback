@@ -941,7 +941,7 @@ export function VisitorConversationThread({
           (showCsatPrompt || csatRating != null),
         conversationStatus,
         blockStates,
-        daySeparators: { timeZone, viewerZone, now: new Date(), classify: viewerZone },
+        daySeparators: { timeZone, now: new Date(), classify: viewerZone },
       }),
     [
       messages,

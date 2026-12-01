@@ -48,7 +48,11 @@ describe('buildConversationRows', () => {
       now: '2026-11-26T12:00:00.000Z',
       classify: true,
     }
-    const at = (id: string, createdAt: string) => msg({ id, createdAt })
+    // `msg` takes the branded id type, so cast as the file's other fixtures do
+    // rather than widening the helper's signature. Extra fields (senderType)
+    // ride along for the system-event case.
+    const at = (id: string, createdAt: string, extra?: Partial<ConversationMessageDTO>) =>
+      msg({ id: id as ConversationMessageDTO['id'], createdAt, ...extra })
 
     it('leaves the row list untouched when daySeparators is omitted', () => {
       const rows = buildConversationRows({
@@ -90,7 +94,7 @@ describe('buildConversationRows', () => {
         ...base,
         messages: [
           at('a', '2026-11-25T10:00:00.000Z'),
-          msg({ id: 's', createdAt: '2026-11-26T10:00:00.000Z', senderType: 'system' }),
+          at('s', '2026-11-26T10:00:00.000Z', { senderType: 'system' }),
         ],
         daySeparators,
       })

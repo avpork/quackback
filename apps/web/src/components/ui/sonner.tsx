@@ -13,21 +13,15 @@ import { normalizeLocale, type SupportedLocale } from '@/lib/shared/i18n'
  * The toast region's name for screen readers. The toaster sits above every
  * surface's message catalogue, so it carries the one word itself; the words
  * match each catalogue's "Notifications" (portal.notifications.title).
+ *
+ * One entry per locale the product ships: this fork ships English and Russian
+ * (see SUPPORTED_LOCALES in lib/shared/i18n.ts). The map is typed by
+ * SupportedLocale, so dropping a catalog without dropping its entry here is a
+ * type error, which is what keeps the two in step.
  */
 const REGION_LABEL: Record<SupportedLocale, string> = {
   en: 'Notifications',
-  de: 'Benachrichtigungen',
-  fr: 'Notifications',
-  es: 'Notificaciones',
-  ar: 'الإشعارات',
   ru: 'Уведомления',
-  'pt-br': 'Notificações',
-  'zh-cn': '通知',
-  'zh-tw': '通知',
-  nl: 'Meldingen',
-  pl: 'Powiadomienia',
-  th: 'การแจ้งเตือน',
-  uk: 'Сповіщення',
 }
 
 // A surface whose language the document does not carry (the admin picks its
