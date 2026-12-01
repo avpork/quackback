@@ -40,8 +40,24 @@ export const FILE_FAMILIES: readonly FileFamily[] = [
 
 /** Per-file cap for every attachment except video. */
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024
-/** Video keeps the cap feedback recordings already use. */
-export const MAX_VIDEO_ATTACHMENT_BYTES = 100 * 1024 * 1024
+/**
+ * Video cap for conversation attachments.
+ *
+ * Lowered from the 100 MB that feedback recordings use, because a sent file is
+ * never reclaimed: the retention job removes only files that were NEVER sent
+ * (see lib/server/domains/files/files.retention.ts), so every video stays for
+ * as long as its conversation. On this deployment's disk, 100 MB would allow
+ * ~35 videos before the filesystem filled, against 50 MB's ~350.
+ *
+ * 50 MB covers the cases this is for: a phone recording (5-30 MB) and a few
+ * minutes of screen capture. Anything larger belongs in a file-sharing link,
+ * which the thread can still carry as text.
+ *
+ * IMPORTANT: the reverse proxy in front of this app has its OWN request-body
+ * limit, and a smaller one wins. If uploads over some size fail with an HTML
+ * 413, that proxy — not this constant — is the ceiling to raise.
+ */
+export const MAX_VIDEO_ATTACHMENT_BYTES = 50 * 1024 * 1024
 
 export function maxBytesForFamily(family: FileFamily): number {
   return family === 'video' ? MAX_VIDEO_ATTACHMENT_BYTES : MAX_ATTACHMENT_BYTES

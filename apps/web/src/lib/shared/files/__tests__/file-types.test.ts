@@ -91,9 +91,9 @@ describe('badgeLabel', () => {
 })
 
 describe('size caps', () => {
-  it('caps video at 100 MB and everything else at 25 MB', () => {
+  it('caps video at 50 MB and everything else at 25 MB', () => {
     expect(maxBytesForFamily('video')).toBe(MAX_VIDEO_ATTACHMENT_BYTES)
-    expect(MAX_VIDEO_ATTACHMENT_BYTES).toBe(100 * 1024 * 1024)
+    expect(MAX_VIDEO_ATTACHMENT_BYTES).toBe(50 * 1024 * 1024)
     expect(maxBytesForFamily('pdf')).toBe(MAX_ATTACHMENT_BYTES)
     expect(MAX_ATTACHMENT_BYTES).toBe(25 * 1024 * 1024)
   })

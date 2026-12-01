@@ -220,9 +220,9 @@ describe('checkFileBeforeUpload', () => {
     expect(checkFileBeforeUpload(f)).toMatchObject({ message: 'Over 25 MB', reason: 'too_large' })
   })
 
-  it('rejects a video over the 100 MB video cap', () => {
-    const f = file('huge.mp4', 101 * 1024 * 1024, 'video/mp4')
-    expect(checkFileBeforeUpload(f)).toMatchObject({ message: 'Over 100 MB', reason: 'too_large' })
+  it('rejects a video over the 50 MB video cap', () => {
+    const f = file('huge.mp4', 51 * 1024 * 1024, 'video/mp4')
+    expect(checkFileBeforeUpload(f)).toMatchObject({ message: 'Over 50 MB', reason: 'too_large' })
   })
 
   it('allows a normal file through', () => {
