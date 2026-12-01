@@ -2,7 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # `lite-invest` is this fork's development branch (upstream's `main` is kept
+    # as a mirror, so work lands here first). Without it, a push to the branch
+    # this fork actually develops on would get no test run at all.
+    branches: [main, lite-invest]
   pull_request:
   schedule:
     - cron: '17 3 * * *'

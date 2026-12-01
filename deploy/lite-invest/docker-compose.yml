@@ -1,0 +1,205 @@
+# ============================================================================
+# Lite Invest — deployment stack for the Help Centre (Quackback fork)
+#
+# THIS FILE IS THE PRODUCTION DEPLOYMENT CONFIG, AND IT IS COMMITTED ON PURPOSE.
+# Every secret lives in `.env` on the server, which is NOT committed; this file
+# only names the variables it needs. That split is the point: the deployment
+# shape is reviewable in git, the credentials never are.
+#
+# THE PROJECT NAME IS PINNED, AND THAT IS LOAD-BEARING
+# ---------------------------------------------------
+# Compose derives its project name from the directory by default, and prefixes
+# every network and volume with it. The running stack's project is `quackback`
+# (so its volumes are `quackback_postgres_data`, `quackback_minio_data`, and
+# its network is `quackback_quackback-network`). Running this file from
+# `deploy/lite-invest/` without `name:` would derive the project `lite-invest`
+# and present EMPTY volumes and a DIFFERENT network: the app would start with
+# no data and no database. `name: quackback` below prevents exactly that, and
+# the volumes are additionally pinned `external: true` so Compose refuses to
+# silently create them.
+# ============================================================================
+name: quackback
+
+services:
+  app:
+    # Pin a commit-addressed tag from the fork's Publish-image workflow:
+    #   QUACKBACK_TAG=sha-<12> docker compose up -d
+    # The default exists so the file is self-describing, not because it is safe
+    # to leave unpinned.
+    image: ghcr.io/lite-invest/quackback:${QUACKBACK_TAG:?set QUACKBACK_TAG to a published fork image tag}
+    container_name: quackback-app
+    restart: unless-stopped
+    init: true
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      BASE_URL: ${BASE_URL:?set BASE_URL in .env}
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL in .env}
+      PORT: ${PORT:-3000}
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT in .env}
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in .env}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      # Serve uploads through the app rather than MinIO directly (mixed content).
+      S3_PROXY: ${S3_PROXY:-true}
+      DISABLE_TELEMETRY: ${DISABLE_TELEMETRY:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+      SESSION_SECURE: ${SESSION_SECURE:-true}
+      SESSION_SAME_SITE: ${SESSION_SAME_SITE:-lax}
+      SESSION_DOMAIN: ${SESSION_DOMAIN:-}
+      EMAIL_SMTP_HOST: ${EMAIL_SMTP_HOST:-}
+      EMAIL_SMTP_PORT: ${EMAIL_SMTP_PORT:-}
+      EMAIL_SMTP_USER: ${EMAIL_SMTP_USER:-}
+      EMAIL_SMTP_PASS: ${EMAIL_SMTP_PASS:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+    ports:
+      # Bound to loopback: the host's nginx is the only public entry point.
+      - '127.0.0.1:${APP_PORT:-3000}:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+      dragonfly:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    volumes:
+      # The app's own upload directory. Kept across upgrades.
+      - app-uploads:/app/uploads
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'bun',
+          '-e',
+          "fetch('http://localhost:3000/api/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    networks:
+      - quackback-network
+
+  db:
+    # The engine already holding this deployment's data. Do NOT swap for
+    # upstream's built Postgres: the volume's on-disk format is pg18's.
+    image: pgvector/pgvector:pg18
+    container_name: quackback-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-quackback}
+    # Reachable only on loopback, as before.
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quackback-network
+
+  # Redis-compatible cache. The host already runs Dragonfly under this name.
+  dragonfly:
+    image: ${DRAGONFLY_IMAGE:-docker.dragonflydb.io/dragonflydb/dragonfly:latest}
+    container_name: quackback-dragonfly
+    restart: unless-stopped
+    command: ['--cluster_mode=emulated', '--lock_on_hashtags']
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - dragonfly_data:/data
+    networks:
+      - quackback-network
+
+  minio:
+    # The object store already holding this deployment's uploads.
+    image: ${MINIO_IMAGE:-minio/minio:latest}
+    container_name: quackback-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:9000:9000'
+      - '127.0.0.1:9001:9001'
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - quackback-network
+
+  # Creates the upload bucket on first start. The bucket stays PRIVATE: files
+  # are served through the app's /api/storage proxy (S3_PROXY above).
+  minio-init:
+    image: ${MC_IMAGE:-minio/mc:latest}
+    container_name: quackback-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
+      S3_BUCKET: ${S3_BUCKET:-quackback}
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 \"$$MINIO_ROOT_USER\" \"$$MINIO_ROOT_PASSWORD\" &&
+      mc mb --ignore-existing local/\"$$S3_BUCKET\"
+      "
+    restart: 'no'
+    networks:
+      - quackback-network
+
+  # Catches mail while SMTP is not configured (unchanged from before).
+  mailpit:
+    image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
+    container_name: quackback-mailpit
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 'true'
+      MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+    networks:
+      - quackback-network
+
+networks:
+  # Pinned to the name the running stack already uses (Compose prefixes it
+  # again with the project: `quackback_quackback-network`). Marked external so
+  # a fresh install cannot invent a parallel, empty network: it must already
+  # exist, which is the honest precondition for adopting a live deployment.
+  quackback-network:
+    name: quackback_quackback-network
+    external: true
+
+volumes:
+  # PRE-EXISTING, DATA-BEARING. Pinned to their real names and external, so
+  # Compose fails loudly rather than presenting an empty volume and coming up
+  # with no data.
+  postgres_data:
+    name: quackback_postgres_data
+    external: true
+  minio_data:
+    name: quackback_minio_data
+    external: true
+  dragonfly_data:
+    name: quackback_dragonfly_data
+    external: true
+  app-uploads:
+    name: quackback_app-uploads
+    external: true
