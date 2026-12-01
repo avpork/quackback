@@ -13,21 +13,15 @@
  * BUILT ON Popover, NOT DropdownMenu, AND THAT IS A PERF DECISION: this control
  * is rendered by the public widget's composer too, and `ui/popover` is already
  * reachable from that bundle (widget-comment-list uses it) while
- * `ui/dropdown-menu` was not. Reaching for the menu primitive would have split a
- * new chunk into the widget's graph, which the perf journey measures as extra
- * `requests`/`jsRequests` with ZERO tolerance — it failed CI exactly that way
- * before this was switched over.
+ * `ui/dropdown-menu` was not. The perf journey budgets a journey's `requests`
+ * and `jsRequests` with ZERO tolerance, so a primitive the widget graph did not
+ * already carry costs it a real network request.
  *
  * Every label comes from a key the catalog already carries and translates, so
  * this adds no new copy.
  */
 import { memo, useRef, useState } from 'react'
-import {
-  PaperClipIcon,
-  PhotoIcon,
-  VideoCameraIcon,
-  DocumentTextIcon,
-} from '@heroicons/react/24/outline'
+import { PaperClipIcon } from '@heroicons/react/24/outline'
 import { FormattedMessage, useIntl } from 'react-intl'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
@@ -49,19 +43,20 @@ interface ComposerAttachMenuProps {
 }
 
 /**
- * The three entries. Kept beside the menu rather than in a shared map: the icons
- * are used nowhere else, and inlining them keeps them out of every other chunk
- * that imports the shared icon module.
+ * The three entries.
+ *
+ * Deliberately NO per-entry icon. `@heroicons` ships one chunk per icon, and the
+ * perf gate budgets `requests`/`jsRequests` with ZERO tolerance: adding
+ * PhotoIcon and VideoCameraIcon pulled two chunks into the widget bundle that
+ * were not there before, which failed the widget journey by exactly those two
+ * requests. A text-only menu costs nothing, and the label is what the sender
+ * reads anyway. The trigger keeps the paperclip, which the composer already
+ * loaded.
  */
-const ITEMS: readonly {
-  kind: AttachKind
-  Icon: typeof PaperClipIcon
-  id: string
-  label: string
-}[] = [
-  { kind: 'image', Icon: PhotoIcon, id: 'files.family.image', label: 'Image' },
-  { kind: 'video', Icon: VideoCameraIcon, id: 'files.family.video', label: 'Video' },
-  { kind: 'pdf', Icon: DocumentTextIcon, id: 'files.family.pdf', label: 'PDF' },
+const ITEMS: readonly { kind: AttachKind; id: string; label: string }[] = [
+  { kind: 'image', id: 'files.family.image', label: 'Image' },
+  { kind: 'video', id: 'files.family.video', label: 'Video' },
+  { kind: 'pdf', id: 'files.family.pdf', label: 'PDF' },
 ]
 
 const TRIGGER_CLASS =
@@ -75,7 +70,7 @@ const TRIGGER_CLASS =
  * changes, this line should follow.
  */
 const ROW_CLASS =
-  'nav-row flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] font-normal transition-colors'
+  'nav-row flex w-full items-center rounded-md px-2.5 py-1.5 text-[13px] font-normal transition-colors hover:bg-muted'
 
 function ComposerAttachMenu({ onFiles, disabled }: ComposerAttachMenuProps) {
   const intl = useIntl()
@@ -120,14 +115,8 @@ function ComposerAttachMenu({ onFiles, disabled }: ComposerAttachMenuProps) {
           <PaperClipIcon className="h-4 w-4" />
         </PopoverTrigger>
         <PopoverContent align="start" side="top" className="w-44 p-1">
-          {ITEMS.map(({ kind, Icon, id, label }) => (
-            <button
-              key={kind}
-              type="button"
-              onClick={() => pick(kind)}
-              className={ROW_CLASS}
-            >
-              <Icon className="size-4 shrink-0 text-muted-foreground" />
+          {ITEMS.map(({ kind, id, label }) => (
+            <button key={kind} type="button" onClick={() => pick(kind)} className={ROW_CLASS}>
               <FormattedMessage id={id} defaultMessage={label} />
             </button>
           ))}
