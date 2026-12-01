@@ -1,7 +1,5 @@
 {
   "components/admin/admin-sidebar.tsx": 1,
-  "components/admin/settings/boards/board-access-form.tsx": 2,
-  "components/admin/settings/boards/board-moderation-form.tsx": 1,
   "components/admin/settings/branding/portal-nav-editor.tsx": 1,
   "components/admin/settings/help-center/domains-languages-tab.tsx": 1,
   "components/admin/settings/portal-customise/compare-switch.tsx": 1,
