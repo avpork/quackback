@@ -42,7 +42,7 @@ import {
   type ComposerUploadFn,
 } from '@/lib/client/hooks/use-conversation-composer-attachments'
 import { ComposerAttachmentTray } from '@/components/shared/composer-attachment-tray'
-import { ComposerAttachMenu } from '@/components/shared/conversation/composer-attach-menu'
+import { ComposerAttachMenuMemo } from '@/components/shared/conversation/composer-attach-menu'
 import {
   ConversationGalleryContext,
   useGalleryValue,
@@ -1620,7 +1620,7 @@ export function VisitorConversationThread({
             <ComposerLinkPreviews draft={composerDraft} getAuthHeaders={getAuthHeaders} />
           )}
           <div className="flex items-center gap-0.5 pt-1">
-            <ComposerAttachMenu onFiles={addFiles} disabled={composerLock.disabled} className="size-8" />
+            <ComposerAttachMenuMemo onFiles={addFiles} disabled={composerLock.disabled} />
             <div className="flex-1" />
             <ComposerSendButton
               draft={composerDraft}

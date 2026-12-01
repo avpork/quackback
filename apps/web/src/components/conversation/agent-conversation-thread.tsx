@@ -122,7 +122,7 @@ import {
 } from '@/lib/shared/tickets'
 import { useLocalTimeZone } from '@/components/ui/local-date'
 import { AgentMessageBubble, UnreadDivider, DayDivider } from '@/components/conversation/message-bubble'
-import { ComposerAttachMenu } from '@/components/shared/conversation/composer-attach-menu'
+import { ComposerAttachMenuMemo } from '@/components/shared/conversation/composer-attach-menu'
 import {
   ConversationGalleryContext,
   useGalleryValue,
@@ -2392,7 +2392,7 @@ export function AgentConversationThread({
               {/* Attach is available in reply and note mode, for both kinds.
                   A tracker's Reply all carries text only. The menu picks the
                   file kind; the upload path is the same tray either way. */}
-              {!replyAllMode && <ComposerAttachMenu onFiles={stageFiles} />}
+              {!replyAllMode && <ComposerAttachMenuMemo onFiles={stageFiles} />}
               {capabilities.emojiPicker && (
                 <EmojiPicker className="size-8" onSelect={selectEmoji} />
               )}

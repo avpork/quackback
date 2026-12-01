@@ -13,8 +13,13 @@
  * Every label comes from a key the catalog already carries and translates, so
  * this adds no new copy.
  */
-import { useRef } from 'react'
-import { PaperClipIcon, PhotoIcon, VideoCameraIcon, DocumentTextIcon } from '@heroicons/react/24/outline'
+import { memo, useRef } from 'react'
+import {
+  PaperClipIcon,
+  PhotoIcon,
+  VideoCameraIcon,
+  DocumentTextIcon,
+} from '@heroicons/react/24/outline'
 import { FormattedMessage, useIntl } from 'react-intl'
 import {
   DropdownMenu,
@@ -22,7 +27,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/shared/utils'
 
 /** The picker filters, by what the sender means to attach. */
 const ACCEPT = {
@@ -39,22 +43,26 @@ interface ComposerAttachMenuProps {
   /** Stages the chosen files — the same function the tray already uses. */
   onFiles: (files: FileList) => void
   disabled?: boolean
-  /** Extra classes for the trigger, to match each composer's own button. */
+  /** Sizing/colour classes, so each composer's own button style is kept. */
   className?: string
 }
 
 /**
- * Icon for one entry. Kept beside the menu rather than in a shared map: the
- * three icons are used nowhere else, and inlining them keeps them out of every
- * other chunk that imports the shared icon module.
+ * The three entries. Kept beside the menu rather than in a shared map: the icons
+ * are used nowhere else, and inlining them keeps them out of every other chunk
+ * that imports the shared icon module.
  */
-const ITEMS: readonly { kind: AttachKind; Icon: typeof PaperClipIcon; id: string; label: string }[] = [
-  { kind: 'image', Icon: PhotoIcon, id: 'files.family.image', label: 'Image' },
-  { kind: 'video', Icon: VideoCameraIcon, id: 'files.family.video', label: 'Video' },
-  { kind: 'pdf', Icon: DocumentTextIcon, id: 'files.family.pdf', label: 'PDF' },
-]
+const ITEMS: readonly { kind: AttachKind; Icon: typeof PaperClipIcon; id: string; label: string }[] =
+  [
+    { kind: 'image', Icon: PhotoIcon, id: 'files.family.image', label: 'Image' },
+    { kind: 'video', Icon: VideoCameraIcon, id: 'files.family.video', label: 'Video' },
+    { kind: 'pdf', Icon: DocumentTextIcon, id: 'files.family.pdf', label: 'PDF' },
+  ]
 
-export function ComposerAttachMenu({ onFiles, disabled, className }: ComposerAttachMenuProps) {
+const DEFAULT_CLASS =
+  'flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors'
+
+function ComposerAttachMenu({ onFiles, disabled, className }: ComposerAttachMenuProps) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
   // Which filter the next picker uses. A ref, not state: the value is read only
@@ -88,10 +96,7 @@ export function ComposerAttachMenu({ onFiles, disabled, className }: ComposerAtt
           <button
             type="button"
             disabled={disabled}
-            className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors',
-              className
-            )}
+            className={className ?? DEFAULT_CLASS}
             aria-label={intl.formatMessage({
               id: 'widget.messenger.attach',
               defaultMessage: 'Attach files',
@@ -112,3 +117,16 @@ export function ComposerAttachMenu({ onFiles, disabled, className }: ComposerAtt
     </>
   )
 }
+
+/**
+ * The attach control, memoised.
+ *
+ * Both composers re-render on every keystroke, and this control is a tree of
+ * Base UI primitives: unmemoised, each keystroke re-created and re-rendered the
+ * whole tree, which the perf journey measured as roughly ten extra component
+ * renders per typing pass on both the admin thread and the widget. Nothing here
+ * depends on the draft, so a shallow compare skips those renders — the same
+ * reason AgentMessageBubble is memoised. The `onFiles` each composer passes is
+ * already stable (useStableCallback in the agent thread).
+ */
+export const ComposerAttachMenuMemo = memo(ComposerAttachMenu)

@@ -641,7 +641,7 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
                     >
                       <Icon className={cn('size-4 shrink-0', active && 'text-primary')} />
                       <span className="min-w-0 flex-1 truncate text-left">
-                        <FormattedMessage id={labelId} defaultMessage={label} />
+                        {intl.formatMessage({ id: labelId, defaultMessage: label })}
                       </span>
                       <NavRowCount count={countForConversationView(view, counts)} />
                     </button>
@@ -657,7 +657,7 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
                     className={cn('size-4 shrink-0', quinnActive && 'text-primary')}
                   />
                   <span className="min-w-0 flex-1 truncate text-left">
-                    <FormattedMessage id={QUINN_VIEW.labelId} defaultMessage={QUINN_VIEW.label} />
+                    {intl.formatMessage({ id: QUINN_VIEW.labelId, defaultMessage: QUINN_VIEW.label })}
                   </span>
                 </button>
                 {showsTestView(counts, testActive) && (
@@ -700,7 +700,7 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
                     >
                       <Icon className={cn('size-4 shrink-0', active && 'text-primary')} />
                       <span className="min-w-0 flex-1 truncate text-left">
-                        <FormattedMessage id={labelId} defaultMessage={label} />
+                        {intl.formatMessage({ id: labelId, defaultMessage: label })}
                       </span>
                       <NavRowCount count={count} />
                     </button>
@@ -810,7 +810,7 @@ export function InboxScopeMenu({
                 >
                   <Icon className="h-4 w-4" />
                   <span className="min-w-0 flex-1 truncate">
-                    <FormattedMessage id={labelId} defaultMessage={label} />
+                    {intl.formatMessage({ id: labelId, defaultMessage: label })}
                   </span>
                   <NavRowCount count={count} />
                 </DropdownMenuItem>
@@ -847,7 +847,7 @@ export function InboxScopeMenu({
                 >
                   <Icon className="h-4 w-4" />
                   <span className="min-w-0 flex-1 truncate">
-                    <FormattedMessage id={labelId} defaultMessage={label} />
+                    {intl.formatMessage({ id: labelId, defaultMessage: label })}
                   </span>
                   <NavRowCount count={count} />
                 </DropdownMenuItem>
@@ -863,7 +863,7 @@ export function InboxScopeMenu({
               className={cn('gap-2', activeKey === inboxNavKey(quinnItem) && 'text-primary')}
             >
               <QUINN_VIEW.Icon className="h-4 w-4" />
-              <FormattedMessage id={QUINN_VIEW.labelId} defaultMessage={QUINN_VIEW.label} />
+              {intl.formatMessage({ id: QUINN_VIEW.labelId, defaultMessage: QUINN_VIEW.label })}
             </DropdownMenuItem>
             <ScopeMenuSection
               title={intl.formatMessage({ id: 'inbox.nav.section.teams', defaultMessage: 'Teams' })}
