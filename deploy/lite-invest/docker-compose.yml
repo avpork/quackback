@@ -108,34 +108,49 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: ${POSTGRES_DB:-quackback}
-    # Reachable only on loopback, as before.
     ports:
+      # Bound to loopback, as the running container already is (`docker inspect`
+      # shows 127.0.0.1:5432). Keep this in step with the live mapping: Compose
+      # recreates a container whose definition differs, and recreating the
+      # database during an app-only upgrade is exactly what this file avoids.
       - '127.0.0.1:5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      # Byte-for-byte the running healthcheck (`pg_isready -U postgres`), not a
+      # parameterised equivalent: any textual difference counts as a changed
+      # definition and would recreate the container.
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - quackback-network
 
-  # Redis-compatible cache. The host already runs Dragonfly under this name.
+  # Redis-compatible cache. The host already runs Dragonfly under this name, and
+  # publishes it on ALL interfaces (unlike Postgres, which is loopback-only). The
+  # binding below matches the running mapping so the container is not recreated;
+  # narrowing it to 127.0.0.1 is a real improvement but a SEPARATE change — doing
+  # it here would recreate the cache during the app's upgrade for no reason.
   dragonfly:
-    image: ${DRAGONFLY_IMAGE:-docker.dragonflydb.io/dragonflydb/dragonfly:latest}
+    # No `:latest` suffix: the running container's image string is the bare
+    # repository, and `repo` and `repo:latest` are different strings to Compose.
+    # The difference alone recreates a healthy cache during an app-only upgrade.
+    image: ${DRAGONFLY_IMAGE:-docker.dragonflydb.io/dragonflydb/dragonfly}
     container_name: quackback-dragonfly
     restart: unless-stopped
     command: ['--cluster_mode=emulated', '--lock_on_hashtags']
     ports:
-      - '127.0.0.1:6379:6379'
+      - '6379:6379'
     volumes:
       - dragonfly_data:/data
     networks:
       - quackback-network
 
   minio:
-    # The object store already holding this deployment's uploads.
+    # The object store already holding this deployment's uploads. Published on
+    # all interfaces today, as above; the mapping matches live so `up -d` does
+    # not recreate it.
     image: ${MINIO_IMAGE:-minio/minio:latest}
     container_name: quackback-minio
     restart: unless-stopped
@@ -144,8 +159,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
     ports:
-      - '127.0.0.1:9000:9000'
-      - '127.0.0.1:9001:9001'
+      - '9000:9000'
+      - '9001:9001'
     volumes:
       - minio_data:/data
     healthcheck:
@@ -178,6 +193,12 @@ services:
       - quackback-network
 
   # Catches mail while SMTP is not configured (unchanged from before).
+  #
+  # NO healthcheck is declared here on purpose. The running container DOES report
+  # one (`CMD /mailpit readyz`), but it is inherited from the image — the previous
+  # compose file never stated one. Declaring the same test here would make the
+  # service's definition differ from the running container, and Compose would
+  # recreate a healthy service for no reason during an app-only upgrade.
   mailpit:
     image: ${MAILPIT_IMAGE:-axllent/mailpit:latest}
     container_name: quackback-mailpit
@@ -186,8 +207,9 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 'true'
       MP_SMTP_AUTH_ALLOW_INSECURE: 'true'
     ports:
-      - '127.0.0.1:1025:1025'
-      - '127.0.0.1:8025:8025'
+      # Matches the running mapping, for the same reason as the others.
+      - '1025:1025'
+      - '8025:8025'
     networks:
       - quackback-network
 
