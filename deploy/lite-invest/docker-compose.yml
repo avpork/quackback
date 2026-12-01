@@ -58,8 +58,21 @@ services:
       EMAIL_SMTP_PASS: ${EMAIL_SMTP_PASS:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
     ports:
-      # Bound to loopback: the host's nginx is the only public entry point.
-      - '127.0.0.1:${APP_PORT:-3000}:3000'
+      # BOUND TO ALL INTERFACES, and that is deliberate. Do not "harden" this to
+      # 127.0.0.1 without first finding where TLS terminates.
+      #
+      # Measured on the running host: help-cs.lite-invest.com resolves here and
+      # answers on 443 with an nginx `server` header, yet NOTHING in this host's
+      # network namespace listens on 443 (checked against /proc/net/tcp, which is
+      # namespace-wide and needs no root). The TLS terminator is therefore not on
+      # this host: it is upstream, and this host holds only a private address
+      # (10.200.0.16) behind the public one. The only published port the edge can
+      # reach is 3000 — which is how the app is reached today.
+      #
+      # So a loopback bind would take the site down: nothing on the host would be
+      # left to accept the edge's connection. This matches the previous stack,
+      # which also published 0.0.0.0:3000.
+      - '${APP_PORT:-3000}:3000'
     depends_on:
       db:
         condition: service_healthy
