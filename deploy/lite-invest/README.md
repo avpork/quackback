@@ -1,14 +1,15 @@
 # Deploying the Help Centre (Quackback fork) — runbook
 
-Audience: whoever operates `194.32.253.132`. Every command is meant to be
+Audience: whoever operates the Help Centre host. Every command is meant to be
 copy-pasteable. Nothing here is secret; the credentials live in the server's
-`.env`, which is never committed.
+`.env`, which is never committed. The host's address is deliberately not written
+here — this repository is public.
 
 ## What runs where
 
 | Piece | Where | Why |
 |---|---|---|
-| Application image | Built by GitHub Actions, published to `ghcr.io/lite-invest/quackback` | The host has 2 vCPU / 3.8 GB RAM and no Bun or Node. Building there is not viable. |
+| Application image | Built by GitHub Actions, published to `ghcr.io/avpork/quackback` | The host has 2 vCPU / 3.8 GB RAM and no Bun or Node. Building there is not viable. |
 | Compose file | `deploy/lite-invest/docker-compose.yml` in this repo | The deployment shape is reviewable; secrets are not in it. |
 | Secrets | `/opt/quackback/.env` on the server | Never committed. |
 | Data | Docker volumes `quackback_postgres_data`, `quackback_minio_data`, `quackback_app-uploads`, `quackback_dragonfly_data` | **Pre-existing and data-bearing.** The compose file pins their names and marks them `external` so a mistaken run cannot present empty ones. |
@@ -111,7 +112,7 @@ docker run --rm --network quackback_quackback-network \
   -e S3_BUCKET=quackback -e S3_ACCESS_KEY_ID=... -e S3_SECRET_ACCESS_KEY=... \
   -e S3_FORCE_PATH_STYLE=true -e S3_PROXY=true \
   -p 127.0.0.1:3100:3000 -v quackback_app-uploads:/app/uploads \
-  ghcr.io/lite-invest/quackback:sha-<12>
+  ghcr.io/avpork/quackback:sha-<12>
 # Then browse http://127.0.0.1:3100 (via an SSH tunnel) and confirm the UI.
 # Drop quackback_rehearsal when finished.
 ```

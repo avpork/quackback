@@ -3,11 +3,10 @@
 #
 # WHY THIS REPLACES THE UPSTREAM WORKFLOW HERE
 # --------------------------------------------
-# The server that runs this fork (194.32.253.132) has 2 vCPU, 3.8 GB RAM and
-# 5.5 GB of free disk, and no Bun or Node installed. Building the app there is
-# not viable (upstream's own Dockerfile warns the build is too slow even under
-# arm64 emulation on a hosted runner). So the image is built here and the server
-# only pulls it.
+# The host that runs this fork has 2 vCPU, 3.8 GB RAM and no Bun or Node
+# installed. Building the app there is not viable (upstream's own Dockerfile
+# warns the build is too slow even under arm64 emulation on a hosted runner), so
+# the image is built here and the host only pulls it.
 #
 # Differences from upstream's `docker.yml`, each deliberate:
 #   - linux/amd64 only. The server reports x86_64; building arm64 as well would
@@ -20,7 +19,7 @@
 #     a moving tag is what made the previous deployment's provenance unknowable.
 #
 # AGPL-3.0: Quackback is AGPL-3.0. This image is built from a PUBLIC fork
-# (github.com/Lite-Invest/quackback), which is how the licence's source-offer
+# (github.com/avpork/quackback), which is how the licence's source-offer
 # obligation is met for the users of the service built from it.
 # ============================================================================
 name: Publish image

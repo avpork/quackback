@@ -26,7 +26,7 @@ services:
     #   QUACKBACK_TAG=sha-<12> docker compose up -d
     # The default exists so the file is self-describing, not because it is safe
     # to leave unpinned.
-    image: ghcr.io/lite-invest/quackback:${QUACKBACK_TAG:?set QUACKBACK_TAG to a published fork image tag}
+    image: ghcr.io/avpork/quackback:${QUACKBACK_TAG:?set QUACKBACK_TAG to a published fork image tag}
     container_name: quackback-app
     restart: unless-stopped
     init: true
