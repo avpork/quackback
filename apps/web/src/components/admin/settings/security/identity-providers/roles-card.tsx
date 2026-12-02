@@ -1186,10 +1186,12 @@ function OtherwiseBlock({
               ))}
             </>
           ) : (
-            <>{intl.formatMessage({
-              id: 'admin.settings.security.identityProviders.rolesCard.peopleAtVerifiedDomain',
-              defaultMessage: 'People at a verified domain',
-            })}</>
+            <>
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.rolesCard.peopleAtVerifiedDomain',
+                defaultMessage: 'People at a verified domain',
+              })}
+            </>
           )}
         </span>
         <span aria-hidden="true" className="text-muted-foreground">
@@ -1227,7 +1229,7 @@ function OtherwiseBlock({
           {intl.formatMessage({
             id: 'admin.settings.security.identityProviders.rolesCard.noVerifiedDomainYet',
             defaultMessage: 'This provider has no verified domain yet.',
-          })}{' '}
+          })}
           <a href="#signin" className={cn(INLINE_LINK, NEUTRAL_LINK_FOCUS)}>
             {intl.formatMessage({
               id: 'admin.settings.security.identityProviders.rolesCard.addOneInSignInAccess',

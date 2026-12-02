@@ -92,7 +92,10 @@ export function MergedPostsList({ postId, mergedPosts: initialMergedPosts }: Mer
     <div className="border-t border-border/40 px-6 py-4">
       <h3 className="text-sm font-medium text-foreground mb-3">
         {intl.formatMessage(
-          { id: 'admin.feedback.merge.mergedFeedback', defaultMessage: 'Merged Feedback ({count})' },
+          {
+            id: 'admin.feedback.merge.mergedFeedback',
+            defaultMessage: 'Merged Feedback ({count})',
+          },
           { count: mergedPosts.length }
         )}
       </h3>
@@ -781,7 +784,7 @@ export function MergeInfoBanner({ mergeInfo, onNavigateToPost }: MergeInfoBanner
         {intl.formatMessage({
           id: 'admin.feedback.merge.mergedInto',
           defaultMessage: 'This feedback has been merged into',
-        })}{' '}
+        })}
         <button
           type="button"
           onClick={() => onNavigateToPost?.(mergeInfo.canonicalPostId)}

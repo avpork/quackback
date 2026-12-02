@@ -534,7 +534,7 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                       {intl.formatMessage({
                         id: 'ui.embedCard.anonymous',
                         defaultMessage: 'Anonymous',
-                      })}{' '}
+                      })}
                       <UnreachableBadge channel={conversation?.channel ?? 'email'} />
                     </p>
                   )
@@ -723,9 +723,7 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {/* The type chip leads the card (convergence Phase 4): the
                 registry type's icon + name, tinted its color. Typeless legacy
                 rows fall back to the bare category badge. */}
-            <Row
-              label={intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}
-            >
+            <Row label={intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}>
               {ticket.ticketType ? (
                 <span
                   className="inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"

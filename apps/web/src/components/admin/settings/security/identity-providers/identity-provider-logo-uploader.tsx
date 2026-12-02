@@ -113,7 +113,8 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
           {intl.formatMessage(
             {
               id: 'admin.settings.security.identityProviders.logo.shownOn',
-              defaultMessage: 'Shown on the “Sign in with {provider}” button and the provider list.',
+              defaultMessage:
+                'Shown on the “Sign in with {provider}” button and the provider list.',
             },
             {
               provider:
@@ -132,7 +133,6 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
           })}
           {logoUrl && (
             <>
-              {' '}
               <button
                 type="button"
                 onClick={() => void remove()}

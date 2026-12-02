@@ -89,14 +89,12 @@ export function AffectedComponentsField({
   if (isError) {
     return (
       <p className="text-xs text-destructive">
-        {' '}
         {intl.formatMessage({
           id: 'admin.status.fields.couldntLoadServices',
           defaultMessage: "Couldn't load services.",
-        })}{' '}
+        })}
         <button type="button" className="underline" onClick={() => void refetch()}>
-          {' '}
-          {intl.formatMessage({ id: 'automation.agent.retry', defaultMessage: 'Try again' })}{' '}
+          {intl.formatMessage({ id: 'automation.agent.retry', defaultMessage: 'Try again' })}
         </button>
       </p>
     )

@@ -510,16 +510,14 @@ function StatusIncidentEditorContent({
 
           <div className="mt-6">
             <p className="text-xs text-muted-foreground mb-2">
-              {' '}
               {intl.formatMessage({
                 id: 'portal.feedback.header.postingAs',
                 defaultMessage: 'Posting as',
-              })}{' '}
+              })}
               <span className="font-semibold" style={{ color: LIFECYCLE_COLORS[effectiveTarget] }}>
                 {LIFECYCLE_LABELS[effectiveTarget]}
               </span>
               <span className="text-muted-foreground/60">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.editor.clickAStepAboveToChange',
                   defaultMessage: '· click a step above to change',
@@ -558,7 +556,7 @@ function StatusIncidentEditorContent({
                       {intl.formatMessage({
                         id: 'admin.status.editor.restoreAffectedServicesToOperational',
                         defaultMessage: 'Restore affected services to operational',
-                      })}{' '}
+                      })}
                     </label>
                   )}
                 </div>
@@ -610,7 +608,7 @@ function StatusIncidentEditorContent({
               {intl.formatMessage({
                 id: 'widget.tickets.new.details',
                 defaultMessage: 'Details',
-              })}{' '}
+              })}
             </Button>
           </SheetTrigger>
           <SheetContent side="bottom" className="h-[70vh]">
@@ -738,21 +736,19 @@ function EditorSidebarContent({
                 onChange={(v) => onPatch({ impact: v as StatusIncidentImpact })}
               />
               <p className="text-[11px] text-muted-foreground">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.editor.pinned',
                   defaultMessage: 'Pinned.',
-                })}{' '}
+                })}
                 <button
                   type="button"
                   className="underline underline-offset-2 hover:text-foreground"
                   onClick={() => onPatch({ impactOverride: false })}
                 >
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.editor.deriveFromAffectedServicesInstead',
                     defaultMessage: 'Derive from affected services instead',
-                  })}{' '}
+                  })}
                 </button>
               </p>
             </div>
@@ -761,7 +757,6 @@ function EditorSidebarContent({
               <p className="text-sm">
                 <span className="font-semibold">{IMPACT_LABELS[incident.impact]}</span>
                 <span className="text-xs text-muted-foreground">
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.editor.derived',
                     defaultMessage: '· derived',
@@ -769,21 +764,19 @@ function EditorSidebarContent({
                 </span>
               </p>
               <p className="text-[11px] text-muted-foreground">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.editor.theWorstAffectedServiceSetsTheImpact',
                   defaultMessage: 'The worst affected service sets the impact.',
-                })}{' '}
+                })}
                 <button
                   type="button"
                   className="underline underline-offset-2 hover:text-foreground"
                   onClick={() => onPatch({ impactOverride: true })}
                 >
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.editor.pinADifferentImpact',
                     defaultMessage: 'Pin a different impact',
-                  })}{' '}
+                  })}
                 </button>
               </p>
             </div>
@@ -822,31 +815,28 @@ function EditorSidebarContent({
             </div>
             {!windowInOrder(details) && (
               <p className="text-[11px] text-destructive">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.editor.theEndMustBeAfterTheStartChangesAreNotSavedUnt',
                   defaultMessage:
                     'The end must be after the start. Changes are not saved until it is.',
-                })}{' '}
+                })}
               </p>
             )}
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.editor.autoStartAtScheduledTime',
                 defaultMessage: 'Auto-start at scheduled time',
-              })}{' '}
+              })}
               <Switch
                 checked={details.autoStart}
                 onCheckedChange={(c) => onPatch({ autoStart: c })}
               />
             </label>
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.editor.autoCompleteAtEndTime',
                 defaultMessage: 'Auto-complete at end time',
-              })}{' '}
+              })}
               <Switch
                 checked={details.autoComplete}
                 onCheckedChange={(c) => onPatch({ autoComplete: c })}
@@ -874,12 +864,11 @@ function EditorSidebarContent({
         )}
         {details.affected.length === 0 && (
           <p className="text-[11px] text-destructive">
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.editor.selectAtLeastOneServiceChangesAreNotSavedUntil',
               defaultMessage:
                 'Select at least one service. Changes are not saved until one is selected.',
-            })}{' '}
+            })}
           </p>
         )}
       </SideSection>
@@ -922,11 +911,10 @@ function EditorSidebarContent({
         />
         {details.title.trim().length === 0 ? (
           <p className="text-[11px] text-destructive h-3.5">
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.editor.addATitleChangesAreNotSavedWithoutOne',
               defaultMessage: 'Add a title. Changes are not saved without one.',
-            })}{' '}
+            })}
           </p>
         ) : (
           <p className="text-[11px] text-muted-foreground h-3.5">
@@ -1001,20 +989,18 @@ function IncidentTimeline({ incident }: { incident: StatusIncidentAdminDetail })
               )}
               {isPublishRow && !incident.notifySubscribers && !incident.backfilled && (
                 <span className="inline-flex items-center gap-1.5 mt-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.editor.publishedSubscribersNotEmailed',
                     defaultMessage: 'Published · subscribers not emailed',
-                  })}{' '}
+                  })}
                 </span>
               )}
               {isPublishRow && incident.backfilled && (
                 <span className="inline-flex items-center gap-1.5 mt-2 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.editor.backfilledNoEmailsSent',
                     defaultMessage: 'Backfilled · no emails sent',
-                  })}{' '}
+                  })}
                 </span>
               )}
             </div>

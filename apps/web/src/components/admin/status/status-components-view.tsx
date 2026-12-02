@@ -457,7 +457,7 @@ export function StatusComponentsView() {
               {intl.formatMessage({
                 id: 'admin.status.components.newGroup',
                 defaultMessage: 'New group',
-              })}{' '}
+              })}
             </Button>
             <NewButton noun="service" onClick={() => setCreateGroupId(null)} />
           </>
@@ -650,11 +650,10 @@ function UngroupedDropZone() {
           : 'border-border/60 text-muted-foreground'
       }`}
     >
-      {' '}
       {intl.formatMessage({
         id: 'admin.status.components.dropHereToRemoveFromItsGroup',
         defaultMessage: 'Drop here to remove from its group',
-      })}{' '}
+      })}
     </div>
   )
 }
@@ -851,17 +850,16 @@ function SortableComponentRow({
               {intl.formatMessage({
                 id: 'admin.status.components.editService',
                 defaultMessage: 'Edit service',
-              })}{' '}
+              })}
             </DropdownMenuItem>
             <DropdownMenuCheckboxItem
               checked={component.showUptime}
               onCheckedChange={(c) => onUptimeToggle(component, c === true)}
             >
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.components.showUptimeBar',
                 defaultMessage: 'Show uptime bar',
-              })}{' '}
+              })}
             </DropdownMenuCheckboxItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -872,7 +870,7 @@ function SortableComponentRow({
               {intl.formatMessage({
                 id: 'admin.status.components.deleteService2',
                 defaultMessage: 'Delete service',
-              })}{' '}
+              })}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -924,11 +922,10 @@ function CreateGroupDialog({
             })}
           </DialogTitle>
           <DialogDescription>
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.components.groupsOrganizeRelatedServicesOnTheStatusPage',
               defaultMessage: 'Groups organize related services on the status page.',
-            })}{' '}
+            })}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -950,8 +947,7 @@ function CreateGroupDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {' '}
-              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!name.trim() || createGroup.isPending}>
               {createGroup.isPending
@@ -1144,12 +1140,11 @@ function ComponentFormDialog({
               })}
             </Label>
             <p className="text-xs text-muted-foreground">
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.components.leaveEmptyToShowThisServiceToEveryoneWhoCanVie',
                 defaultMessage:
                   'Leave empty to show this service to everyone who can view the status page.',
-              })}{' '}
+              })}
             </p>
             {segmentsQuery.isLoading ? (
               <p className="text-xs text-muted-foreground">
@@ -1169,8 +1164,7 @@ function ComponentFormDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {' '}
-              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!values.name.trim() || isPending}>
               {isPending

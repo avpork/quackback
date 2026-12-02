@@ -10,7 +10,6 @@
  * type-only, so every catalogue here is compile-pinned to the server's: adding
  * a field or action server-side fails the typecheck until the editor knows it.
  */
-import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   MAX_FREQUENCY_CAP_COUNT,
   MAX_FREQUENCY_CAP_DAYS,

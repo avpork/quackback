@@ -511,7 +511,7 @@ export function SendingAddressForm({
               {intl.formatMessage({
                 id: 'admin.channels.recipientsSee',
                 defaultMessage: 'Recipients see',
-              })}{' '}
+              })}
               <span className="text-foreground">{preview}</span>
             </p>
           )}

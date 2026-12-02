@@ -69,7 +69,7 @@ export function AiSummaryCard({ summaryJson, summaryUpdatedAt }: AiSummaryCardPr
                 {intl.formatMessage({
                   id: 'admin.feedback.aiSummary.updated',
                   defaultMessage: 'Updated',
-                })}{' '}
+                })}
                 <TimeAgo date={summaryUpdatedAt} />
               </span>
             )}

@@ -216,8 +216,7 @@ export function ClaimRowDialog({
                   <p className="text-muted-foreground">
                     {intl.formatMessage({
                       id: 'admin.settings.security.identityProviders.claim.defineAttribute',
-                      defaultMessage:
-                        'Define an attribute under Users to map another claim.',
+                      defaultMessage: 'Define an attribute under Users to map another claim.',
                     })}
                   </p>
                   <Link to="/admin/settings/people" className={INLINE_LINK}>
@@ -260,8 +259,7 @@ export function ClaimRowDialog({
                             {PEOPLE_TYPE_LABEL_IDS[item.attrType]
                               ? intl.formatMessage({
                                   id: PEOPLE_TYPE_LABEL_IDS[item.attrType],
-                                  defaultMessage:
-                                    PEOPLE_TYPE_LABEL[item.attrType] ?? item.attrType,
+                                  defaultMessage: PEOPLE_TYPE_LABEL[item.attrType] ?? item.attrType,
                                 })
                               : item.attrType}
                           </span>

@@ -101,7 +101,8 @@ function AccountFrame({
             id: 'onboarding.account.previewCaption',
             defaultMessage:
               'An example of your portal, where customers post feedback, vote and follow what you ship.',
-          })}        >
+          })}
+        >
           <PortalPreview variant="example" name={workspaceName ?? ''} hostname={host} />
         </OnboardingPreviewPanel>
       }
@@ -236,7 +237,8 @@ function SetupInProgressStep({
       <p className="mt-6 text-sm text-muted-foreground">
         {intl.formatMessage({
           id: 'onboarding.account.inProgress.notOwner',
-          defaultMessage: 'Someone else setting this up? Ask them to invite you once setup is done.',
+          defaultMessage:
+            'Someone else setting this up? Ask them to invite you once setup is done.',
         })}
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -665,7 +667,7 @@ function StartedSetupLink({ onClick }: { onClick: () => void }) {
       {intl.formatMessage({
         id: 'onboarding.account.startedSetup',
         defaultMessage: 'Already started setting up?',
-      })}{' '}
+      })}
       <button
         type="button"
         onClick={onClick}

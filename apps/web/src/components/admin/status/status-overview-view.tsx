@@ -70,7 +70,7 @@ export function StatusOverviewView() {
                   {intl.formatMessage({
                     id: 'admin.status.overview.viewPublicPage',
                     defaultMessage: 'View public page',
-                  })}{' '}
+                  })}
                 </a>
               </Button>
               {canManage && (
@@ -163,11 +163,10 @@ function DisabledNotice() {
     <div className="rounded-xl border border-warning/30 bg-warning/5 px-4 py-3 flex items-center gap-3 text-sm">
       <span className="h-2 w-2 rounded-full bg-warning shrink-0" />
       <span className="text-foreground/90">
-        {' '}
         {intl.formatMessage({
           id: 'admin.status.overview.theStatusPageIsTurnedOffSoVisitorsCantSeeAnyOf',
           defaultMessage: "The status page is turned off, so visitors can't see any of this yet.",
-        })}{' '}
+        })}
       </span>
       {canManage && (
         <Button
@@ -176,8 +175,7 @@ function DisabledNotice() {
           className="ml-auto shrink-0"
           onClick={() => void navigate({ to: '/admin/settings/status' })}
         >
-          {' '}
-          {intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}{' '}
+          {intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}
         </Button>
       )}
     </div>
@@ -306,7 +304,7 @@ function ActiveIncidentsCard({ incidents }: { incidents: OverviewIncident[] }) {
           {intl.formatMessage({
             id: 'admin.status.overview.noOpenIncidents',
             defaultMessage: 'No open incidents',
-          })}{' '}
+          })}
         </div>
       </CardShell>
     )
@@ -361,7 +359,6 @@ function LiveMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
             meta={
               w.scheduledStartAt ? (
                 <span>
-                  {' '}
                   {intl.formatMessage({
                     id: 'onboarding.preview.planned',
                     defaultMessage: 'Planned',
@@ -407,31 +404,28 @@ function LiveRow({ item, meta }: { item: OverviewIncident; meta?: React.ReactNod
             ))}
             <span className="text-muted-foreground/50">·</span>
             <span>
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.editor.started',
                 defaultMessage: 'Started',
-              })}{' '}
+              })}
               <TimeAgo date={item.startedAt} locale="en" />
             </span>
           </div>
         </div>
         <Button size="sm" onClick={() => goToIncident(item.id)}>
-          {' '}
           {intl.formatMessage({
             id: 'admin.status.overview.postUpdate',
             defaultMessage: 'Post update',
-          })}{' '}
+          })}
         </Button>
       </div>
       {latest && (
         <p className="text-xs text-muted-foreground border-l-2 border-border pl-2.5 ml-1 line-clamp-2">
           <span className="text-foreground/80 font-medium">
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.overview.latestUpdate',
               defaultMessage: 'Latest update',
-            })}{' '}
+            })}
             <TimeAgo date={latest.createdAt} locale="en" />:
           </span>{' '}
           {latest.body}
@@ -504,20 +498,18 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
                     <span>{formatWindow(formatDate, w.scheduledStartAt, w.scheduledEndAt)}</span>
                     {w.autoStart && (
                       <Badge variant="outline" size="sm">
-                        {' '}
                         {intl.formatMessage({
                           id: 'admin.status.overview.autoStart',
                           defaultMessage: 'Auto-start',
-                        })}{' '}
+                        })}
                       </Badge>
                     )}
                     {w.autoComplete && (
                       <Badge variant="outline" size="sm">
-                        {' '}
                         {intl.formatMessage({
                           id: 'admin.status.overview.autoComplete',
                           defaultMessage: 'Auto-complete',
-                        })}{' '}
+                        })}
                       </Badge>
                     )}
                   </div>
@@ -529,11 +521,10 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
                     onClick={() => setStartTarget(w)}
                     disabled={startMutation.isPending}
                   >
-                    {' '}
                     {intl.formatMessage({
                       id: 'admin.status.overview.startNow',
                       defaultMessage: 'Start now',
-                    })}{' '}
+                    })}
                   </Button>
                 )}
                 <Button

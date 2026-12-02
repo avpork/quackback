@@ -88,7 +88,7 @@ function AiFieldBadge() {
       className="inline-flex items-center gap-0.5 rounded-md bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary"
     >
       <SparklesIcon className="size-2.5" aria-hidden />{' '}
-      {intl.formatMessage({ id: 'automation.condition.aiBadge', defaultMessage: 'AI' })}{' '}
+      {intl.formatMessage({ id: 'automation.condition.aiBadge', defaultMessage: 'AI' })}
     </span>
   )
 }
@@ -150,7 +150,7 @@ export function RuleGroupBuilder({
           {i > 0 && (
             <div className="flex items-center gap-1.5 py-1 text-[11px] font-medium text-muted-foreground">
               <span className="h-px flex-1 bg-border" />{' '}
-              {intl.formatMessage({ id: 'admin.automation.inspector.or', defaultMessage: 'OR' })}{' '}
+              {intl.formatMessage({ id: 'admin.automation.inspector.or', defaultMessage: 'OR' })}
               <span className="h-px flex-1 bg-border" />
             </div>
           )}
@@ -183,7 +183,7 @@ export function RuleGroupBuilder({
         {intl.formatMessage({
           id: 'admin.automation.inspector.addGroupOr',
           defaultMessage: 'Add group (OR)',
-        })}{' '}
+        })}
       </Button>
     </div>
   )
@@ -296,11 +296,10 @@ function RuleGroup({
           // (workflow-graph.ts's groupsToCondition), not treated as "matches
           // everything" — that would silently override the other groups.
           <p className="text-xs text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.noRulesInThisGroupItsIgnoredUntilYouAddOne',
               defaultMessage: "No rules in this group. It's ignored until you add one.",
-            })}{' '}
+            })}
           </p>
         ) : (
           <p className="text-xs text-muted-foreground">
@@ -322,7 +321,7 @@ function RuleGroup({
         {intl.formatMessage({
           id: 'admin.settings.security.identityProviders.rolesCard.addRule',
           defaultMessage: 'Add rule',
-        })}{' '}
+        })}
       </Button>
     </div>
   )
@@ -532,12 +531,11 @@ function RuleRow({
       </div>
       {showAiHint && (
         <p className="text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'automation.condition.aiHint',
             defaultMessage:
               'Classified by Quackback AI when conversations settle. Requires Inbox AI.',
-          })}{' '}
+          })}
         </p>
       )}
       <div className="flex items-center gap-1.5">

@@ -124,11 +124,10 @@ export function ScheduleMaintenanceDialog({
     >
       <DialogTrigger asChild>
         <Button size="sm" variant={variant}>
-          {' '}
           {intl.formatMessage({
             id: 'admin.status.maintenance.scheduleMaintenance',
             defaultMessage: 'Schedule maintenance',
-          })}{' '}
+          })}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
@@ -140,12 +139,11 @@ export function ScheduleMaintenanceDialog({
             })}
           </DialogTitle>
           <DialogDescription>
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.maintenance.appearsOnYourStatusPageAndEmailsSubscribersOnc',
               defaultMessage:
                 'Appears on your status page and emails subscribers once, when scheduled.',
-            })}{' '}
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -232,11 +230,10 @@ export function ScheduleMaintenanceDialog({
             </div>
             {windowOutOfOrder && (
               <p className="col-span-2 text-xs text-destructive">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.maintenance.theEndMustBeAfterTheStart',
                   defaultMessage: 'The end must be after the start.',
-                })}{' '}
+                })}
               </p>
             )}
             <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
@@ -244,14 +241,14 @@ export function ScheduleMaintenanceDialog({
               {intl.formatMessage({
                 id: 'admin.status.editor.autoStartAtScheduledTime',
                 defaultMessage: 'Auto-start at scheduled time',
-              })}{' '}
+              })}
             </label>
             <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
               <Switch checked={autoComplete} onCheckedChange={setAutoComplete} />{' '}
               {intl.formatMessage({
                 id: 'admin.status.editor.autoCompleteAtEndTime',
                 defaultMessage: 'Auto-complete at end time',
-              })}{' '}
+              })}
             </label>
           </div>
 
@@ -264,12 +261,11 @@ export function ScheduleMaintenanceDialog({
             </Label>
             <AffectedComponentsField kind="maintenance" value={affected} onChange={setAffected} />
             <p className="text-xs text-muted-foreground">
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.maintenance.servicesSwitchToUnderMaintenanceWhileTheWindow',
                 defaultMessage:
                   'Services switch to Under maintenance while the window runs, then restore.',
-              })}{' '}
+              })}
             </p>
           </div>
 
@@ -281,26 +277,23 @@ export function ScheduleMaintenanceDialog({
               data-in-label
             />
             <span className="text-sm">
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.report.emailSubscribers',
                 defaultMessage: 'Email subscribers',
-              })}{' '}
+              })}
               <span className="block text-xs text-muted-foreground">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.maintenance.oneEmailWhenThisIsScheduledStartProgressAndCom',
                   defaultMessage:
                     'One email when this is scheduled. Start, progress, and completion never email.',
-                })}{' '}
+                })}
               </span>
             </span>
           </label>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              {' '}
-              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!canSubmit || createMutation.isPending}>
               {createMutation.isPending

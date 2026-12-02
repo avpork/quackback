@@ -486,7 +486,7 @@ function NewCompanyDialog({
               {intl.formatMessage({
                 id: 'admin.users.companies.emailDomain',
                 defaultMessage: 'Email domain',
-              })}{' '}
+              })}
               <span className="text-muted-foreground font-normal">
                 {intl.formatMessage({
                   id: 'admin.users.companies.optional',

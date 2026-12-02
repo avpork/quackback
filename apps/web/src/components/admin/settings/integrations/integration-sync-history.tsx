@@ -245,13 +245,13 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
                       : intl.formatMessage({
                           id: 'admin.settings.integrations.syncHistory.fromPlatform',
                           defaultMessage: 'From platform',
-                        })}{' '}
+                        })}
                     ·{' '}
                     {SYNC_KIND_LABELS[item.kind] ??
                       intl.formatMessage({
                         id: 'admin.settings.integrations.syncHistory.syncActivity',
                         defaultMessage: 'Sync activity',
-                      })}{' '}
+                      })}
                     · <TimeAgo date={item.updatedAt} />
                   </span>
                   {item.destinationLabel && (

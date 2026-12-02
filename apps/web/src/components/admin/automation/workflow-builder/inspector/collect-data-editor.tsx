@@ -83,22 +83,20 @@ export function CollectDataEditor({
         />
         {step.attributeKey && !isNeedsSetupRef(step.attributeKey) && !selectedDef && (
           <p className="mt-1 text-[11px] text-warning">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.thisAttributeNoLongerSupportsCollectDataItsFie',
               defaultMessage:
                 'This attribute no longer supports collect_data (its field type changed or it was archived). Choose another.',
-            })}{' '}
+            })}
           </p>
         )}
         {supported.length === 0 && (
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.noTextNumberSelectOrDateAttributesYetAddOneUnd',
               defaultMessage:
                 'No text, number, select, or date attributes yet. Add one under Settings → Conversations.',
-            })}{' '}
+            })}
           </p>
         )}
       </Field>

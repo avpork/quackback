@@ -843,18 +843,15 @@ function WorkflowStatusBadge({
     <>
       {status === 'live' ? (
         <Badge size="sm" variant="success">
-          {' '}
-          {intl.formatMessage({ id: 'admin.automation.builder.live', defaultMessage: 'Live' })}{' '}
+          {intl.formatMessage({ id: 'admin.automation.builder.live', defaultMessage: 'Live' })}
         </Badge>
       ) : status === 'paused' ? (
         <Badge size="sm" variant="warning">
-          {' '}
-          {intl.formatMessage({ id: 'shared.state.paused', defaultMessage: 'Paused' })}{' '}
+          {intl.formatMessage({ id: 'shared.state.paused', defaultMessage: 'Paused' })}
         </Badge>
       ) : (
         <Badge size="sm" variant="secondary">
-          {' '}
-          {intl.formatMessage({ id: 'admin.changelog.status.draft', defaultMessage: 'Draft' })}{' '}
+          {intl.formatMessage({ id: 'admin.changelog.status.draft', defaultMessage: 'Draft' })}
         </Badge>
       )}
       {needsSetup && (

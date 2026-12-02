@@ -215,12 +215,11 @@ export function InspectorPanel({
         {step.kind === 'show_reply_time' && <ReplyTimeEditor />}
         {step.kind === 'disable_composer' && (
           <p className="text-xs text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.disablesTheComposerForTheBlockImmediatelyAdjac',
               defaultMessage:
                 'Disables the composer for the block immediately adjacent to this step (a reply-buttons or ask-for-rating step). No effect on its own.',
-            })}{' '}
+            })}
           </p>
         )}
         {step.kind === 'let_assistant_answer' && (

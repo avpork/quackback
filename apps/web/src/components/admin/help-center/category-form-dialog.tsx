@@ -553,7 +553,7 @@ export function CategoryFormDialog({
                 {intl.formatMessage({
                   id: 'admin.helpCenter.category.restrictToSegments',
                   defaultMessage: 'Restrict to segments',
-                })}{' '}
+                })}
                 <span className="text-muted-foreground font-normal">
                   {intl.formatMessage({
                     id: 'admin.helpCenter.category.optional',

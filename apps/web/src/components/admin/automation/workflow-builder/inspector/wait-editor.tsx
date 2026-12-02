@@ -24,11 +24,10 @@ export function WaitEditor({
         <DurationInput seconds={seconds} onChange={onChange} />
       </Field>
       <p className="text-xs text-muted-foreground">
-        {' '}
         {intl.formatMessage({
           id: 'admin.automation.inspector.theRunPausesHereThenContinuesAReplyOrCloseEnds',
           defaultMessage: 'The run pauses here, then continues. A reply or close ends the wait.',
-        })}{' '}
+        })}
       </p>
     </div>
   )

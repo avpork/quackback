@@ -141,7 +141,6 @@ export default function PlanFeatureNoticeBody({ feature }: { feature: PlanNotice
         {notice.text}
         {notice.showPlans && (
           <>
-            {' '}
             <Link
               to="/admin/settings/billing"
               search={{ checkout: undefined, billing_error: undefined }}

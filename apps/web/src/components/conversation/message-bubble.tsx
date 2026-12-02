@@ -1077,7 +1077,6 @@ export function VisitorMessageBubble({
             )}
             {editedLabel && (
               <>
-                {' '}
                 <EditedMark label={editedLabel} />
               </>
             )}
@@ -1096,7 +1095,6 @@ export function VisitorMessageBubble({
             )}
             {editedLabel && (
               <>
-                {' '}
                 <EditedMark label={editedLabel} />
               </>
             )}

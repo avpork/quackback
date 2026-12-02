@@ -55,22 +55,20 @@ export function CollectReplyEditor({
         />
         {textAttributes.length === 0 && (
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.noTextAttributesYetAddOneUnderSettingsConversa',
               defaultMessage: 'No text attributes yet. Add one under Settings → Conversations.',
-            })}{' '}
+            })}
           </p>
         )}
       </Field>
 
       <p className="text-xs text-muted-foreground">
-        {' '}
         {intl.formatMessage({
           id: 'admin.automation.inspector.leavesTheComposerEnabledAnyReplyThatDoesntMatc',
           defaultMessage:
             'Leaves the composer enabled; any reply that doesn’t match resumes as an interrupt.',
-        })}{' '}
+        })}
       </p>
     </div>
   )

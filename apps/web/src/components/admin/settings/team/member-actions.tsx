@@ -89,7 +89,13 @@ export function MemberActions({
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'roles'] })
     } catch (error) {
-      toastError(error, intl.formatMessage({ id: 'admin.team.member.roleUpdateFailed', defaultMessage: "Couldn't update role. Try again." }))
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.team.member.roleUpdateFailed',
+          defaultMessage: "Couldn't update role. Try again.",
+        })
+      )
     } finally {
       setIsLoading(false)
       setPendingRole(null)
@@ -102,7 +108,13 @@ export function MemberActions({
       await removeTeamMemberFn({ data: { principalId } })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
     } catch (error) {
-      toastError(error, intl.formatMessage({ id: 'admin.team.member.removeFailed', defaultMessage: "Couldn't remove teammate. Try again." }))
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.team.member.removeFailed',
+          defaultMessage: "Couldn't remove teammate. Try again.",
+        })
+      )
     } finally {
       setIsLoading(false)
       setRemoveDialogOpen(false)
@@ -116,7 +128,13 @@ export function MemberActions({
       await adminResetTwoFactorFn({ data: { userId } })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
     } catch (error) {
-      toastError(error, intl.formatMessage({ id: 'admin.team.member.resetTfaFailed', defaultMessage: "Couldn't reset two-factor authentication." }))
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.team.member.resetTfaFailed',
+          defaultMessage: "Couldn't reset two-factor authentication.",
+        })
+      )
     } finally {
       setIsLoading(false)
       setResetTfaDialogOpen(false)
@@ -133,18 +151,28 @@ export function MemberActions({
           ? intl.formatMessage(
               {
                 id: 'admin.team.member.signedOutCount',
-                defaultMessage: 'Signed {name} out of {count, plural, one {# session} other {# sessions}}.',
+                defaultMessage:
+                  'Signed {name} out of {count, plural, one {# session} other {# sessions}}.',
               },
               { name: memberName, count: result.revokeCount }
             )
           : intl.formatMessage(
-              { id: 'admin.team.member.signedOutNone', defaultMessage: '{name} had no active sessions.' },
+              {
+                id: 'admin.team.member.signedOutNone',
+                defaultMessage: '{name} had no active sessions.',
+              },
               { name: memberName }
             )
       )
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
     } catch (error) {
-      toastError(error, intl.formatMessage({ id: 'admin.team.member.signOutFailed', defaultMessage: 'Failed to sign user out' }))
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.team.member.signOutFailed',
+          defaultMessage: 'Failed to sign user out',
+        })
+      )
     } finally {
       setIsLoading(false)
       setForceSignOutDialogOpen(false)
@@ -173,7 +201,10 @@ export function MemberActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>
-            {intl.formatMessage({ id: 'admin.team.member.changeRole', defaultMessage: 'Change role' })}
+            {intl.formatMessage({
+              id: 'admin.team.member.changeRole',
+              defaultMessage: 'Change role',
+            })}
           </DropdownMenuLabel>
           {canGrantAdmin && (
             <DropdownMenuItem
@@ -182,7 +213,10 @@ export function MemberActions({
               onClick={() =>
                 setPendingRole({
                   role: 'admin',
-                  label: intl.formatMessage({ id: 'admin.team.role.admin', defaultMessage: 'Admin' }),
+                  label: intl.formatMessage({
+                    id: 'admin.team.role.admin',
+                    defaultMessage: 'Admin',
+                  }),
                 })
               }
             >
@@ -197,7 +231,10 @@ export function MemberActions({
             onClick={() =>
               setPendingRole({
                 role: 'member',
-                label: intl.formatMessage({ id: 'admin.team.role.member', defaultMessage: 'Member' }),
+                label: intl.formatMessage({
+                  id: 'admin.team.role.member',
+                  defaultMessage: 'Member',
+                }),
               })
             }
           >
@@ -251,7 +288,10 @@ export function MemberActions({
             className="gap-2"
           >
             <UserMinusIcon className="h-4 w-4" />
-            {intl.formatMessage({ id: 'admin.team.member.removeFromTeam', defaultMessage: 'Remove from team' })}
+            {intl.formatMessage({
+              id: 'admin.team.member.removeFromTeam',
+              defaultMessage: 'Remove from team',
+            })}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -357,7 +397,10 @@ export function MemberActions({
         variant="destructive"
         confirmLabel={
           isLoading
-            ? intl.formatMessage({ id: 'admin.team.member.resetting', defaultMessage: 'Resetting…' })
+            ? intl.formatMessage({
+                id: 'admin.team.member.resetting',
+                defaultMessage: 'Resetting…',
+              })
             : intl.formatMessage({
                 id: 'admin.team.member.resetTwoFactor',
                 defaultMessage: 'Reset two-factor',
@@ -380,7 +423,7 @@ export function MemberActions({
               {
                 id: 'admin.team.member.signOutBody',
                 defaultMessage:
-                  'All active sessions for {name} will be revoked. They\'ll need to sign in again on every device. Use this when an account is compromised, a device is lost, or a team member is leaving.',
+                  "All active sessions for {name} will be revoked. They'll need to sign in again on every device. Use this when an account is compromised, a device is lost, or a team member is leaving.",
               },
               { name: memberName }
             )}
@@ -389,7 +432,10 @@ export function MemberActions({
         variant="destructive"
         confirmLabel={
           isLoading
-            ? intl.formatMessage({ id: 'admin.team.member.signingOut', defaultMessage: 'Signing out…' })
+            ? intl.formatMessage({
+                id: 'admin.team.member.signingOut',
+                defaultMessage: 'Signing out…',
+              })
             : intl.formatMessage({
                 id: 'admin.team.member.signOutEverywhere',
                 defaultMessage: 'Sign out everywhere',

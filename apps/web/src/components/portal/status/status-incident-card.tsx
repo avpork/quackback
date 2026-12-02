@@ -83,7 +83,7 @@ export function StatusIncidentCard({ incident, className }: StatusIncidentCardPr
                 {intl.formatMessage({
                   id: 'portal.status.incidentCard.lastUpdate',
                   defaultMessage: 'Last update',
-                })}{' '}
+                })}
                 <TimeAgo date={latestUpdate.createdAt} className="inline" />
               </span>
             </>

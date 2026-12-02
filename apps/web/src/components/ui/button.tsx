@@ -102,7 +102,6 @@ function NewTabHint() {
   const intl = React.useContext(IntlContext)
   return (
     <span className="sr-only">
-      {' '}
       {intl ? intl.formatMessage(NEW_TAB_MESSAGE) : NEW_TAB_MESSAGE.defaultMessage}
     </span>
   )

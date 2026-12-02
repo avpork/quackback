@@ -29,18 +29,16 @@ export function LetAssistantAnswerEditor({
   return (
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">
-        {' '}
         {intl.formatMessage({
           id: 'admin.automation.inspector.handsTheTurnToTheAiAgentUsingIts',
           defaultMessage: 'Hands the turn to the AI agent using its',
         })}{' '}
         {canAgent ? (
           <Link to="/admin/settings/agent" className={INLINE_LINK}>
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.agentSettings',
               defaultMessage: 'Agent settings',
-            })}{' '}
+            })}
           </Link>
         ) : (
           intl.formatMessage({
@@ -80,22 +78,20 @@ export function LetAssistantAnswerEditor({
           className="min-h-20 text-sm"
         />
         <p className="text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.addedToTheAgentsPromptForThisTurnOnlyItNeverCh',
             defaultMessage:
               "Added to the agent's prompt for this turn only. It never changes the workspace-wide configuration.",
-          })}{' '}
+          })}
         </p>
       </Field>
 
       <p className="text-xs text-muted-foreground">
-        {' '}
         {intl.formatMessage({
           id: 'admin.automation.inspector.continuesOnItsDefaultPathOnceTheAgentAnswersIf',
           defaultMessage:
             'Continues on its default path once the agent answers. If the conversation escalates to a human, the run instead follows the “If escalated to a human” path below.',
-        })}{' '}
+        })}
       </p>
     </div>
   )

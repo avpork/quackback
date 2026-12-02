@@ -73,11 +73,10 @@ export function WorkflowFilters({
               {status === null && (
                 <>
                   <p className="px-2.5 pt-1 pb-0.5 text-xs font-medium text-muted-foreground">
-                    {' '}
                     {intl.formatMessage({
                       id: 'inbox.filter.status',
                       defaultMessage: 'Status',
-                    })}{' '}
+                    })}
                   </p>
                   {statuses.map((option) => (
                     <button
@@ -102,8 +101,7 @@ export function WorkflowFilters({
                       status === null && 'mt-1 border-t border-border/50 pt-2'
                     )}
                   >
-                    {' '}
-                    {intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}{' '}
+                    {intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}
                   </p>
                   {types.map((option) => (
                     <button

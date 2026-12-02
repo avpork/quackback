@@ -87,8 +87,19 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
     icon: PlusIcon,
     label: (intl, m, a) =>
       m.source === 'feedback_suggestion'
-        ? withActor(intl, { id: 'admin.feedback.activity.createdFromFeedback', defaultMessage: '{actor} created this post from feedback' }, actorLabel(intl, a))
-        : withActor(intl, { id: 'admin.feedback.activity.created', defaultMessage: '{actor} created this post' }, actorLabel(intl, a)),
+        ? withActor(
+            intl,
+            {
+              id: 'admin.feedback.activity.createdFromFeedback',
+              defaultMessage: '{actor} created this post from feedback',
+            },
+            actorLabel(intl, a)
+          )
+        : withActor(
+            intl,
+            { id: 'admin.feedback.activity.created', defaultMessage: '{actor} created this post' },
+            actorLabel(intl, a)
+          ),
     detail: (intl, m) => {
       if (m.source === 'feedback_suggestion') {
         const meta = SUGGESTION_TYPE_LABELS[m.suggestionType as string]
@@ -98,7 +109,10 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
         return m.suggestionType ? (
           <span className="text-xs text-muted-foreground">
             {intl.formatMessage(
-              { id: 'admin.feedback.activity.viaSuggestion', defaultMessage: 'via {type} suggestion' },
+              {
+                id: 'admin.feedback.activity.viaSuggestion',
+                defaultMessage: 'via {type} suggestion',
+              },
               { type: typeLabel }
             )}
           </span>
@@ -124,7 +138,14 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
             },
             { actor: actorLabel(intl, a), voter }
           )
-        : withActor(intl, { id: 'admin.feedback.activity.addedProxyVote', defaultMessage: '{actor} added a proxy vote' }, actorLabel(intl, a))
+        : withActor(
+            intl,
+            {
+              id: 'admin.feedback.activity.addedProxyVote',
+              defaultMessage: '{actor} added a proxy vote',
+            },
+            actorLabel(intl, a)
+          )
     },
     detail: (intl, m) => {
       const st = m.sourceType as string | undefined
@@ -150,18 +171,33 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
             },
             { actor: actorLabel(intl, a), voter }
           )
-        : withActor(intl, { id: 'admin.feedback.activity.removedVote', defaultMessage: '{actor} removed a vote' }, actorLabel(intl, a))
+        : withActor(
+            intl,
+            { id: 'admin.feedback.activity.removedVote', defaultMessage: '{actor} removed a vote' },
+            actorLabel(intl, a)
+          )
     },
   },
   'post.deleted': {
     icon: TrashIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.deletedPost', defaultMessage: '{actor} deleted this post' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.deletedPost', defaultMessage: '{actor} deleted this post' },
+        actorLabel(intl, a)
+      ),
   },
   'post.restored': {
     icon: ArrowUturnLeftIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.restoredPost', defaultMessage: '{actor} restored this post' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.restoredPost',
+          defaultMessage: '{actor} restored this post',
+        },
+        actorLabel(intl, a)
+      ),
   },
   'external.status_changed': {
     icon: LinkIcon,
@@ -221,7 +257,11 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'status.changed': {
     icon: ChatBubbleLeftIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.changedStatus', defaultMessage: '{actor} changed status' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.changedStatus', defaultMessage: '{actor} changed status' },
+        actorLabel(intl, a)
+      ),
     detail: (_intl, m) => {
       const from = m.fromName as string | undefined
       const to = m.toName as string | undefined
@@ -258,7 +298,14 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'post.board_changed': {
     icon: FolderIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.movedBoard', defaultMessage: '{actor} moved to a different board' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.movedBoard',
+          defaultMessage: '{actor} moved to a different board',
+        },
+        actorLabel(intl, a)
+      ),
     detail: (_intl, m) => {
       const from = m.fromBoardName as string | undefined
       const to = m.toBoardName as string | undefined
@@ -273,13 +320,24 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'post.merged_in': {
     icon: IconGitMerge,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.mergedInPost', defaultMessage: '{actor} merged in a post' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.mergedInPost', defaultMessage: '{actor} merged in a post' },
+        actorLabel(intl, a)
+      ),
     // Detail rendered by MergedInCard below (not the standard detail function)
   },
   'post.merged_away': {
     icon: IconGitMerge,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.mergedIntoAnother', defaultMessage: '{actor} merged this into another post' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.mergedIntoAnother',
+          defaultMessage: '{actor} merged this into another post',
+        },
+        actorLabel(intl, a)
+      ),
     detail: (_intl, m) => (
       <span className="text-xs text-muted-foreground truncate">
         {m.canonicalPostTitle as string}
@@ -289,7 +347,11 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'post.unmerged': {
     icon: ArrowUturnLeftIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.unmergedPost', defaultMessage: '{actor} unmerged a post' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.unmergedPost', defaultMessage: '{actor} unmerged a post' },
+        actorLabel(intl, a)
+      ),
     detail: (_intl, m) => (
       <span className="text-xs text-muted-foreground truncate">{m.otherPostTitle as string}</span>
     ),
@@ -322,7 +384,14 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'owner.unassigned': {
     icon: UserIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.removedAssignee', defaultMessage: '{actor} removed assignee' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.removedAssignee',
+          defaultMessage: '{actor} removed assignee',
+        },
+        actorLabel(intl, a)
+      ),
     detail: (intl, m) =>
       m.previousOwnerName ? (
         <span className="text-xs text-muted-foreground">
@@ -336,7 +405,11 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'tags.added': {
     icon: TagIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.addedTags', defaultMessage: '{actor} added tags' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.addedTags', defaultMessage: '{actor} added tags' },
+        actorLabel(intl, a)
+      ),
     detail: (_intl, m) => {
       const names = m.tagNames as string[] | undefined
       if (!names?.length) return null
@@ -357,7 +430,11 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'tags.removed': {
     icon: TagIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.removedTags', defaultMessage: '{actor} removed tags' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.removedTags', defaultMessage: '{actor} removed tags' },
+        actorLabel(intl, a)
+      ),
     detail: (_intl, m) => {
       const names = m.tagNames as string[] | undefined
       if (!names?.length) return null
@@ -378,37 +455,83 @@ const ACTIVITY_CONFIG: Partial<Record<ActivityType, ActivityDisplayConfig>> = {
   'comments.locked': {
     icon: LockClosedIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.lockedComments', defaultMessage: '{actor} locked comments' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        { id: 'admin.feedback.activity.lockedComments', defaultMessage: '{actor} locked comments' },
+        actorLabel(intl, a)
+      ),
   },
   'comments.unlocked': {
     icon: LockOpenIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.unlockedComments', defaultMessage: '{actor} unlocked comments' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.unlockedComments',
+          defaultMessage: '{actor} unlocked comments',
+        },
+        actorLabel(intl, a)
+      ),
   },
   'comment.pinned': {
     icon: ChatBubbleLeftIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.pinnedResponse', defaultMessage: '{actor} pinned a response' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.pinnedResponse',
+          defaultMessage: '{actor} pinned a response',
+        },
+        actorLabel(intl, a)
+      ),
   },
   'comment.unpinned': {
     icon: ChatBubbleLeftIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.unpinnedResponse', defaultMessage: '{actor} unpinned the response' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.unpinnedResponse',
+          defaultMessage: '{actor} unpinned the response',
+        },
+        actorLabel(intl, a)
+      ),
   },
   'comment.deleted': {
     icon: TrashIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.deletedComment', defaultMessage: '{actor} deleted their comment' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.deletedComment',
+          defaultMessage: '{actor} deleted their comment',
+        },
+        actorLabel(intl, a)
+      ),
   },
   'comment.removed': {
     icon: TrashIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.removedComment', defaultMessage: '{actor} removed a comment' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.removedComment',
+          defaultMessage: '{actor} removed a comment',
+        },
+        actorLabel(intl, a)
+      ),
   },
   'comment.restored': {
     icon: ArrowUturnLeftIcon,
     label: (intl, _m, a) =>
-      withActor(intl, { id: 'admin.feedback.activity.restoredComment', defaultMessage: '{actor} restored a comment' }, actorLabel(intl, a)),
+      withActor(
+        intl,
+        {
+          id: 'admin.feedback.activity.restoredComment',
+          defaultMessage: '{actor} restored a comment',
+        },
+        actorLabel(intl, a)
+      ),
   },
 }
 
@@ -462,7 +585,10 @@ function MergedInCard({ activity, isUnmerged }: { activity: ActivityItem; isUnme
         disabled={unmerge.isPending}
         className="text-xs shrink-0"
       >
-        {intl.formatMessage({ id: 'admin.feedback.merge.unmergeButton', defaultMessage: 'Unmerge' })}
+        {intl.formatMessage({
+          id: 'admin.feedback.merge.unmergeButton',
+          defaultMessage: 'Unmerge',
+        })}
       </Button>
     ) : undefined
 

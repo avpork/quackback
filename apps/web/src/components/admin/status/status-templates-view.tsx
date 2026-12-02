@@ -184,12 +184,11 @@ export function StatusTemplatesView() {
             ))}
           </div>
           <p className="text-xs text-muted-foreground px-1">
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.templates.templatesPreFillTheIncidentReportAndCanBeInser',
               defaultMessage:
                 'Templates pre-fill the incident report and can be inserted into any update from the composer.',
-            })}{' '}
+            })}
           </p>
         </div>
       )}
@@ -424,8 +423,7 @@ function TemplateFormDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {' '}
-              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button
               type="submit"

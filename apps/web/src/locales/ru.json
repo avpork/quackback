@@ -2605,6 +2605,7 @@
   "widget.blocked": "Вы не можете публиковать, голосовать или комментировать здесь.",
   "common.edit": "Изменить",
   "common.delete": "Удалить",
+  "admin.status.nav.sectionTitle": "Страница статуса",
   "admin.users.company.user": "Пользователь",
   "admin.users.company.unnamed": "Без имени",
   "admin.users.company.anonymousVisitor": "Анонимный посетитель",

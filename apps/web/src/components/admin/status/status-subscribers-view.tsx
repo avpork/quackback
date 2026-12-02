@@ -292,20 +292,18 @@ export function StatusSubscribersView() {
                 <div className="text-xs text-muted-foreground text-right shrink-0 whitespace-nowrap">
                   {sub.unsubscribedAt ? (
                     <span>
-                      {' '}
                       {intl.formatMessage({
                         id: 'admin.status.subscribers.unsubscribed',
                         defaultMessage: 'Unsubscribed',
-                      })}{' '}
+                      })}
                       <TimeAgo date={sub.unsubscribedAt} locale="en" />
                     </span>
                   ) : (
                     <span>
-                      {' '}
                       {intl.formatMessage({
                         id: 'portal.changelog.subscribed',
                         defaultMessage: 'Subscribed',
-                      })}{' '}
+                      })}
                       <TimeAgo date={sub.createdAt} locale="en" />
                     </span>
                   )}
@@ -359,11 +357,10 @@ export function StatusSubscribersView() {
                 onClick={() => fetchNextPage()}
                 className="text-muted-foreground"
               >
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.changelog.list.loadMore',
                   defaultMessage: 'Load more',
-                })}{' '}
+                })}
               </Button>
             )}
           </div>
@@ -391,12 +388,11 @@ function AddSubscribersDialog() {
             })}
           </DialogTitle>
           <DialogDescription>
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.subscribers.subscribeExistingAccountsToStatusUpdatesEmails',
               defaultMessage:
                 'Subscribe existing accounts to status updates. Emails without a matching account, and people who unsubscribed, are skipped; no new accounts are created.',
-            })}{' '}
+            })}
           </DialogDescription>
         </DialogHeader>
 
@@ -475,18 +471,16 @@ function AddByEmailTab({ onDone }: { onDone: () => void }) {
           required
         />
         <p className="text-xs text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.status.subscribers.theEmailMustBelongToAnExistingAccountThisSubsc',
             defaultMessage:
               'The email must belong to an existing account. This subscribes them to the whole page.',
-          })}{' '}
+          })}
         </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
-          {' '}
-          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         <Button type="submit" disabled={!email.trim() || addMutation.isPending}>
           {addMutation.isPending
@@ -584,7 +578,7 @@ function CsvImportTab({ onDone }: { onDone: () => void }) {
             {intl.formatMessage({
               id: 'admin.status.subscribers.clickToChooseACsvFileWithAnEmailColumn',
               defaultMessage: 'Click to choose a CSV file with an "Email" column',
-            })}{' '}
+            })}
           </div>
         )}
       </div>
@@ -605,20 +599,18 @@ function CsvImportTab({ onDone }: { onDone: () => void }) {
             data-in-label
           />
           <span>
-            {' '}
             {intl.formatMessage({
               id: 'admin.status.subscribers.iConfirmEveryPersonOnThisListHasAgreedToReceiv',
               defaultMessage:
                 'I confirm every person on this list has agreed to receive email from us, and I am not importing a purchased or scraped list.',
-            })}{' '}
+            })}
           </span>
         </label>
       )}
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
-          {' '}
-          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         <Button
           type="button"

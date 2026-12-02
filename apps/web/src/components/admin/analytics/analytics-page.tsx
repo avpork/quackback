@@ -233,7 +233,10 @@ export function AnalyticsPage() {
               <div className="ml-auto flex items-center gap-3">
                 {data?.computedAt && (
                   <p className="hidden text-sm text-muted-foreground sm:block">
-                    {intl.formatMessage({ id: 'admin.analytics.updated', defaultMessage: 'Updated' })}{' '}
+                    {intl.formatMessage({
+                      id: 'admin.analytics.updated',
+                      defaultMessage: 'Updated',
+                    })}{' '}
                     {formatDistanceToNow(new Date(data.computedAt), { addSuffix: true })}
                   </p>
                 )}

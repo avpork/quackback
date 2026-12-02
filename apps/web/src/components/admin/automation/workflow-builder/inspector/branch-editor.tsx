@@ -138,11 +138,10 @@ export function BranchEditor({
                         className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                         onClick={() => requestRemove(path)}
                       >
-                        {' '}
                         {intl.formatMessage({
                           id: 'admin.automation.inspector.removePath',
                           defaultMessage: 'Remove path',
-                        })}{' '}
+                        })}
                       </Button>
                     </div>
                   </div>
@@ -162,17 +161,16 @@ export function BranchEditor({
           {intl.formatMessage({
             id: 'admin.automation.inspector.addPath',
             defaultMessage: 'Add path',
-          })}{' '}
+          })}
         </Button>
       </Field>
 
       <p className="text-xs text-muted-foreground">
-        {' '}
         {intl.formatMessage({
           id: 'admin.automation.inspector.theFirstMatchingPathRunsTopToBottomKeepANoCond',
           defaultMessage:
             'The first matching path runs, top to bottom. Keep a no-condition path last so nothing falls through.',
-        })}{' '}
+        })}
       </p>
 
       {confirmDialog}

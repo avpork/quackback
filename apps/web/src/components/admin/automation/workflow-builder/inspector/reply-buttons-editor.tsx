@@ -122,8 +122,7 @@ export function ReplyButtonsEditor({
                   className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                   onClick={() => requestRemove(path)}
                 >
-                  {' '}
-                  {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}{' '}
+                  {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
                 </Button>
               </div>
             )
@@ -140,7 +139,7 @@ export function ReplyButtonsEditor({
           {intl.formatMessage({
             id: 'admin.automation.inspector.addButton',
             defaultMessage: 'Add button',
-          })}{' '}
+          })}
         </Button>
         {step.paths.length > BUTTON_SOFT_CAP && (
           <p className="text-xs text-warning">

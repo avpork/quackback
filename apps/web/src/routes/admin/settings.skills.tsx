@@ -310,11 +310,10 @@ function SkillsPage() {
             <div className="flex gap-2.5">
               <div className="flex flex-1 items-center justify-between rounded-lg border border-border px-3 py-2">
                 <span id="skill-assign-agent" className="text-[13px] font-semibold">
-                  {' '}
                   {intl.formatMessage({
                     id: 'automation.builtinTools.agent',
                     defaultMessage: 'Agent',
-                  })}{' '}
+                  })}
                 </span>
                 <Switch
                   aria-labelledby="skill-assign-agent"
@@ -324,11 +323,10 @@ function SkillsPage() {
               </div>
               <div className="flex flex-1 items-center justify-between rounded-lg border border-border px-3 py-2">
                 <span id="skill-assign-copilot" className="text-[13px] font-semibold">
-                  {' '}
                   {intl.formatMessage({
                     id: 'automation.nav.copilot',
                     defaultMessage: 'Copilot',
-                  })}{' '}
+                  })}
                 </span>
                 <Switch
                   aria-labelledby="skill-assign-copilot"
@@ -347,11 +345,10 @@ function SkillsPage() {
                 className="me-auto"
                 onClick={() => setDeleting(editor as SkillDTO)}
               >
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.automation.skills.deleteSkill',
                   defaultMessage: 'Delete skill',
-                })}{' '}
+                })}
               </Button>
             )}
             <Button type="button" variant="outline" onClick={() => setEditor(null)}>

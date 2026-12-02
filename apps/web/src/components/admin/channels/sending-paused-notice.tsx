@@ -24,7 +24,8 @@ export function SendingPausedNotice({
       <AlertDescription>
         {intl.formatMessage({
           id: 'admin.channels.sendingPaused',
-          defaultMessage: 'Sending is paused by the email provider because of bounces or complaints.',
+          defaultMessage:
+            'Sending is paused by the email provider because of bounces or complaints.',
         })}
         {paused.cause ? ` ${paused.cause}` : null}{' '}
         {ownServer

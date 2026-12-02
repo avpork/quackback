@@ -278,12 +278,11 @@ export function ActionEditor({
             </Select>
             {(action.target ?? 'conversation') === 'ticket' && (
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.automation.inspector.appliesToTheConversationsLinkedCustomerTicketN',
                   defaultMessage:
                     "Applies to the conversation's linked customer ticket. No linked ticket, or a policy with no time-to-resolve target, does nothing.",
-                })}{' '}
+                })}
               </p>
             )}
           </Field>
@@ -318,7 +317,6 @@ export function ActionEditor({
                         {(action.target ?? 'conversation') === 'ticket' &&
                           !p.hasTimeToResolveTarget && (
                             <span className="text-muted-foreground">
-                              {' '}
                               {intl.formatMessage({
                                 id: 'admin.automation.inspector.noResolveTarget',
                                 defaultMessage: '(no resolve target)',
@@ -429,33 +427,30 @@ export function ActionEditor({
             className="min-h-20 text-sm"
           />
           <p className="text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.postedAsAnInternalNoteVisibleToTeammatesOnlyNe',
               defaultMessage:
                 'Posted as an internal note, visible to teammates only, never to the customer. Plain text for now.',
-            })}{' '}
+            })}
           </p>
         </Field>
       )}
 
       {action.type === 'close' && (
         <p className="text-xs text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.closesTheConversationAndEndsTheRunForThisPath',
             defaultMessage: 'Closes the conversation and ends the run for this path.',
-          })}{' '}
+          })}
         </p>
       )}
 
       {action.type === 'reopen' && (
         <p className="text-xs text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.reopensAClosedConversationMovingItBackIntoAnAc',
             defaultMessage: 'Reopens a closed conversation, moving it back into an active queue.',
-          })}{' '}
+          })}
         </p>
       )}
 
@@ -476,12 +471,11 @@ export function ActionEditor({
             onChange={(statusId) => onChange({ ...action, statusId })}
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.appliesToTheConversationsLinkedCustomerTicketN2',
               defaultMessage:
                 "Applies to the conversation's linked customer ticket. No linked ticket fails this step.",
-            })}{' '}
+            })}
           </p>
         </Field>
       )}
@@ -508,12 +502,11 @@ export function ActionEditor({
             }
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.createsACustomerTicketFromThisConversationAndL',
               defaultMessage:
                 'Creates a customer ticket from this conversation and links it. Already linked to a ticket? Does nothing. "Category default" files the customer-category default type.',
-            })}{' '}
+            })}
           </p>
         </Field>
       )}
@@ -533,12 +526,11 @@ export function ActionEditor({
             placeholder="https://example.com/hooks/quackback"
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.sendsAnIdempotentPostWithTheWorkflowRunAndConv',
               defaultMessage:
                 'Sends an idempotent POST with the workflow run and conversation context.',
-            })}{' '}
+            })}
           </p>
         </Field>
       )}
@@ -607,11 +599,10 @@ export function WebhookSigningSecret({ url }: { url: string }) {
           onClick={reveal}
           disabled={loading || !url.startsWith('https://')}
         >
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.showSecret',
             defaultMessage: 'Show secret',
-          })}{' '}
+          })}
         </Button>
       )}
       <p className="mt-1 text-[11px] text-muted-foreground">

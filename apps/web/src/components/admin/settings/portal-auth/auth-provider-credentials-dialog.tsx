@@ -63,7 +63,6 @@ export function AuthProviderCredentialsDialog({
             Enter your {providerName} OAuth app credentials to enable sign-in.
             {helpUrl && (
               <>
-                {' '}
                 <a href={helpUrl} target="_blank" rel="noopener noreferrer" className={INLINE_LINK}>
                   Open {providerName} developer console &rarr;
                   <NewTabHint />

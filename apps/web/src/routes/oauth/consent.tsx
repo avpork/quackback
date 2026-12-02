@@ -157,12 +157,21 @@ function accessSummary(
     parts.push(
       intl.formatMessage(
         { id: 'portal.consent.summary.writes', defaultMessage: '{client} can change {areas}.' },
-        { client: clientName, areas: joinWords(intl, writes.map((d) => d.label)) }
+        {
+          client: clientName,
+          areas: joinWords(
+            intl,
+            writes.map((d) => d.label)
+          ),
+        }
       )
     )
   }
   if (reads.length > 0) {
-    const areas = joinWords(intl, reads.map((d) => d.label))
+    const areas = joinWords(
+      intl,
+      reads.map((d) => d.label)
+    )
     parts.push(
       writes.length > 0
         ? intl.formatMessage(
@@ -349,7 +358,10 @@ function ConsentPage() {
           {verifiedHost ? (
             <p className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              {intl.formatMessage({ id: 'portal.consent.verified', defaultMessage: 'Verified:' })}{' '}
+              {intl.formatMessage({
+                id: 'portal.consent.verified',
+                defaultMessage: 'Verified:',
+              })}{' '}
               {verifiedLink ? (
                 <a
                   href={verifiedLink}
@@ -397,7 +409,7 @@ function ConsentPage() {
                   {intl.formatMessage({
                     id: 'portal.consent.selfNamed',
                     defaultMessage: 'This app chose its own name, so it may not be who it says.',
-                  })}{' '}
+                  })}
                 </>
               )}
               {redirectTarget && <>{redirectTargetText(intl, redirectTarget)}.</>}
@@ -483,7 +495,10 @@ function ConsentPage() {
               aria-hidden
             />
             {intl.formatMessage(
-              { id: 'portal.consent.chooseAccess', defaultMessage: 'Choose what {client} can access' },
+              {
+                id: 'portal.consent.chooseAccess',
+                defaultMessage: 'Choose what {client} can access',
+              },
               { client: clientName }
             )}
           </button>

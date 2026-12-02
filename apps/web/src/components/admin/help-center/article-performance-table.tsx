@@ -147,7 +147,6 @@ export function ArticlePerformanceTable() {
             <p className="truncate text-[13px] text-foreground">
               <span className="font-medium">{summary.worst.article.title}</span>
               <span className="text-muted-foreground">
-                {' '}
                 {intl.formatMessage(
                   {
                     id: 'admin.helpCenter.performance.worstCallout',

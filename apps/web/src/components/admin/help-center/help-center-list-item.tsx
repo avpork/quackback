@@ -87,7 +87,7 @@ export function HelpCenterListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.published',
                   defaultMessage: 'Published',
-                })}{' '}
+                })}
                 <TimeAgo date={publishedAt!} locale="en" />
               </>
             ) : (
@@ -95,7 +95,7 @@ export function HelpCenterListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.created',
                   defaultMessage: 'Created',
-                })}{' '}
+                })}
                 <TimeAgo date={createdAt} locale="en" />
               </>
             )}

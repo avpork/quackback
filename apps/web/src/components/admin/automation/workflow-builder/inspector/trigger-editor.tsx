@@ -217,12 +217,11 @@ export function TriggerEditor({
             onCommit={setBreachLeadMinutes}
           />
           <p className="text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.withSeveralLiveWorkflowsOnThisTriggerTheWidest',
               defaultMessage:
                 'With several live workflows on this trigger, the widest lead time governs, so all of them fire together at that earliest point.',
-            })}{' '}
+            })}
           </p>
         </>
       )}
@@ -253,12 +252,11 @@ export function TriggerEditor({
             </SelectContent>
           </Select>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.inspector.firesOnlyWhenTheTicketEntersThisStatusCategory',
               defaultMessage:
                 'Fires only when the ticket enters this status category. Only fires for a ticket with a linked conversation.',
-            })}{' '}
+            })}
           </p>
         </Field>
       )}
@@ -292,11 +290,10 @@ export function TriggerEditor({
           })}
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.noChannelsSelectedRunsTheWorkflowForEveryChann',
             defaultMessage: 'No channels selected runs the workflow for every channel.',
-          })}{' '}
+          })}
         </p>
       </Field>
 
@@ -368,11 +365,10 @@ export function TriggerEditor({
           </div>
         )}
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.limitsHowManyTimesThisWorkflowCanRunForTheSame',
             defaultMessage: 'Limits how many times this workflow can run for the same user.',
-          })}{' '}
+          })}
         </p>
       </Field>
 
@@ -395,12 +391,11 @@ export function TriggerEditor({
           </SelectContent>
         </Select>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.restrictsThisTriggerToFireOnlyInsideOrOutsideT',
             defaultMessage:
               "Restricts this trigger to fire only inside or outside the workspace's office hours.",
-          })}{' '}
+          })}
         </p>
       </Field>
 
@@ -417,12 +412,11 @@ export function TriggerEditor({
           advancedFallback={AUDIENCE_ADVANCED_FALLBACK}
         />
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.limitsThisTriggerToConversationsUsersAndCompan',
             defaultMessage:
               'Limits this trigger to conversations, users, and companies matching these rules. No rules runs for everyone. Use this for a deterministic gate; use guidance rules when the AI agent should interpret the situation.',
-          })}{' '}
+          })}
         </p>
         {audienceWarning && <p className="mt-1 text-[11px] text-warning">{audienceWarning}</p>}
       </Field>

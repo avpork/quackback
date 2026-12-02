@@ -140,8 +140,7 @@ export function CsatEditor({
                   className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                   onClick={() => requestRemove(path)}
                 >
-                  {' '}
-                  {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}{' '}
+                  {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
                 </Button>
               </div>
             )
@@ -155,7 +154,7 @@ export function CsatEditor({
                 {intl.formatMessage({
                   id: 'admin.automation.inspector.addPathForRating',
                   defaultMessage: 'Add path for rating',
-                })}{' '}
+                })}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -168,12 +167,11 @@ export function CsatEditor({
           </DropdownMenu>
         )}
         <p className="mt-1 text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.aRatingWithNoPathStillRecordsAndTheRunJustEnds',
             defaultMessage:
               'A rating with no path still records, and the run just ends there. Add a path only where the journey diverges (e.g. a low rating routes to an apology + hand-off).',
-          })}{' '}
+          })}
         </p>
       </Field>
 

@@ -121,7 +121,7 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
         <>
           <FilterSection
             title={intl.formatMessage({
-              id: 'onboarding.goals.status_page',
+              id: 'admin.status.nav.sectionTitle',
               defaultMessage: 'Status page',
             })}
           >
@@ -131,11 +131,10 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
                 onClick={() => go('overview')}
                 icon={SignalIcon}
               >
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.nav.overview',
                   defaultMessage: 'Overview',
-                })}{' '}
+                })}
               </SideItem>
             </div>
           </FilterSection>
@@ -152,11 +151,10 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
                 icon={ExclamationTriangleIcon}
                 count={openCount}
               >
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.nav.openIncidents',
                   defaultMessage: 'Open incidents',
-                })}{' '}
+                })}
               </SideItem>
               <SideItem
                 active={view === 'maintenance'}
@@ -164,18 +162,16 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
                 onClick={() => go('maintenance')}
                 count={maintenanceCount}
               >
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.nav.scheduledMaintenance',
                   defaultMessage: 'Scheduled maintenance',
-                })}{' '}
+                })}
               </SideItem>
               <SideItem active={view === 'all'} onClick={() => go('all')} icon={ClockIcon}>
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.nav.allIncidents',
                   defaultMessage: 'All incidents',
-                })}{' '}
+                })}
               </SideItem>
             </div>
           </FilterSection>
@@ -196,11 +192,10 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
               onClick={() => go('components')}
               count={componentCount}
             >
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.nav.services',
                 defaultMessage: 'Services',
-              })}{' '}
+              })}
             </SideItem>
           )}
           {access.canPublish && (
@@ -209,11 +204,10 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
               onClick={() => go('templates')}
               icon={DocumentTextIcon}
             >
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.nav.templates',
                 defaultMessage: 'Templates',
-              })}{' '}
+              })}
             </SideItem>
           )}
           {access.canManage && (
@@ -223,11 +217,10 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
               onClick={() => go('subscribers')}
               count={subscriberCounts.data?.total}
             >
-              {' '}
               {intl.formatMessage({
                 id: 'admin.status.nav.subscribers',
                 defaultMessage: 'Subscribers',
-              })}{' '}
+              })}
             </SideItem>
           )}
         </div>

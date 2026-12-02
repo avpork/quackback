@@ -54,11 +54,10 @@ function VersionRow({
         <span className="truncate font-medium">{version.name}</span>
         {isCurrent && (
           <Badge size="sm" variant="outline" className="shrink-0">
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.builder.current',
               defaultMessage: 'Current',
-            })}{' '}
+            })}
           </Badge>
         )}
       </div>
@@ -148,11 +147,10 @@ export function VersionHistorySheet({
               })}
             </SheetTitle>
             <p className="text-xs text-muted-foreground">
-              {' '}
               {intl.formatMessage({
                 id: 'admin.automation.builder.savedStatesOfThisWorkflowNewestFirst',
                 defaultMessage: 'Saved states of this workflow, newest first.',
-              })}{' '}
+              })}
             </p>
           </SheetHeader>
 
@@ -260,19 +258,17 @@ export function VersionHistorySheet({
                         disabled={isNewest(selected.id) || dirty}
                         onClick={() => setConfirmOpen(true)}
                       >
-                        {' '}
                         {intl.formatMessage({
                           id: 'admin.automation.builder.restoreThisVersion',
                           defaultMessage: 'Restore this version',
-                        })}{' '}
+                        })}
                       </Button>
                       {dirty && (
                         <p className="mt-1.5 text-xs text-muted-foreground">
-                          {' '}
                           {intl.formatMessage({
                             id: 'admin.automation.builder.saveOrDiscardChangesFirst',
                             defaultMessage: 'Save or discard changes first.',
-                          })}{' '}
+                          })}
                         </p>
                       )}
                     </div>

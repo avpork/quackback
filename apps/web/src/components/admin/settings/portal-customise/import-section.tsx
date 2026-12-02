@@ -771,7 +771,6 @@ function NotReadNotice({
           : words.next}
         {notRead.reason === 'bot' ? (
           <>
-            {' '}
             <code className="rounded bg-muted px-1 py-0.5 text-[11px] text-foreground">
               {BRAND_READER_NAME}
             </code>

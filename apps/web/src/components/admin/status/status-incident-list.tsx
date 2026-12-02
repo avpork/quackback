@@ -266,7 +266,7 @@ function StatusIncidentRow({
               className="text-destructive focus:text-destructive"
             >
               <TrashIcon className="mr-2 h-4 w-4" />{' '}
-              {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}{' '}
+              {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

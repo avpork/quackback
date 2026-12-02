@@ -225,7 +225,6 @@ function TeamInfoRows({
               {team.company.name}
               {team.company.plan ? (
                 <span className="font-normal text-muted-foreground">
-                  {' '}
                   &middot; {team.company.plan}
                 </span>
               ) : null}

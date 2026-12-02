@@ -16,7 +16,10 @@ export function InviteStatusBadge({ status }: { status: string | null }) {
     case 'pending':
       return (
         <Badge variant="outline" className="text-[11px] px-1.5 py-0">
-          {intl.formatMessage({ id: 'admin.users.invites.statusPending', defaultMessage: 'Pending' })}
+          {intl.formatMessage({
+            id: 'admin.users.invites.statusPending',
+            defaultMessage: 'Pending',
+          })}
         </Badge>
       )
     case 'accepted':
@@ -31,20 +34,29 @@ export function InviteStatusBadge({ status }: { status: string | null }) {
     case 'canceled':
       return (
         <Badge variant="secondary" className="text-[11px] px-1.5 py-0">
-          {intl.formatMessage({ id: 'admin.users.invites.statusRevoked', defaultMessage: 'Revoked' })}
+          {intl.formatMessage({
+            id: 'admin.users.invites.statusRevoked',
+            defaultMessage: 'Revoked',
+          })}
         </Badge>
       )
     case 'expired':
       return (
         <Badge variant="destructive" className="text-[11px] px-1.5 py-0">
-          {intl.formatMessage({ id: 'admin.users.invites.statusExpired', defaultMessage: 'Expired' })}
+          {intl.formatMessage({
+            id: 'admin.users.invites.statusExpired',
+            defaultMessage: 'Expired',
+          })}
         </Badge>
       )
     default:
       return (
         <Badge variant="outline" className="text-[11px] px-1.5 py-0">
           {status ??
-            intl.formatMessage({ id: 'admin.users.invites.statusUnknown', defaultMessage: 'Unknown' })}
+            intl.formatMessage({
+              id: 'admin.users.invites.statusUnknown',
+              defaultMessage: 'Unknown',
+            })}
         </Badge>
       )
   }
@@ -140,7 +152,7 @@ export function InviteRow({ invite, onRevoke, onResend, revoking, resending }: I
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm">{invite.email}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            {intl.formatMessage({ id: 'admin.users.invites.sent', defaultMessage: 'Sent' })}{' '}
+            {intl.formatMessage({ id: 'admin.users.invites.sent', defaultMessage: 'Sent' })}
             <LocalDate date={sentDate} options={INVITE_DATE} locale="en-US" />
           </p>
         </div>

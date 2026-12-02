@@ -104,9 +104,8 @@ const operators = (...values: RuleOperator[]): OperatorOption[] =>
   values.map((value) => OPERATOR_OPTION[value]!)
 
 /** Pairs each shared English label with its key, by operator value. */
-const withLabelIds = (
-  list: readonly { value: RuleOperator; label: string }[]
-): OperatorOption[] => operators(...list.map((op) => op.value))
+const withLabelIds = (list: readonly { value: RuleOperator; label: string }[]): OperatorOption[] =>
+  operators(...list.map((op) => op.value))
 
 /** Operators for custom attributes and the metadata_key escape hatch */
 const CUSTOM_ATTR_OPERATORS: Record<
@@ -244,7 +243,11 @@ function RuleConditionRow({
         <SelectContent>
           {(
             [
-              { group: 'attribute', labelId: 'admin.segments.group.builtIn', label: 'Built-in fields' },
+              {
+                group: 'attribute',
+                labelId: 'admin.segments.group.builtIn',
+                label: 'Built-in fields',
+              },
               { group: 'account', labelId: 'admin.segments.group.account', label: 'Account' },
               { group: 'activity', labelId: 'admin.segments.group.activity', label: 'Activity' },
               { group: 'company', labelId: 'admin.segments.group.company', label: 'Company' },
@@ -671,7 +674,7 @@ export function SegmentFormDialog({
               {intl.formatMessage({
                 id: 'admin.segments.description',
                 defaultMessage: 'Description',
-              })}{' '}
+              })}
               <span className="text-muted-foreground font-normal">
                 {intl.formatMessage({ id: 'common.optional', defaultMessage: '(optional)' })}
               </span>

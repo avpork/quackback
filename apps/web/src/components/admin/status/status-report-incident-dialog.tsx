@@ -153,7 +153,7 @@ export function ReportIncidentDialog({
             {intl.formatMessage({
               id: 'admin.status.report.reportIncident',
               defaultMessage: 'Report incident',
-            })}{' '}
+            })}
           </Button>
         </DialogTrigger>
       )}
@@ -258,11 +258,10 @@ export function ReportIncidentDialog({
             <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
               <ExclamationTriangleIcon className="h-3.5 w-3.5 shrink-0" />
               <span>
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.report.impact',
                   defaultMessage: 'Impact:',
-                })}{' '}
+                })}
                 <span className="font-semibold text-foreground">
                   {IMPACT_LABELS[effectiveImpact]}
                 </span>{' '}
@@ -313,11 +312,10 @@ export function ReportIncidentDialog({
               </div>
               {backfillOutOfOrder && (
                 <p className="col-span-2 text-xs text-destructive">
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.report.itMustBeResolvedAfterItStarted',
                     defaultMessage: 'It must be resolved after it started.',
-                  })}{' '}
+                  })}
                 </p>
               )}
             </div>
@@ -330,17 +328,15 @@ export function ReportIncidentDialog({
                 data-in-label
               />
               <span className="text-sm">
-                {' '}
                 {intl.formatMessage({
                   id: 'admin.status.report.emailSubscribers',
                   defaultMessage: 'Email subscribers',
-                })}{' '}
+                })}
                 <span className="block text-xs text-muted-foreground">
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.status.report.oneEmailAtPublishUpdatesAndTheResolveNeverEmai',
                     defaultMessage: 'One email at publish. Updates and the resolve never email.',
-                  })}{' '}
+                  })}
                 </span>
               </span>
             </label>
@@ -364,8 +360,7 @@ export function ReportIncidentDialog({
             </button>
             <div className="flex items-center gap-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                {' '}
-                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
               </Button>
               <Button type="submit" disabled={!canSubmit || createMutation.isPending}>
                 {createMutation.isPending

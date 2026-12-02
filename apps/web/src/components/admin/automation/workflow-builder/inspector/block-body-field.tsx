@@ -54,23 +54,22 @@ export function BlockBodyField({
                 {intl.formatMessage({
                   id: 'admin.automation.inspector.insertVariable',
                   defaultMessage: 'Insert variable',
-                })}{' '}
+                })}
               </Button>
             }
           />
         </div>
         <p className="text-[11px] text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.inspector.variablesInsertAs',
             defaultMessage: 'Variables insert as',
-          })}{' '}
+          })}
           <code className="font-mono">{'{token|fallback}'}</code>
           {intl.formatMessage({
             id: 'admin.automation.inspector.editTheFallbackTextAfterTheAnUnresolvedTokenNe',
             defaultMessage:
               '. Edit the fallback text after the “|”. An unresolved token never reaches the customer.',
-          })}{' '}
+          })}
         </p>
       </div>
     </Field>

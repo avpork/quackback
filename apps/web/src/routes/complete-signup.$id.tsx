@@ -382,7 +382,7 @@ function WelcomeContent({
                 {intl.formatMessage({
                   id: 'portal.completeSignup.password.label',
                   defaultMessage: 'Set a password',
-                })}{' '}
+                })}
                 <span className="text-muted-foreground font-normal">
                   {intl.formatMessage({
                     id: 'portal.completeSignup.password.optional',

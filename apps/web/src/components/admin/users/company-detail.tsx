@@ -844,12 +844,12 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
                   intl.formatMessage({
                     id: 'admin.users.company.noDomain',
                     defaultMessage: 'No domain',
-                  })}{' '}
+                  })}
                 ·{' '}
                 {intl.formatMessage({
                   id: 'admin.users.company.created',
                   defaultMessage: 'Created',
-                })}{' '}
+                })}
                 <TimeAgo date={new Date(company.createdAt)} locale="en" />
               </span>
               <SourceBadge source={company.source} />

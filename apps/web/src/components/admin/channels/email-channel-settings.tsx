@@ -231,7 +231,7 @@ function InboundRouteSection({
           {intl.formatMessage({
             id: 'admin.channels.emailTo',
             defaultMessage: 'Email to',
-          })}{' '}
+          })}
           <span className="font-medium text-foreground">{platformAddress}</span>{' '}
           {intl.formatMessage({
             id: 'admin.channels.becomesConversation',
@@ -708,13 +708,7 @@ function SendingAddressesSection({
                     domain && rows.filter((r) => r.domain?.id === domain.id).length === 1
                       ? domain.domain
                       : null,
-                  note: removalNoteMessage(
-                    intl,
-                    a.id,
-                    senders,
-                    platformFrom,
-                    platformName
-                  ),
+                  note: removalNoteMessage(intl, a.id, senders, platformFrom, platformName),
                 }),
             },
           ]
@@ -806,8 +800,7 @@ function SendingAddressesSection({
                       defaultMessage: 'Remove',
                     }),
                     destructive: true,
-                    onSelect: () =>
-                      setDomainRemoveTarget({ id: domain.id, domain: domain.domain }),
+                    onSelect: () => setDomainRemoveTarget({ id: domain.id, domain: domain.domain }),
                   },
                 ]}
               />

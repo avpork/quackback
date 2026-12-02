@@ -206,7 +206,7 @@ export function WorkflowBuilderTopBar({
           {intl.formatMessage({
             id: 'admin.automation.builder.visual',
             defaultMessage: 'Visual',
-          })}{' '}
+          })}
         </button>
         <button
           type="button"
@@ -219,7 +219,7 @@ export function WorkflowBuilderTopBar({
           )}
         >
           <CodeBracketIcon className="size-3.5" />{' '}
-          {intl.formatMessage({ id: 'admin.automation.builder.json', defaultMessage: 'JSON' })}{' '}
+          {intl.formatMessage({ id: 'admin.automation.builder.json', defaultMessage: 'JSON' })}
         </button>
       </div>
 
@@ -228,7 +228,7 @@ export function WorkflowBuilderTopBar({
         {intl.formatMessage({
           id: 'automation.agent.tabs.history',
           defaultMessage: 'History',
-        })}{' '}
+        })}
       </Button>
 
       <span className="hidden text-xs text-muted-foreground sm:inline">
@@ -250,19 +250,17 @@ export function WorkflowBuilderTopBar({
 
       {status === 'live' ? (
         <Button size="sm" variant="outline" onClick={onPause} disabled={statusPending}>
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.builder.pause',
             defaultMessage: 'Pause',
-          })}{' '}
+          })}
         </Button>
       ) : (
         <Button size="sm" onClick={onSetLive} disabled={statusPending || !canGoLive}>
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.builder.setLive',
             defaultMessage: 'Set live',
-          })}{' '}
+          })}
         </Button>
       )}
     </header>

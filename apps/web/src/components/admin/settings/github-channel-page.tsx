@@ -49,7 +49,6 @@ export function GitHubChannelPage() {
               {status.lastError}
               {canManageIntegration && (
                 <>
-                  {' '}
                   <Link
                     to="/admin/settings/integrations/$type"
                     params={{ type: 'github' }}

@@ -81,11 +81,10 @@ function ToolGroup({
               {tool.name}
               {tool.destructive && (
                 <Badge size="sm" variant="destructive">
-                  {' '}
                   {intl.formatMessage({
                     id: 'admin.automation.connector.destructive',
                     defaultMessage: 'Destructive',
-                  })}{' '}
+                  })}
                 </Badge>
               )}
               {tool.isNew && (
@@ -156,11 +155,10 @@ function ConnectorDetailPage() {
         crumbs={connectorCrumbs}
       >
         <p className="text-sm text-muted-foreground">
-          {' '}
           {intl.formatMessage({
             id: 'admin.automation.connector.thisConnectorDoesNotExistOrWasDisconnected',
             defaultMessage: 'This connector does not exist or was disconnected.',
-          })}{' '}
+          })}
         </p>
       </SettingsPage>
     )
@@ -217,14 +215,13 @@ function ConnectorDetailPage() {
             {intl.formatMessage({
               id: 'admin.automation.connector.refreshTools',
               defaultMessage: 'Refresh tools',
-            })}{' '}
+            })}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={() => setConfirmDelete(true)}>
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.connector.disconnect',
               defaultMessage: 'Disconnect',
-            })}{' '}
+            })}
           </Button>
         </>
       }

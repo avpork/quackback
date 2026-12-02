@@ -440,7 +440,7 @@ function DeletedItemsView() {
                       {intl.formatMessage({
                         id: 'admin.helpCenter.deletedLabel',
                         defaultMessage: 'Deleted',
-                      })}{' '}
+                      })}
                       <TimeAgo date={cat.deletedAt as string} locale="en" />
                     </p>
                   )}
@@ -498,7 +498,7 @@ function DeletedItemsView() {
                         {intl.formatMessage({
                           id: 'admin.helpCenter.deletedLabel',
                           defaultMessage: 'Deleted',
-                        })}{' '}
+                        })}
                         <TimeAgo date={article.deletedAt} locale="en" />
                       </>
                     )}

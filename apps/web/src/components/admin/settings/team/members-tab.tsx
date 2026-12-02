@@ -288,7 +288,10 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                     {r.name}
                     {isCurrentUser && (
                       <span className="ml-2 text-xs text-muted-foreground">
-                        {intl.formatMessage({ id: 'admin.team.members.you', defaultMessage: '(you)' })}
+                        {intl.formatMessage({
+                          id: 'admin.team.members.you',
+                          defaultMessage: '(you)',
+                        })}
                       </span>
                     )}
                   </p>
@@ -309,12 +312,15 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                 <p className="font-medium text-foreground truncate">
                   {r.name || r.email}
                   <Badge variant="warning" className="ml-2">
-                    {intl.formatMessage({ id: 'admin.team.members.invited', defaultMessage: 'Invited' })}
+                    {intl.formatMessage({
+                      id: 'admin.team.members.invited',
+                      defaultMessage: 'Invited',
+                    })}
                   </Badge>
                 </p>
                 {r.name && <p className="text-sm text-muted-foreground truncate">{r.email}</p>}
                 <p className="text-xs text-muted-foreground">
-                  {intl.formatMessage({ id: 'admin.team.members.sent', defaultMessage: 'Sent' })}{' '}
+                  {intl.formatMessage({ id: 'admin.team.members.sent', defaultMessage: 'Sent' })}
                   <InviteDate date={r.lastSentAt || r.createdAt} />
                   <span className="mx-1">&middot;</span>
                   <span className={expiry.className}>{expiry.text}</span>
@@ -392,7 +398,10 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                 memberName={
                   r.name ||
                   r.email ||
-                  intl.formatMessage({ id: 'admin.team.members.unnamed', defaultMessage: 'Unnamed' })
+                  intl.formatMessage({
+                    id: 'admin.team.members.unnamed',
+                    defaultMessage: 'Unnamed',
+                  })
                 }
                 memberRole={r.role as 'admin' | 'member'}
                 assignedRoleId={r.assignedRole?.id ?? null}
@@ -404,7 +413,7 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
         },
       },
     ],
-    [avatarMap, currentMember.id, isCurrentUserAdmin, isLastAdmin, canManageMembers, intl],
+    [avatarMap, currentMember.id, isCurrentUserAdmin, isLastAdmin, canManageMembers, intl]
   )
 
   const table = useTable({
@@ -444,7 +453,10 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
         )}
         {canManageMembers && (
           <Button size="sm" className="ml-auto" onClick={() => setShowAddPeople(true)}>
-            {intl.formatMessage({ id: 'admin.team.members.addPeople', defaultMessage: 'Add people' })}
+            {intl.formatMessage({
+              id: 'admin.team.members.addPeople',
+              defaultMessage: 'Add people',
+            })}
           </Button>
         )}
       </div>
@@ -598,7 +610,7 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                         {intl.formatMessage({
                           id: 'admin.team.members.sent',
                           defaultMessage: 'Sent',
-                        })}{' '}
+                        })}
                         <InviteDate date={r.lastSentAt || r.createdAt} />
                         <span className="mx-1">&middot;</span>
                         <span className={getExpiryText(r.expiresAt).className}>

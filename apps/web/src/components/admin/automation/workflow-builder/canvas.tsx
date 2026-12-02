@@ -201,8 +201,7 @@ const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, '
               START_TAG
             )}
           >
-            {' '}
-            {intl.formatMessage({ id: 'automation.builder.start', defaultMessage: 'Start' })}{' '}
+            {intl.formatMessage({ id: 'automation.builder.start', defaultMessage: 'Start' })}
           </span>
         )}
         {data.warn && (
@@ -354,7 +353,7 @@ const AddNode = memo(function AddNode({ data }: NodeProps<Node<AddNodeData, 'add
         className="flex w-full items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-border py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
       >
         <PlusIcon className="size-3.5" />{' '}
-        {intl.formatMessage({ id: 'automation.builder.addStep', defaultMessage: 'Add step' })}{' '}
+        {intl.formatMessage({ id: 'automation.builder.addStep', defaultMessage: 'Add step' })}
       </button>
       <Handle type="target" position={Position.Top} style={HIDDEN_HANDLE} isConnectable={false} />
     </div>
@@ -367,7 +366,7 @@ const EndNode = memo(function EndNode(_props: NodeProps<Node<EndNodeData, 'end'>
     <div className="relative flex w-[300px] items-center justify-center">
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
         <span className="size-2 rounded-full bg-border" />{' '}
-        {intl.formatMessage({ id: 'automation.builder.end', defaultMessage: 'End' })}{' '}
+        {intl.formatMessage({ id: 'automation.builder.end', defaultMessage: 'End' })}
       </span>
       <Handle type="target" position={Position.Top} style={HIDDEN_HANDLE} isConnectable={false} />
     </div>

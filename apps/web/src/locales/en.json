@@ -2605,6 +2605,7 @@
   "widget.blocked": "You can't post, vote or comment here.",
   "common.edit": "Edit",
   "common.delete": "Delete",
+  "admin.status.nav.sectionTitle": "Status page",
   "admin.users.company.user": "User",
   "admin.users.company.unnamed": "Unnamed",
   "admin.users.company.anonymousVisitor": "Anonymous visitor",

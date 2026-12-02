@@ -148,11 +148,10 @@ function RunRow({
             onClick={(e) => e.stopPropagation()}
             className={`${INLINE_LINK} inline-flex w-fit items-center gap-1 text-xs`}
           >
-            {' '}
             {intl.formatMessage({
               id: 'admin.automation.runs.openConversation',
               defaultMessage: 'Open conversation',
-            })}{' '}
+            })}
             <ArrowTopRightOnSquareIcon className="size-3" />
           </Link>
         )}

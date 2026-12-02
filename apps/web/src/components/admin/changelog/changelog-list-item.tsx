@@ -121,7 +121,7 @@ export function ChangelogListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.published',
                   defaultMessage: 'Published',
-                })}{' '}
+                })}
                 <TimeAgo date={publishedAt} locale="en" />
               </>
             ) : status === 'scheduled' && publishedAt ? (
@@ -129,7 +129,7 @@ export function ChangelogListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.scheduledFor',
                   defaultMessage: 'Scheduled for',
-                })}{' '}
+                })}
                 <LocalDate
                   date={publishedAt}
                   options={{ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }}
@@ -141,7 +141,7 @@ export function ChangelogListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.created',
                   defaultMessage: 'Created',
-                })}{' '}
+                })}
                 <TimeAgo date={createdAt} locale="en" />
               </>
             )}
@@ -153,7 +153,7 @@ export function ChangelogListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.showingAs',
                   defaultMessage: 'Showing as',
-                })}{' '}
+                })}
                 <LocalDate
                   date={portalDisplayDate}
                   options={{ month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }}

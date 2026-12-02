@@ -107,7 +107,6 @@ export function DomainSetupPanel({
             : ''}
           {host.url && (
             <>
-              {' '}
               <a
                 href={host.url}
                 target="_blank"
@@ -208,9 +207,8 @@ function DmarcAdvisory({ domain }: { domain: SendingDomainDTO }) {
         )}{' '}
         {intl.formatMessage({
           id: 'admin.channels.dmarcAdvisory',
-          defaultMessage:
-            'Optional, but Gmail and Yahoo expect one from anyone sending in bulk.',
-        })}{' '}
+          defaultMessage: 'Optional, but Gmail and Yahoo expect one from anyone sending in bulk.',
+        })}
         <Button
           variant="link"
           size="sm"
