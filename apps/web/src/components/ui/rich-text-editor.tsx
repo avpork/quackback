@@ -1458,6 +1458,10 @@ function RichTextEditorBase({
   editorRef,
   mentionItem,
 }: RichTextEditorProps) {
+  // The slash-menu registry is built when the extensions are, not rendered, so its
+  // copy is formatted here and passed down. Without this the registry called
+  // `intl.formatMessage` on an undefined intl and every editor threw on mount.
+  const intl = useOptionalIntl()
   // One extension per item, kept while the item is open, so the extensions
   // memo below stays stable across renders. A new item remounts the editor
   // (the `RichTextEditor` wrapper keys it on the item).
