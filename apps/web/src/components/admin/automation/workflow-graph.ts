@@ -1379,13 +1379,11 @@ export function createStep(
           {
             key: LET_ASSISTANT_DEFAULT_KEY,
             label: 'Continues',
-            labelId: 'admin.automation.graph.continues',
             steps: [],
           },
           {
             key: LET_ASSISTANT_ESCALATED_KEY,
             label: 'If escalated to a human',
-            labelId: 'admin.automation.graph.ifEscalatedToAHuman',
             steps: [],
           },
         ],
@@ -1400,13 +1398,11 @@ export function createStep(
           {
             key: 'option_1',
             label: 'Option 1',
-            labelId: 'admin.automation.graph.option1',
             steps: [],
           },
           {
             key: 'option_2',
             label: 'Option 2',
-            labelId: 'admin.automation.graph.option2',
             steps: [],
           },
         ],
@@ -2005,13 +2001,11 @@ export function graphToTree(graph: WorkflowGraphJson): Result<WorkflowTree> {
             {
               key: LET_ASSISTANT_DEFAULT_KEY,
               label: 'Continues',
-              labelId: 'admin.automation.graph.continues',
               steps: resolved.value.defaultSteps,
             },
             {
               key: LET_ASSISTANT_ESCALATED_KEY,
               label: 'If escalated to a human',
-              labelId: 'admin.automation.graph.ifEscalatedToAHuman',
               steps: resolved.value.labeledSteps,
             },
           ],
