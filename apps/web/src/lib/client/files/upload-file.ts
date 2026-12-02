@@ -103,18 +103,26 @@ export function uploadFile(file: File, options: UploadFileOptions): Promise<Uplo
         reject(new UploadError(message ?? 'Too many uploads, slow down', 'rate_limited'))
         return
       }
-      // A 413 whose body the app did not author is a reverse proxy refusing the
-      // request before it arrived (nginx answers a `client_max_body_size` breach
-      // with an HTML page, not JSON). Two things follow, and both matter:
+      // A 413 the APPLICATION did not author: something in front of it refused
+      // the body before any of this product's code ran. Two sources, both
+      // measured on this deployment:
       //
-      //  - it is a SIZE rejection, not a transient fault. Left reasonless it
-      //    would be retryable, so the tray offers "Try again" for a file that
-      //    will fail identically every time — which is exactly what a trader
-      //    sees when a video will not upload.
-      //  - its limit is the PROXY's, which this code cannot know, so it must NOT
-      //    be reported as 'too_large': that reason makes the tray name the APP's
-      //    cap, and "Over 50 MB" for a 2 MB file would be a lie. A distinct
-      //    reason carries a message that claims no number.
+      //  - a reverse proxy enforcing its own request-size limit (nginx answers a
+      //    `client_max_body_size` breach with an HTML page)
+      //  - the runtime's own ceiling (h3/Bun default 128 MiB), which is answered
+      //    with a 413 and an EMPTY body
+      //
+      // Either way the body is absent or unparseable, so treat it as a size
+      // refusal for two reasons:
+      //
+      //  - it is not a transient fault. Left reasonless it is retryable, so the
+      //    tray would offer "Try again" for a file that fails identically every
+      //    time — which is exactly what a trader saw when a video would not
+      //    upload.
+      //  - the limit is NOT the app's, so it must not be reported as 'too_large':
+      //    that reason makes the tray name the app's cap, and "Over 50 MB" for a
+      //    2 MB file would be a lie. A distinct reason carries a message with no
+      //    number in it.
       if (xhr.status === 413 && body.reason === undefined) {
         reject(new UploadError(message ?? 'The file is too large to upload', 'too_large_upload'))
         return

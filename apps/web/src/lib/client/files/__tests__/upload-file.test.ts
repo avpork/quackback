@@ -179,6 +179,22 @@ describe('uploadFile', () => {
     await expect(promise).rejects.toMatchObject({ message: 'Over 50 MB', reason: 'too_large' })
   })
 
+  // The runtime (h3/Bun, default 128 MiB) refuses an over-limit body with a 413
+  // and NOTHING in the body — measured on the deployment. That is the same class
+  // of failure as a proxy refusal and must not become a retryable no-reason
+  // failure just because there is no text to read.
+  it('treats an empty-bodied 413 from the runtime as a size refusal too', async () => {
+    const f = file('clip.mp4', 1, 'video/mp4')
+    const promise = uploadFile(f, { endpoint: '/api/upload/file' })
+    const xhr = lastXhr()
+    xhr.status = 413
+    xhr.responseText = ''
+    xhr.onload?.()
+    const err = await promise.catch((e) => e)
+    expect(err).toBeInstanceOf(UploadError)
+    expect(err.reason).toBe('too_large_upload')
+  })
+
   it('reads the message out of a widget error response, which answers { error: { code, message } }', async () => {
     const f = file('a.png', 1, 'image/png')
     const promise = uploadFile(f, { endpoint: '/api/widget/files' })
