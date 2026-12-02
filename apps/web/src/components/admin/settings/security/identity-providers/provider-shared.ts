@@ -23,6 +23,7 @@ import {
   type ProfileField,
 } from '@/lib/shared/oidc-claim-mapping'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
+import { MISSING_ROLE_NOTE, MISSING_ROLE_NOTE_ID } from './role-outcome'
 import type { IdpKind } from '../idp-shortcuts'
 import { sourcesAreDefault } from '@/lib/shared/sso-claim-mapping-edit'
 
@@ -367,7 +368,9 @@ export function identityMappingIssueMessage(
   }
   if (issue === MISSING_ROLE_NOTE) {
     return {
-      id: 'admin.settings.security.identityProviders.rolesCard.missingRoleNote',
+      // The message's own key, taken from the module that owns the English. The
+      // literal below was a duplicate of it and could drift.
+      id: MISSING_ROLE_NOTE_ID,
       defaultMessage: issue,
     }
   }

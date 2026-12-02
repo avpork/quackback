@@ -156,8 +156,13 @@ export function describeSignInRole(
   intl: Pick<IntlShape, 'formatMessage'>,
   { unsaved = false }: { unsaved?: boolean } = {}
 ): string {
-  const t = (spec: { id: string; defaultMessage: string }, values?: Record<string, unknown>) =>
-    intl.formatMessage(spec, values)
+  // `formatMessage` does not accept `Record<string, unknown>` for its values, so
+  // widen the helper only as far as the primitives its call sites actually pass
+  // (a rule index number) rather than to `any`.
+  const t = (
+    spec: { id: string; defaultMessage: string },
+    values?: Record<string, string | number>
+  ) => intl.formatMessage(spec, values)
   const label = (role: Role) =>
     intl.formatMessage({ id: ROLE_PRESET_LABEL_IDS[role], defaultMessage: ROLE_PRESET_LABELS[role] })
   const note = (why: string | null) => {
