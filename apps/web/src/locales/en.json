@@ -2391,5 +2391,17 @@
   "widget.blocked": "You can't post, vote or comment here.",
   "common.edit": "Edit",
   "common.delete": "Delete",
+  "common.confirm": "Confirm",
+  "ui.search.placeholder": "Search...",
+  "ui.search.clear": "Clear search",
+  "shared.state.on": "On",
+  "shared.state.off": "Off",
+  "shared.state.paused": "Paused",
+  "shared.state.connected": "Connected",
+  "shared.state.verified": "Verified",
+  "shared.state.settingUp": "Setting up",
+  "shared.state.pending": "Pending",
+  "shared.state.attention": "Needs attention",
+  "shared.state.error": "Error",
   "files.upload.error.tooLargeForServer": "This file is too large to upload. Send a link to it instead."
 }

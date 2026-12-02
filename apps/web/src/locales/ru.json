@@ -2391,5 +2391,17 @@
   "widget.blocked": "Вы не можете публиковать, голосовать или комментировать здесь.",
   "common.edit": "Изменить",
   "common.delete": "Удалить",
+  "common.confirm": "Подтвердить",
+  "ui.search.placeholder": "Поиск...",
+  "ui.search.clear": "Очистить поиск",
+  "shared.state.on": "Включено",
+  "shared.state.off": "Выключено",
+  "shared.state.paused": "На паузе",
+  "shared.state.connected": "Подключено",
+  "shared.state.verified": "Подтверждено",
+  "shared.state.settingUp": "Настраивается",
+  "shared.state.pending": "Ожидает",
+  "shared.state.attention": "Требует внимания",
+  "shared.state.error": "Ошибка",
   "files.upload.error.tooLargeForServer": "Файл слишком большой для отправки. Пришлите ссылку на него."
 }

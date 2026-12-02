@@ -1,4 +1,5 @@
 import { memo, useRef, useState } from 'react'
+import { FormattedMessage } from 'react-intl'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,8 +37,8 @@ export const ConfirmDialog = memo(function ConfirmDialog({
   title,
   description,
   warning,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   variant = 'default',
   isPending,
   confirmDisabled,
@@ -90,7 +91,11 @@ export const ConfirmDialog = memo(function ConfirmDialog({
         )}
 
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>{cancelLabel}</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>
+            {cancelLabel ?? (
+              <FormattedMessage id="common.cancel" defaultMessage="Cancel" />
+            )}
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {
               if (busy || startedRef.current) {
@@ -113,7 +118,9 @@ export const ConfirmDialog = memo(function ConfirmDialog({
             disabled={busy || confirmDisabled}
             className={cn(variant === 'destructive' && buttonVariants({ variant: 'destructive' }))}
           >
-            {confirmLabel}
+            {confirmLabel ?? (
+              <FormattedMessage id="common.confirm" defaultMessage="Confirm" />
+            )}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

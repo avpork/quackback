@@ -1,4 +1,5 @@
 import { forwardRef } from 'react'
+import { useIntl } from 'react-intl'
 import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/solid'
 import { Input } from '@/components/ui/input'
 
@@ -13,17 +14,25 @@ interface SearchInputProps {
 }
 
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
-  { value, onChange, placeholder = 'Search...', 'aria-label': ariaLabel, ...props },
+  { value, onChange, placeholder, 'aria-label': ariaLabel, ...props },
   ref
 ) {
+  // `useIntl` is safe here: this control renders only inside the admin shell,
+  // which mounts an IntlProvider (routes/admin.tsx). Components that tests mount
+  // bare must use `<FormattedMessage>` instead, which falls back to its
+  // defaultMessage when no provider is present.
+  const intl = useIntl()
+  const resolvedPlaceholder =
+    placeholder ?? intl.formatMessage({ id: 'ui.search.placeholder', defaultMessage: 'Search...' })
+
   return (
     <div className="relative flex-1">
       <MagnifyingGlassIcon className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={ref}
         type="text"
-        placeholder={placeholder}
-        aria-label={ariaLabel ?? placeholder}
+        placeholder={resolvedPlaceholder}
+        aria-label={ariaLabel ?? resolvedPlaceholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         className="pl-8 pr-8 h-8 text-sm border-border/50"
@@ -33,6 +42,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         <button
           type="button"
           onClick={() => onChange('')}
+          aria-label={intl.formatMessage({ id: 'ui.search.clear', defaultMessage: 'Clear search' })}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
         >
           <XMarkIcon className="h-3.5 w-3.5" />
