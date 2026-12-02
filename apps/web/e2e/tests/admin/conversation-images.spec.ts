@@ -67,9 +67,15 @@ test.describe('Admin conversation images', () => {
     await expect(trayThumb).toBeVisible({ timeout: 10000 })
     await expect(composer.locator('.ProseMirror img')).toHaveCount(0)
 
+    // The paperclip opens the attach MENU (Image / Video / PDF), so the OS
+    // picker is one step further in: clicking the trigger alone never fires a
+    // filechooser. Scoped to the popover so the entry is unambiguous.
+    await page.getByRole('button', { name: 'Attach files' }).click()
+    const attachMenu = page.locator('[data-slot="popover-content"]')
+    await expect(attachMenu).toBeVisible()
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('button', { name: 'Attach files' }).click(),
+      attachMenu.getByRole('button', { name: 'Image', exact: true }).click(),
     ])
     await chooser.setFiles({
       name: 'paperclip.png',
