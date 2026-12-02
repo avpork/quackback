@@ -119,6 +119,28 @@ docker inspect quackback-app --format '{{.Config.Image}}'   # which tag is live
 docker compose logs --tail=50 app
 ```
 
+## Uploaded objects live under a workspace prefix
+
+A file's `files.storage_key` is the LOGICAL path (`files/2026/12/<name>`), but the
+object in the bucket is namespaced:
+
+```
+w/<workspace_id>/files/2026/12/<name>
+```
+
+The startup log says so once — "copying files stored before the workspace layout
+into it" — and then never again. This matters for any script that deletes stored
+objects: `mc rm quackback/files/2026/12/<name>` removes NOTHING and reports no
+error, leaving an orphan that still counts against storage (and that is readable,
+because this bucket's policy allows anonymous read). Always delete by the full
+path taken from the bucket listing:
+
+```bash
+docker exec quackback-minio sh -c \
+  "mc alias set p http://localhost:9000 \"\$MINIO_ROOT_USER\" \"\$MINIO_ROOT_PASSWORD\" >/dev/null 2>&1
+   mc find p/quackback" | grep '<name>'      # gives the w/... path to remove
+```
+
 ## Verifying the upgrade on a COPY of the database first
 
 Preferred before a production upgrade, because it exercises the migrations
