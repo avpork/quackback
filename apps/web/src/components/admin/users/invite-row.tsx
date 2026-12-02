@@ -74,6 +74,7 @@ export function InviteRow({ invite, onRevoke, onResend, revoking, resending }: I
   // link the server already minted (and revoked the prior one for) must still
   // reach the admin — surface it here for manual copy rather than losing it.
   const [fallbackLink, setFallbackLink] = useState<string | null>(null)
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
   const sentDate = invite.lastSentAt ?? invite.createdAt
   const copyStateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 

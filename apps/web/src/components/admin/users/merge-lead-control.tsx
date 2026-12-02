@@ -53,6 +53,7 @@ export function MergeLeadControl({
 }: MergeLeadControlProps) {
   const intl = useOptionalIntl()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = openProp ?? uncontrolledOpen
   const setOpen = onOpenChange ?? setUncontrolledOpen
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')

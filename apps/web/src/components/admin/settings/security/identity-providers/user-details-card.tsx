@@ -69,7 +69,7 @@ import {
   type ClaimsTableRow,
   type PeopleDefinition,
 } from './provider-shared'
-import { MISSING_ROLE_NOTE, grantableRoles, verifiedDomainNames } from './role-outcome'
+import { grantableRoles, verifiedDomainNames } from './role-outcome'
 import { useRolesDraft } from './roles-draft-context'
 
 /** The table needs a label per attribute; the write planner needs its typed

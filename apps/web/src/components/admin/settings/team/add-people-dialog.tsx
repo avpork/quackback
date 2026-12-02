@@ -59,7 +59,6 @@ import {
 import { RoleNotes, RoleSelect, useRoleChoice } from '@/components/admin/settings/team/role-select'
 import { toastError } from '@/lib/client/error-notice'
 import { useOptionalIntl } from '@/components/ui/use-optional-intl'
-import type { IntlShape } from 'react-intl'
 const SEARCH_DEBOUNCE_MS = 250
 
 type SearchResult = Awaited<ReturnType<typeof searchPeopleToAddFn>>

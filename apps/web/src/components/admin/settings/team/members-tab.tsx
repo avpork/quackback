@@ -11,7 +11,7 @@ import {
 } from '@tanstack/react-table'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { settingsQueries } from '@/lib/client/queries/settings'
-import { EnvelopeIcon, PlusIcon } from '@heroicons/react/24/solid'
+import { EnvelopeIcon } from '@heroicons/react/24/solid'
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { NUMERIC_DATE_TIME, useLocalDateFormatter } from '@/components/ui/local-date'

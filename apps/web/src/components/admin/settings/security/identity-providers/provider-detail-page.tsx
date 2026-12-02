@@ -34,7 +34,6 @@ import { SignInCard } from './sign-in-card'
 import { UserDetailsCard } from './user-details-card'
 import { isOnlyWorkingMethod } from './only-working-method'
 import { identityMappingIssue, identityMappingIssueMessage, crumbsFor, SSO_CRUMBS } from './provider-shared'
-import { MISSING_ROLE_NOTE } from './role-outcome'
 import { useConnectionTest } from './use-connection-test'
 import { useProviderSave } from './use-provider-save'
 

@@ -29,6 +29,12 @@ export function UserCard({ user, isSelected, onClick, showCountry = false }: Use
   // Both fields are sanitised in the DTO (`user.service.ts`), so a placeholder
   // is already null by the time it reaches here.
   const displayEmail = user.email ?? user.contactEmail
+  const lastSeenTitle = user.lastSeenAt
+    ? intl.formatMessage(
+        { id: 'admin.users.card.lastSeen', defaultMessage: 'Last seen {when}' },
+        { when: getTimeAgo(user.lastSeenAt) }
+      )
+    : undefined
 
   return (
     <div

@@ -28,6 +28,7 @@ interface UserTagControlProps {
 }
 
 export function UserTagControl({ principalId, canManage = false }: UserTagControlProps) {
+  const { data: allTags } = useUserTags()
   const { data: assigned } = useUserTagsForPrincipal(principalId)
   const intl = useOptionalIntl()
   const assignTag = useAssignUserTag()

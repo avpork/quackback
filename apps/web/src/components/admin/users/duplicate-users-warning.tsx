@@ -43,6 +43,7 @@ export function DuplicateUsersWarning({
 }: DuplicateUsersWarningProps) {
   const queryClient = useQueryClient()
   const intl = useOptionalIntl()
+  const mergeLead = useMergeLeadIntoUser()
   const [mergeTarget, setMergeTarget] = useState<DuplicatePrincipalMatch | null>(null)
 
   const duplicates = useQuery({
@@ -89,13 +90,15 @@ export function DuplicateUsersWarning({
       <div className="flex items-center gap-2">
         <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-warning" />
         <h3 className="text-sm font-medium text-warning">
-          {intl.formatMessage(
-            {
-              id: 'admin.users.duplicates.possible',
-              defaultMessage: 'Possible duplicate{count, plural, one {} other {s}}',
-            },
-            { count: matches.length }
-          )}
+          {matches.length > 1
+            ? intl.formatMessage({
+                id: 'admin.users.duplicates.possibleMany',
+                defaultMessage: 'Possible duplicates',
+              })
+            : intl.formatMessage({
+                id: 'admin.users.duplicates.possibleOne',
+                defaultMessage: 'Possible duplicate',
+              })}
         </h3>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
