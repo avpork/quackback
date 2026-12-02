@@ -63,6 +63,7 @@ export function WidgetConnectionRow({
             {description}
             {installed && status.widgetLastDetectedAt && (
               <>
+                {' '}
                 <WidgetLastDetected at={status.widgetLastDetectedAt} inline />
               </>
             )}

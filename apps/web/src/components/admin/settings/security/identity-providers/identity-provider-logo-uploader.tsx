@@ -133,6 +133,7 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
           })}
           {logoUrl && (
             <>
+              {' '}
               <button
                 type="button"
                 onClick={() => void remove()}

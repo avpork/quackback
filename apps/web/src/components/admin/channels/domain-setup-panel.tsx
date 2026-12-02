@@ -107,6 +107,7 @@ export function DomainSetupPanel({
             : ''}
           {host.url && (
             <>
+              {' '}
               <a
                 href={host.url}
                 target="_blank"

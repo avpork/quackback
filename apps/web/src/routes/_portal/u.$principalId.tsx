@@ -166,6 +166,7 @@ function PublicProfilePage() {
                 )}
                 {teamContext.company.mrrCents != null && (
                   <span className="text-muted-foreground">
+                    {' '}
                     ·{' '}
                     {(teamContext.company.mrrCents / 100).toLocaleString('en-US', {
                       style: 'currency',
