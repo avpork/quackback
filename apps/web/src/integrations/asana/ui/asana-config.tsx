@@ -21,6 +21,7 @@ import {
 import { TicketStatusSyncConfig } from '@/components/admin/settings/integrations/ticket-status-sync-config'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
 import { fetchAsanaProjectsFn, type AsanaProject } from '@/integrations/asana/server/functions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface EventMapping {
   id: string
@@ -39,7 +40,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'Create task from new feedback',
+    labelId: 'admin.settings.integrations.asana.eventCreateLabel',
     description: 'Automatically create an Asana task when new feedback is submitted',
+    descriptionId: 'admin.settings.integrations.asana.eventCreateHint',
   },
 ]
 
@@ -50,6 +53,7 @@ export function AsanaConfig({
   enabled,
 }: AsanaConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [projects, setProjects] = useState<AsanaProject[]>([])
   const [loadingProjects, setLoadingProjects] = useState(false)
   const [projectError, setProjectError] = useState<string | null>(null)
@@ -114,9 +118,17 @@ export function AsanaConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.asana.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
-          <p className="text-xs text-muted-foreground">Turn off to pause all Asana task syncing</p>
+          <p className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.asana.enabledHint',
+              defaultMessage: 'Turn off to pause all Asana task syncing',
+            })}
+          </p>
         </div>
         <Switch
           id="enabled-toggle"
@@ -128,7 +140,12 @@ export function AsanaConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="project-select">Project</Label>
+          <Label htmlFor="project-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.asana.project',
+              defaultMessage: 'Project',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -137,7 +154,10 @@ export function AsanaConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingProjects ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.asana.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {projectError ? (
@@ -152,10 +172,20 @@ export function AsanaConfig({
               {loadingProjects ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading projects...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.asana.loadingProjects',
+                      defaultMessage: 'Loading projects...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a project" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.asana.selectProject',
+                    defaultMessage: 'Select a project',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -171,13 +201,26 @@ export function AsanaConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New feedback tasks will be created in this project.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.asana.projectHint',
+            defaultMessage: 'New feedback tasks will be created in this project.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events trigger task creation</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.asana.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.asana.eventsHint',
+            defaultMessage: 'Choose which events trigger task creation',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -185,8 +228,15 @@ export function AsanaConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -201,7 +251,12 @@ export function AsanaConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.asana.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

@@ -3,6 +3,7 @@ import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useUpdateIntegration } from '@/lib/client/mutations'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface EventMapping {
   id: string
@@ -20,22 +21,29 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New feedback submitted',
+    labelId: 'admin.settings.integrations.ntfy.eventPostCreated',
     description: 'When a user submits new feedback',
+    descriptionId: 'admin.settings.integrations.ntfy.eventPostCreatedHint',
   },
   {
     id: 'post.status_changed' as const,
     label: 'Feedback status changed',
+    labelId: 'admin.settings.integrations.ntfy.eventPostStatus',
     description: 'When the status of a feedback post is updated',
+    descriptionId: 'admin.settings.integrations.ntfy.eventPostStatusHint',
   },
   {
     id: 'comment.created' as const,
     label: 'New comment on feedback',
+    labelId: 'admin.settings.integrations.ntfy.eventComment',
     description: 'When someone comments on a feedback post',
+    descriptionId: 'admin.settings.integrations.ntfy.eventCommentHint',
   },
 ]
 
 export function NtfyConfig({ integrationId, initialEventMappings, enabled }: NtfyConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [integrationEnabled, setIntegrationEnabled] = useState(enabled)
   const [eventSettings, setEventSettings] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
@@ -70,9 +78,17 @@ export function NtfyConfig({ integrationId, initialEventMappings, enabled }: Ntf
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Notifications enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.enabled',
+              defaultMessage: 'Notifications enabled',
+            })}
           </Label>
-          <p className="text-xs text-muted-foreground">Turn off to pause all ntfy notifications</p>
+          <p className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.enabledHint',
+              defaultMessage: 'Turn off to pause all ntfy notifications',
+            })}
+          </p>
         </div>
         <Switch
           id="enabled-toggle"
@@ -83,9 +99,17 @@ export function NtfyConfig({ integrationId, initialEventMappings, enabled }: Ntf
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.ntfy.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
         <p className="text-xs text-muted-foreground">
-          Choose which events trigger ntfy notifications
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.ntfy.eventsHint',
+            defaultMessage: 'Choose which events trigger ntfy notifications',
+          })}
         </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
@@ -94,8 +118,15 @@ export function NtfyConfig({ integrationId, initialEventMappings, enabled }: Ntf
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -110,7 +141,12 @@ export function NtfyConfig({ integrationId, initialEventMappings, enabled }: Ntf
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

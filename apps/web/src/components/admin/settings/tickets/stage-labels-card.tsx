@@ -8,6 +8,7 @@ import { TICKET_STAGES } from '@/lib/shared/db-types'
 import type { TicketStage } from '@/lib/shared/db-types'
 import { setTicketStageLabelsFn } from '@/lib/server/functions/tickets'
 import { ticketStageLabelsQuery } from './queries'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Short helper under each input so admins know where the label surfaces. */
 const STAGE_HINT: Record<TicketStage, string> = {
@@ -20,6 +21,7 @@ const STAGE_HINT: Record<TicketStage, string> = {
 const KEY = ticketStageLabelsQuery.queryKey
 
 export function StageLabelsCard() {
+  const intl = useOptionalIntl()
   const qc = useQueryClient()
   const { data: labels } = useSuspenseQuery(ticketStageLabelsQuery)
   const [drafts, setDrafts] = useState<Record<TicketStage, string>>(labels)
@@ -52,7 +54,10 @@ export function StageLabelsCard() {
 
   return (
     <SettingsCard
-      title="Customer stage labels"
+      title={intl.formatMessage({
+        id: 'admin.settings.tickets.customerStageLabels',
+        defaultMessage: 'Customer stage labels',
+      })}
       description="What requesters see for each stage on the portal and Messenger."
     >
       <div className="grid gap-5 sm:grid-cols-2">

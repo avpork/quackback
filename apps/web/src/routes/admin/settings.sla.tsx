@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { assertSettingsPageAccess } from '@/lib/shared/settings-page-access'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import {
@@ -118,10 +118,26 @@ function toSecs(draft: DurationDraft): number | null | undefined {
 }
 
 const TARGET_FIELDS = [
-  { key: 'firstResponseTargetSecs', label: 'First response' },
-  { key: 'nextResponseTargetSecs', label: 'Next response' },
-  { key: 'timeToCloseTargetSecs', label: 'Time to close' },
-  { key: 'timeToResolveTargetSecs', label: 'Time to resolve' },
+  {
+    key: 'firstResponseTargetSecs',
+    label: 'First response',
+    labelId: 'admin.inbox.ticketCard.firstResponse',
+  },
+  {
+    key: 'nextResponseTargetSecs',
+    label: 'Next response',
+    labelId: 'admin.routes.sla.nextResponse',
+  },
+  {
+    key: 'timeToCloseTargetSecs',
+    label: 'Time to close',
+    labelId: 'admin.routes.sla.timeToClose',
+  },
+  {
+    key: 'timeToResolveTargetSecs',
+    label: 'Time to resolve',
+    labelId: 'admin.routes.sla.timeToResolve',
+  },
 ] as const
 type TargetKey = (typeof TARGET_FIELDS)[number]['key']
 
@@ -134,7 +150,7 @@ type EditorState =
 const DEFAULT_SLA_NONE = '__none__'
 
 function SlaSettingsPage() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const { data: policies } = useSuspenseQuery(slaPoliciesQuery)
   const { data: officeHours } = useQuery(slaOfficeHoursQuery)
@@ -155,28 +171,67 @@ function SlaSettingsPage() {
     onSuccess: (result) => {
       if (!result.ok) {
         toast.error(
-          `In use by live ${result.workflows.length === 1 ? 'workflow' : 'workflows'}: ` +
-            `${result.workflows.map((w) => w.name).join(', ')}. Pause or edit them first.`
+          intl.formatMessage(
+            result.workflows.length === 1
+              ? {
+                  id: 'admin.routes.sla.archiveInUseOne',
+                  defaultMessage: 'A live workflow uses this policy: {names}. Pause or edit it first.',
+                }
+              : {
+                  id: 'admin.routes.sla.archiveInUseMany',
+                  defaultMessage:
+                    'Live workflows use this policy: {names}. Pause or edit them first.',
+                },
+            { names: result.workflows.map((w) => w.name).join(', ') }
+          )
         )
         return
       }
-      toast.success('Policy archived')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.routes.sla.policyArchived',
+          defaultMessage: 'Policy archived',
+        })
+      )
       refresh()
     },
-    onError: () => toast.error('Failed to archive policy'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.routes.sla.archiveFailed',
+          defaultMessage: 'Failed to archive policy',
+        })
+      ),
   })
 
   const restoreMutation = useMutation({
     mutationFn: (id: string) => restoreSlaPolicyFn({ data: { id } }),
     onSuccess: () => {
-      toast.success('Policy restored')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.routes.sla.policyRestored',
+          defaultMessage: 'Policy restored',
+        })
+      )
       refresh()
     },
-    onError: () => toast.error('Failed to restore policy'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.routes.sla.restoreFailed',
+          defaultMessage: 'Failed to restore policy',
+        })
+      ),
   })
 
   return (
-    <SettingsPage page="/admin/settings/sla" description="Response and resolution targets.">
+    <SettingsPage
+      page="/admin/settings/sla"
+      description={intl.formatMessage({
+        id: 'admin.routes.sla.pageDescription',
+        defaultMessage: 'Response and resolution targets.',
+      })}
+    >
       <SettingsCard>
         <SettingRows>
           <SettingRow
@@ -222,7 +277,10 @@ function SlaSettingsPage() {
       </SettingsCard>
 
       <SettingsCard
-        title="Policies"
+        title={intl.formatMessage({
+          id: 'admin.routes.sla.policies',
+          defaultMessage: 'Policies',
+        })}
         action={
           <NewButton noun="policy" onClick={() => setEditor({ mode: 'create', seed: null })} />
         }
@@ -236,10 +294,18 @@ function SlaSettingsPage() {
         >
           <TabsList className="h-9">
             <TabsTrigger value="live" className="pb-2">
-              {`Live${live.length ? ` (${live.length})` : ''}`}
+              {intl.formatMessage({
+                id: 'admin.routes.sla.tabLive',
+                defaultMessage: 'Live',
+              })}
+              {live.length ? ` (${live.length})` : ''}
             </TabsTrigger>
             <TabsTrigger value="archived" className="pb-2">
-              {`Archived${archived.length ? ` (${archived.length})` : ''}`}
+              {intl.formatMessage({
+                id: 'admin.routes.sla.tabArchived',
+                defaultMessage: 'Archived',
+              })}
+              {archived.length ? ` (${archived.length})` : ''}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -248,8 +314,25 @@ function SlaSettingsPage() {
           <EmptyState
             size="compact"
             icon={ShieldCheckIcon}
-            title={tab === 'live' ? 'No SLA policies yet' : 'No archived policies'}
-            description={tab === 'live' ? 'Create one, then apply it from a workflow.' : undefined}
+            title={intl.formatMessage(
+              tab === 'live'
+                ? {
+                    id: 'admin.routes.sla.emptyLive',
+                    defaultMessage: 'No SLA policies yet',
+                  }
+                : {
+                    id: 'admin.routes.sla.emptyArchived',
+                    defaultMessage: 'No archived policies',
+                  }
+            )}
+            description={
+              tab === 'live'
+                ? intl.formatMessage({
+                    id: 'admin.routes.sla.emptyLiveHint',
+                    defaultMessage: 'Create one, then apply it from a workflow.',
+                  })
+                : undefined
+            }
           />
         ) : (
           <SettingsList>
@@ -300,6 +383,7 @@ function PolicyRow({
   onArchive: () => void
   onRestore: () => void
 }) {
+  const intl = useOptionalIntl()
   const isArchived = !!policy.archivedAt
   const usedBy = policy.usedByWorkflows
   const details = [
@@ -312,24 +396,70 @@ function PolicyRow({
     <SettingsListRow
       title={policy.name}
       meta={details.join(' · ')}
-      badges={officeHoursEnabled && <Badge variant="secondary">Office hours</Badge>}
+      badges={
+        officeHoursEnabled && (
+          <Badge variant="secondary">
+            {intl.formatMessage({
+              id: 'ask.destination.settings_office-hours',
+              defaultMessage: 'Office hours',
+            })}
+          </Badge>
+        )
+      }
       trailing={
         usedBy.length > 0 && (
           <span
             className="cursor-default underline decoration-dotted underline-offset-2"
             title={usedBy.map((w) => `${w.name} (${w.status})`).join('\n')}
           >
-            Used by {usedBy.length} {usedBy.length === 1 ? 'workflow' : 'workflows'}
+            {intl.formatMessage(
+              usedBy.length === 1
+                ? {
+                    id: 'admin.routes.sla.usedByOne',
+                    defaultMessage: 'Used by {count} workflow',
+                  }
+                : {
+                    id: 'admin.routes.sla.usedByMany',
+                    defaultMessage: 'Used by {count} workflows',
+                  },
+              { count: usedBy.length }
+            )}
           </span>
         )
       }
       actions={
         isArchived
-          ? [{ label: 'Restore', onSelect: onRestore }]
+          ? [
+              {
+                label: intl.formatMessage({
+                  id: 'admin.helpCenter.restore',
+                  defaultMessage: 'Restore',
+                }),
+                onSelect: onRestore,
+              },
+            ]
           : [
-              { label: 'Edit', onSelect: onEdit },
-              { label: 'Clone', onSelect: onClone },
-              { label: 'Archive', onSelect: onArchive },
+              {
+                label: intl.formatMessage({
+                  id: 'common.edit',
+                  defaultMessage: 'Edit',
+                }),
+                onSelect: onEdit,
+              },
+              {
+                label: intl.formatMessage({
+                  id: 'admin.routes.sla.clone',
+                  defaultMessage: 'Clone',
+                }),
+                onSelect: onClone,
+              },
+              {
+                label: intl.formatMessage({
+                  id: 'portal.notifications.archiveDialog.confirm',
+                  defaultMessage: 'Archive',
+                }),
+                onSelect: onArchive,
+              },
             ]
       }
     />
@@ -347,6 +477,7 @@ function PolicyEditorDialog({
   onClose: () => void
   onSaved: () => void
 }) {
+  const intl = useOptionalIntl()
   const editing = editor.mode === 'edit' ? editor.policy : null
   const seed = editor.mode === 'create' ? editor.seed : editing
 
@@ -375,17 +506,38 @@ function PolicyEditorDialog({
       const parsed = {} as Record<TargetKey, number | null>
       for (const field of TARGET_FIELDS) {
         const secs = toSecs(targets[field.key])
-        if (secs === undefined) throw new EditorError(`${field.label}: enter a whole number`)
+        if (secs === undefined) {
+          throw new EditorError(
+            `${intl.formatMessage({ id: field.labelId, defaultMessage: field.label })}: enter a whole number`
+          )
+        }
         // Targets may be added or changed, never removed once set (the server
         // enforces the same rule).
         if (editing && editing[field.key] != null && secs === null) {
-          throw new EditorError('Targets can be changed but not removed once set')
+          throw new EditorError(
+            intl.formatMessage({
+              id: 'admin.routes.sla.targetsLockedError',
+              defaultMessage: 'Targets can be changed but not removed once set',
+            })
+          )
         }
         parsed[field.key] = secs
       }
-      if (!name.trim()) throw new EditorError('Give the policy a name')
+      if (!name.trim()) {
+        throw new EditorError(
+          intl.formatMessage({
+            id: 'admin.routes.sla.nameRequiredError',
+            defaultMessage: 'Give the policy a name',
+          })
+        )
+      }
       if (Object.values(parsed).every((v) => v === null)) {
-        throw new EditorError('Set at least one target')
+        throw new EditorError(
+          intl.formatMessage({
+            id: 'admin.routes.sla.targetRequiredError',
+            defaultMessage: 'Set at least one target',
+          })
+        )
       }
       const payload = {
         name: name.trim(),
@@ -401,12 +553,34 @@ function PolicyEditorDialog({
       await createSlaPolicyFn({ data: payload })
     },
     onSuccess: () => {
-      toast.success(editing ? 'Policy updated' : 'Policy created')
+      toast.success(
+        intl.formatMessage(
+          editing
+            ? { id: 'admin.routes.sla.policyUpdated', defaultMessage: 'Policy updated' }
+            : { id: 'admin.routes.sla.policyCreated', defaultMessage: 'Policy created' }
+        )
+      )
       onSaved()
     },
     onError: (err) => {
-      if (err instanceof EditorError) setError(errorText(err, 'Failed to save policy'))
-      else toast.error('Failed to save policy')
+      if (err instanceof EditorError) {
+        setError(
+          errorText(
+            err,
+            intl.formatMessage({
+              id: 'admin.routes.sla.saveFailed',
+              defaultMessage: 'Failed to save policy',
+            })
+          )
+        )
+      } else {
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.routes.sla.saveFailed',
+            defaultMessage: 'Failed to save policy',
+          })
+        )
+      }
     },
   })
 
@@ -414,22 +588,35 @@ function PolicyEditorDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit SLA policy' : 'New SLA policy'}</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(
+              editing
+                ? { id: 'admin.routes.sla.editTitle', defaultMessage: 'Edit SLA policy' }
+                : { id: 'admin.routes.sla.newTitle', defaultMessage: 'New SLA policy' }
+            )}
+          </DialogTitle>
           <DialogDescription>
-            Response targets count from the customer&apos;s message; the resolve target clocks the
-            linked ticket to a resolved status. Leave a target empty to skip it; at least one is
-            required.
+            {intl.formatMessage({
+              id: 'admin.routes.sla.dialogDescription',
+              defaultMessage:
+                "Response targets count from the customer's message; the resolve target clocks the linked ticket to a resolved status. Leave a target empty to skip it; at least one is required.",
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="sla-policy-name">Name</Label>
+            <Label htmlFor="sla-policy-name">
+              {intl.formatMessage({ id: 'portal.auth.name.label', defaultMessage: 'Name' })}
+            </Label>
             <Input
               id="sla-policy-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Premium support"
+              placeholder={intl.formatMessage({
+                id: 'admin.routes.sla.namePlaceholder',
+                defaultMessage: 'e.g. Premium support',
+              })}
               maxLength={120}
             />
           </div>
@@ -441,7 +628,7 @@ function PolicyEditorDialog({
               return (
                 <div key={field.key} className="flex items-center gap-2">
                   <Label htmlFor={`sla-${field.key}`} className="w-28 shrink-0 text-xs">
-                    {field.label}
+                    {intl.formatMessage({ id: field.labelId, defaultMessage: field.label })}
                   </Label>
                   <Input
                     id={`sla-${field.key}`}
@@ -455,7 +642,14 @@ function PolicyEditorDialog({
                         [field.key]: { ...draft, value: e.target.value },
                       }))
                     }
-                    placeholder={locked ? undefined : 'Off'}
+                    placeholder={
+                      locked
+                        ? undefined
+                        : intl.formatMessage({
+                            id: 'admin.routes.sla.targetPlaceholder',
+                            defaultMessage: 'Off',
+                          })
+                    }
                     className="h-8 w-24 text-sm"
                   />
                   <Select
@@ -467,7 +661,11 @@ function PolicyEditorDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" className="w-28" aria-label={`${field.label} unit`}>
+                    <SelectTrigger
+                      size="sm"
+                      className="w-28"
+                      aria-label={`${intl.formatMessage({ id: field.labelId, defaultMessage: field.label })} unit`}
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -483,8 +681,11 @@ function PolicyEditorDialog({
             })}
             {editing && (
               <p className="text-[11px] text-muted-foreground">
-                Targets can be changed but not removed once set. Edits only affect conversations the
-                policy is applied to afterwards.
+                {intl.formatMessage({
+                  id: 'admin.routes.sla.targetsLockedHint',
+                  defaultMessage:
+                    'Targets can be changed but not removed once set. Edits only affect conversations the policy is applied to afterwards.',
+                })}
               </p>
             )}
           </div>
@@ -492,10 +693,16 @@ function PolicyEditorDialog({
           <div className="flex items-center justify-between py-1">
             <div className="pr-4">
               <Label htmlFor="sla-pause-on-snooze" className="text-sm font-medium cursor-pointer">
-                Pause while snoozed
+                {intl.formatMessage({
+                  id: 'admin.routes.sla.pauseWhileSnoozed',
+                  defaultMessage: 'Pause while snoozed',
+                })}
               </Label>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Stop the clocks while the conversation is snoozed.
+                {intl.formatMessage({
+                  id: 'admin.routes.sla.pauseWhileSnoozedHint',
+                  defaultMessage: 'Stop the clocks while the conversation is snoozed.',
+                })}
               </p>
             </div>
             <Switch
@@ -508,12 +715,22 @@ function PolicyEditorDialog({
           <div className="flex items-center justify-between py-1">
             <div className="pr-4">
               <Label htmlFor="sla-pause-on-pending" className="text-sm font-medium cursor-pointer">
-                Pause while pending
+                {intl.formatMessage({
+                  id: 'admin.routes.sla.pauseWhilePending',
+                  defaultMessage: 'Pause while pending',
+                })}
               </Label>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Stop a ticket&apos;s resolve clock while it waits in a pending status (on the
-                customer or a third party).
-                {!hasResolveTarget && ' Inert without a time-to-resolve target.'}
+                {intl.formatMessage({
+                  id: 'admin.routes.sla.pauseWhilePendingHint',
+                  defaultMessage:
+                    "Stop a ticket's resolve clock while it waits in a pending status (on the customer or a third party).",
+                })}
+                {!hasResolveTarget &&
+                  intl.formatMessage({
+                    id: 'admin.routes.sla.pauseWhilePendingInert',
+                    defaultMessage: ' Inert without a time-to-resolve target.',
+                  })}
               </p>
             </div>
             <Switch
@@ -525,19 +742,32 @@ function PolicyEditorDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Business hours</Label>
+            <Label>
+              {intl.formatMessage({
+                id: 'admin.routes.sla.businessHours',
+                defaultMessage: 'Business hours',
+              })}
+            </Label>
             <p className="text-xs text-muted-foreground">
-              {officeHoursEnabled ? (
-                'Clocks count only time inside your workspace office hours.'
-              ) : (
-                <>
-                  Clocks run around the clock.{' '}
-                  <Link to="/admin/settings/office-hours" className={INLINE_LINK}>
-                    Set office hours
-                  </Link>{' '}
-                  to make clocks count only open time.
-                </>
-              )}
+              {officeHoursEnabled
+                ? intl.formatMessage({
+                    id: 'admin.routes.sla.businessHoursOn',
+                    defaultMessage: 'Clocks count only time inside your workspace office hours.',
+                  })
+                : intl.formatMessage(
+                    {
+                      id: 'admin.routes.sla.businessHoursOff',
+                      defaultMessage:
+                        'Clocks run around the clock. <link>Set office hours</link> to make clocks count only open time.',
+                    },
+                    {
+                      link: (chunks) => (
+                        <Link to="/admin/settings/office-hours" className={INLINE_LINK}>
+                          {chunks}
+                        </Link>
+                      ),
+                    }
+                  )}
             </p>
           </div>
 
@@ -546,7 +776,7 @@ function PolicyEditorDialog({
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button
             type="button"
@@ -556,7 +786,15 @@ function PolicyEditorDialog({
             }}
             disabled={saveMutation.isPending}
           >
-            {editing ? 'Save changes' : 'Create policy'}
+            {editing
+              ? intl.formatMessage({
+                  id: 'admin.feedback.postModal.saveChanges',
+                  defaultMessage: 'Save changes',
+                })
+              : intl.formatMessage({
+                  id: 'admin.routes.sla.createPolicy',
+                  defaultMessage: 'Create policy',
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

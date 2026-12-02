@@ -12,6 +12,7 @@ import {
   NotificationChannelRouter,
   type NotificationChannel,
 } from '@/components/admin/settings/integrations/shared/notification-channel-router'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 // ============================================
 // Types
@@ -33,45 +34,69 @@ const SLACK_EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New post submitted',
+    labelId: 'admin.settings.integrations.slack.eventPostCreated',
     shortLabel: 'New post',
+    shortLabelId: 'admin.settings.integrations.slack.eventPostCreatedShort',
     description: 'When someone submits a new post',
+    descriptionId: 'admin.settings.integrations.slack.eventPostCreatedHint',
     group: 'Feedback',
+    groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'post.status_changed' as const,
     label: 'Post status changed',
+    labelId: 'admin.settings.integrations.slack.eventPostStatus',
     shortLabel: 'Status',
+    shortLabelId: 'admin.settings.integrations.slack.eventPostStatusShort',
     description: "When a post's status is updated",
+    descriptionId: 'admin.settings.integrations.slack.eventPostStatusHint',
     group: 'Feedback',
+    groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'comment.created' as const,
     label: 'New comment posted',
+    labelId: 'admin.settings.integrations.slack.eventComment',
     shortLabel: 'Comment',
+    shortLabelId: 'admin.settings.integrations.slack.eventCommentShort',
     description: 'When someone comments on a post',
+    descriptionId: 'admin.settings.integrations.slack.eventCommentHint',
     group: 'Feedback',
+    groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'changelog.published' as const,
     label: 'Changelog published',
+    labelId: 'admin.settings.integrations.slack.eventChangelog',
     shortLabel: 'Published',
+    shortLabelId: 'admin.settings.integrations.slack.eventChangelogShort',
     description: 'When a changelog entry is published',
+    descriptionId: 'admin.settings.integrations.slack.eventChangelogHint',
     group: 'Changelog',
+    groupId: 'integrations.events.groupChangelog',
   },
   {
     id: 'conversation.created' as const,
     label: 'New conversation',
+    labelId: 'admin.settings.integrations.slack.eventConversation',
     shortLabel: 'New chat',
+    shortLabelId: 'admin.settings.integrations.slack.eventConversationShort',
     description: 'When a customer starts a conversation. Quotes their first message.',
+    descriptionId: 'admin.settings.integrations.slack.eventConversationHint',
     group: 'Support',
+    groupId: 'integrations.events.groupSupport',
   },
   {
     id: 'message.created' as const,
     label: 'Customer message',
+    labelId: 'admin.settings.integrations.slack.eventMessage',
     shortLabel: 'Message',
+    shortLabelId: 'admin.settings.integrations.slack.eventMessageShort',
     description:
       'When a customer sends a message. Skipped while their assigned teammate is online.',
+    descriptionId: 'admin.settings.integrations.slack.eventMessageHint',
     group: 'Support',
+    groupId: 'integrations.events.groupSupport',
   },
 ]
 
@@ -115,6 +140,7 @@ export function SlackConfig({
   enabled,
 }: SlackConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const {
     channels,
     loading: loadingChannels,
@@ -152,12 +178,24 @@ export function SlackConfig({
     <div className="space-y-6">
       {missingSlackScopes(initialConfig.scopes).length > 0 && (
         <div className="rounded-lg border p-4 text-sm">
-          <p className="font-medium">Reconnect to enable @Quackback</p>
+          <p className="font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.reconnectEnable',
+              defaultMessage: 'Reconnect to enable @Quackback',
+            })}
+          </p>
           <p className="text-muted-foreground">
-            Grant the new Slack permissions to use the assistant. Your notifications keep working.
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.reconnectHint',
+              defaultMessage:
+                'Grant the new Slack permissions to use the assistant. Your notifications keep working.',
+            })}
           </p>
           <a className="underline" href="/oauth/slack/connect">
-            Reconnect Slack
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.reconnect',
+              defaultMessage: 'Reconnect Slack',
+            })}
           </a>
         </div>
       )}
@@ -166,9 +204,17 @@ export function SlackConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
-          <p className="text-xs text-muted-foreground">Turn off to pause all Slack features</p>
+          <p className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.enabledHint',
+              defaultMessage: 'Turn off to pause all Slack features',
+            })}
+          </p>
         </div>
         <Switch
           id="enabled-toggle"
@@ -183,9 +229,17 @@ export function SlackConfig({
       {/* Notification Routing */}
       <div className="space-y-3">
         <div>
-          <Label className="text-base font-medium">Notification routing</Label>
+          <Label className="text-base font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.routing',
+              defaultMessage: 'Notification routing',
+            })}
+          </Label>
           <p className="text-xs text-muted-foreground">
-            Choose which events reach each Slack channel
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.routingHint',
+              defaultMessage: 'Choose which events reach each Slack channel',
+            })}
           </p>
         </div>
 
@@ -210,7 +264,12 @@ export function SlackConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.slack.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

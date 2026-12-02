@@ -20,6 +20,7 @@ import {
 } from '@/components/admin/settings/integrations/status-sync-config'
 import { TicketStatusSyncConfig } from '@/components/admin/settings/integrations/ticket-status-sync-config'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   fetchShortcutProjectsFn,
   type ShortcutProject,
@@ -42,7 +43,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'Create story from new feedback',
+    labelId: 'admin.settings.integrations.shortcut.eventCreateLabel',
     description: 'Automatically create a Shortcut story when new feedback is submitted',
+    descriptionId: 'admin.settings.integrations.shortcut.eventCreateHint',
   },
 ]
 
@@ -53,6 +56,7 @@ export function ShortcutConfig({
   enabled,
 }: ShortcutConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [teams, setTeams] = useState<ShortcutProject[]>([])
   const [loadingTeams, setLoadingTeams] = useState(false)
   const [teamError, setTeamError] = useState<string | null>(null)
@@ -117,10 +121,16 @@ export function ShortcutConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all Shortcut story syncing
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.enabledHint',
+              defaultMessage: 'Turn off to pause all Shortcut story syncing',
+            })}
           </p>
         </div>
         <Switch
@@ -133,7 +143,12 @@ export function ShortcutConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="team-select">Team</Label>
+          <Label htmlFor="team-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.team',
+              defaultMessage: 'Team',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -142,7 +157,10 @@ export function ShortcutConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingTeams ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {teamError ? (
@@ -157,10 +175,20 @@ export function ShortcutConfig({
               {loadingTeams ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading teams...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.shortcut.loadingTeams',
+                      defaultMessage: 'Loading teams...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a team" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.shortcut.selectTeam',
+                    defaultMessage: 'Select a team',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -176,13 +204,26 @@ export function ShortcutConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New feedback stories will be created in this team.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.shortcut.teamHint',
+            defaultMessage: 'New feedback stories will be created in this team.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events trigger story creation</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.shortcut.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.shortcut.eventsHint',
+            defaultMessage: 'Choose which events trigger story creation',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -190,8 +231,15 @@ export function ShortcutConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -206,7 +254,12 @@ export function ShortcutConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

@@ -45,22 +45,49 @@ import {
   type ConversationAttributeItem,
 } from '@/lib/client/queries/conversation-attributes'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const FIELD_TYPES = [
-  { value: 'text', label: 'Text' },
-  { value: 'number', label: 'Number' },
-  { value: 'select', label: 'Select' },
-  { value: 'multi_select', label: 'Multi select' },
-  { value: 'checkbox', label: 'Checkbox' },
-  { value: 'date', label: 'Date' },
+  { value: 'text', labelId: 'admin.settings.conversationData.fieldType.text', label: 'Text' },
+  { value: 'number', labelId: 'admin.settings.conversationData.fieldType.number', label: 'Number' },
+  { value: 'select', labelId: 'admin.settings.conversationData.fieldType.select', label: 'Select' },
+  {
+    value: 'multi_select',
+    labelId: 'admin.settings.conversationData.fieldType.multiSelect',
+    label: 'Multi select',
+  },
+  {
+    value: 'checkbox',
+    labelId: 'admin.settings.conversationData.fieldType.checkbox',
+    label: 'Checkbox',
+  },
+  { value: 'date', labelId: 'admin.settings.conversationData.fieldType.date', label: 'Date' },
 ] as const
 
 type FieldType = (typeof FIELD_TYPES)[number]['value']
 
 const SOURCE_HINTS = [
-  { value: 'agent', label: 'Agent', usually: 'an agent' },
-  { value: 'workflow', label: 'Workflow', usually: 'a workflow' },
-  { value: 'ai', label: 'AI', usually: 'AI' },
+  {
+    value: 'agent',
+    labelId: 'admin.settings.conversationData.source.agent',
+    label: 'Agent',
+    usuallyId: 'admin.settings.conversationData.source.agent.usually',
+    usually: 'an agent',
+  },
+  {
+    value: 'workflow',
+    labelId: 'admin.settings.conversationData.source.workflow',
+    label: 'Workflow',
+    usuallyId: 'admin.settings.conversationData.source.workflow.usually',
+    usually: 'a workflow',
+  },
+  {
+    value: 'ai',
+    labelId: 'admin.settings.conversationData.source.ai',
+    label: 'AI',
+    usuallyId: 'admin.settings.conversationData.source.ai.usually',
+    usually: 'AI',
+  },
 ] as const
 
 const isSelectType = (t: FieldType) => t === 'select' || t === 'multi_select'
@@ -105,6 +132,7 @@ function AttributeValueCountsBreakdown({ attributeKey }: { attributeKey: string 
   const { data, isPending, isError } = useQuery(
     conversationAttributeQueries.valueCounts(attributeKey, 30)
   )
+  const intl = useOptionalIntl()
 
   if (isPending || isError || !data) return null
 
@@ -112,9 +140,11 @@ function AttributeValueCountsBreakdown({ attributeKey }: { attributeKey: string 
 
   return (
     <div className="space-y-1.5 rounded-md border border-border/50 px-3 py-2">
-      <p className="text-sm font-medium">Detections (last 30 days)</p>
+      <p className="text-sm font-medium">{intl.formatMessage({ id: 'admin.settings.conversationData.detections', defaultMessage: 'Detections (last 30 days)' })}</p>
       {total === 0 ? (
-        <p className="text-[11px] text-muted-foreground">No conversations in this window yet.</p>
+        <p className="text-[11px] text-muted-foreground">
+        {intl.formatMessage({ id: 'admin.settings.conversationData.noDetectionsYet', defaultMessage: 'No conversations in this window yet.' })}
+      </p>
       ) : (
         <div className="space-y-1.5">
           {data.map((c) => {
@@ -151,6 +181,7 @@ function AttributeFormDialog({
   isPending?: boolean
 }) {
   const isEditing = !!initialValues?.id
+  const intl = useOptionalIntl()
 
   const [key, setKey] = useState(initialValues?.key ?? '')
   const [label, setLabel] = useState(initialValues?.label ?? '')
@@ -213,13 +244,13 @@ function AttributeFormDialog({
   const draftDescriptions = useMutation({
     mutationFn: (input: Parameters<typeof draftAttributeDescriptionsFn>[0]['data']) =>
       draftAttributeDescriptionsFn({ data: input }),
-    onError: (e) => toastError(e, 'Failed to draft descriptions'),
+    onError: (e) => toastError(e, intl.formatMessage({ id: 'admin.settings.conversationData.draftDescriptionsFailed', defaultMessage: 'Failed to draft descriptions' })),
   })
   const previewDetection = useMutation({
     mutationFn: (input: Parameters<typeof previewAttributeDetectionFn>[0]['data']) =>
       previewAttributeDetectionFn({ data: input }),
     onSuccess: setPreviewResult,
-    onError: (e) => toastError(e, 'Failed to test detection'),
+    onError: (e) => toastError(e, intl.formatMessage({ id: 'admin.settings.conversationData.testDetectionFailed', defaultMessage: 'Failed to test detection' })),
   })
 
   /** Fills description + per-option descriptions from a draft result, matching
@@ -297,41 +328,60 @@ function AttributeFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Edit attribute' : 'New conversation attribute'}</DialogTitle>
+          <DialogTitle>
+            {isEditing
+              ? intl.formatMessage({
+                  id: 'admin.settings.conversationData.editTitle',
+                  defaultMessage: 'Edit attribute',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.conversationData.newTitle',
+                  defaultMessage: 'New conversation attribute',
+                })}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="conv-attr-key">Key</Label>
+            <Label htmlFor="conv-attr-key">{intl.formatMessage({ id: 'apiKeys.column.key' })}</Label>
             <Input
               id="conv-attr-key"
               value={key}
               onChange={(e) => setKey(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '_'))}
-              placeholder="issue_type"
+              placeholder={intl.formatMessage({ id: 'admin.settings.conversationData.keyPlaceholder', defaultMessage: 'issue_type' })}
               disabled={isEditing}
               className={isEditing ? 'text-muted-foreground' : ''}
               required
             />
             {!isEditing && (
               <p className="text-[11px] text-muted-foreground">
-                Lowercase letters, numbers, underscores only. Cannot be changed after creation.
+                {intl.formatMessage({
+                  id: 'admin.settings.conversationData.keyHint',
+                  defaultMessage:
+                    'Lowercase letters, numbers, underscores only. Cannot be changed after creation.',
+                })}
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="conv-attr-label">Display label</Label>
+            <Label htmlFor="conv-attr-label">
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.displayLabel',
+                defaultMessage: 'Display label',
+              })}
+            </Label>
             <Input
               id="conv-attr-label"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="Issue type"
+              placeholder={intl.formatMessage({ id: 'admin.settings.conversationData.labelPlaceholder', defaultMessage: 'Issue type' })}
               required
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Type</Label>
+            <Label>{intl.formatMessage({ id: 'inbox.filter.type' })}</Label>
             <Select
               value={fieldType}
               onValueChange={(v) => setFieldType(v as FieldType)}
@@ -343,35 +393,46 @@ function AttributeFormDialog({
               <SelectContent>
                 {FIELD_TYPES.map((t) => (
                   <SelectItem key={t.value} value={t.value}>
-                    {t.label}
+                    {intl.formatMessage({ id: t.labelId, defaultMessage: t.label })}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {isEditing && (
-              <p className="text-[11px] text-muted-foreground">The type is fixed after creation.</p>
+              <p className="text-[11px] text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.conversationData.typeFixed',
+                  defaultMessage: 'The type is fixed after creation.',
+                })}
+              </p>
             )}
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="conv-attr-desc">
-              Description <span className="text-muted-foreground font-normal">(optional)</span>
+              {intl.formatMessage({ id: 'admin.segments.description' })}{' '}
+              <span className="text-muted-foreground font-normal">
+                {intl.formatMessage({ id: 'common.optional' })}
+              </span>
             </Label>
             <Textarea
               id="conv-attr-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="What this attribute captures. Also guides AI detection."
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.conversationData.descriptionPlaceholder',
+                defaultMessage: 'What this attribute captures. Also guides AI detection.',
+              })}
               rows={2}
               className="resize-none text-sm"
             />
             {aiDetect && supportsAiDetect(fieldType) && (
               <p className="text-[11px] text-muted-foreground">
-                This is the whole prompt Quackback AI sees, so be explicit: when the value applies,
-                when it does not, and typical customer phrasing. Example: &quot;Applies when the
-                customer reports being charged the wrong amount. Does not apply to general billing
-                questions. Customers usually say things like &apos;double charged&apos; or
-                &apos;wrong price&apos;.&quot;
+                {intl.formatMessage({
+                  id: 'admin.settings.conversationData.descriptionPromptHint',
+                  defaultMessage:
+                    'This is the whole prompt Quackback AI sees, so be explicit: when the value applies, when it does not, and typical customer phrasing. Example: "Applies when the customer reports being charged the wrong amount. Does not apply to general billing questions. Customers usually say things like \'double charged\' or \'wrong price\'."',
+                })}
               </p>
             )}
           </div>
@@ -379,7 +440,7 @@ function AttributeFormDialog({
           {isSelectType(fieldType) && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <Label>Options</Label>
+                <Label>{intl.formatMessage({ id: 'admin.settings.conversationData.options', defaultMessage: 'Options' })}</Label>
                 <Button
                   type="button"
                   variant="ghost"
@@ -387,16 +448,30 @@ function AttributeFormDialog({
                   className="h-6 gap-1 px-2 text-[11px] text-muted-foreground hover:text-foreground"
                   disabled={filledOptions.length === 0 || draftDescriptions.isPending}
                   onClick={handleDraftDescriptions}
-                  title="Fill descriptions from the option labels using AI"
+                  title={intl.formatMessage({
+                    id: 'admin.settings.conversationData.draftDescriptionsTitle',
+                    defaultMessage: 'Fill descriptions from the option labels using AI',
+                  })}
                 >
                   <SparklesIcon className="h-3 w-3" />
-                  {draftDescriptions.isPending ? 'Drafting…' : 'Draft descriptions'}
+                  {draftDescriptions.isPending
+                    ? intl.formatMessage({
+                        id: 'admin.settings.conversationData.drafting',
+                        defaultMessage: 'Drafting…',
+                      })
+                    : intl.formatMessage({
+                        id: 'admin.settings.conversationData.draftDescriptions',
+                        defaultMessage: 'Draft descriptions',
+                      })}
                 </Button>
               </div>
               {pendingDraft && (
                 <div className="flex items-center justify-between gap-2 rounded-md border border-warning/20 bg-warning/10 px-2.5 py-2">
                   <p className="text-[11px] text-warning">
-                    This will overwrite existing descriptions.
+                    {intl.formatMessage({
+                      id: 'admin.settings.conversationData.overwriteHint',
+                      defaultMessage: 'This will overwrite existing descriptions.',
+                    })}
                   </p>
                   <div className="flex shrink-0 gap-1">
                     <Button
@@ -408,7 +483,10 @@ function AttributeFormDialog({
                         setPendingDraft(null)
                       }}
                     >
-                      Overwrite
+                      {intl.formatMessage({
+                        id: 'admin.settings.conversationData.overwrite',
+                        defaultMessage: 'Overwrite',
+                      })}
                     </Button>
                     <Button
                       type="button"
@@ -417,7 +495,7 @@ function AttributeFormDialog({
                       className="h-6 px-2 text-[11px]"
                       onClick={() => setPendingDraft(null)}
                     >
-                      Cancel
+                      {intl.formatMessage({ id: 'common.cancel' })}
                     </Button>
                   </div>
                 </div>
@@ -429,13 +507,16 @@ function AttributeFormDialog({
                       <Input
                         value={option.label}
                         onChange={(e) => updateOption(i, { label: e.target.value })}
-                        placeholder="Option label"
+                        placeholder={intl.formatMessage({ id: 'admin.settings.conversationData.optionLabelPlaceholder', defaultMessage: 'Option label' })}
                         className="h-8 text-sm"
                       />
                       <Input
                         value={option.description}
                         onChange={(e) => updateOption(i, { description: e.target.value })}
-                        placeholder="Description (optional, guides AI detection)"
+                        placeholder={intl.formatMessage({
+                          id: 'admin.settings.conversationData.optionDescriptionPlaceholder',
+                          defaultMessage: 'Description (optional, guides AI detection)',
+                        })}
                         className="h-8 text-xs"
                       />
                     </div>
@@ -448,7 +529,7 @@ function AttributeFormDialog({
                         size="sm"
                         className="h-8 px-2 text-muted-foreground hover:text-destructive"
                         onClick={() => setOptions((prev) => prev.filter((_, j) => j !== i))}
-                        title="Remove option"
+                        title={intl.formatMessage({ id: 'admin.settings.conversationData.removeOption', defaultMessage: 'Remove option' })}
                       >
                         <XMarkIcon className="h-3.5 w-3.5" />
                       </Button>
@@ -462,20 +543,30 @@ function AttributeFormDialog({
                   className="h-7 gap-1 text-xs"
                   onClick={() => setOptions((prev) => [...prev, { label: '', description: '' }])}
                 >
-                  <PlusIcon className="h-3 w-3" /> Add option
+                  <PlusIcon className="h-3 w-3" />{' '}
+                  {intl.formatMessage({
+                    id: 'admin.settings.conversationData.addOption',
+                    defaultMessage: 'Add option',
+                  })}
                 </Button>
               </div>
               {isEditing && (
                 <p className="text-[11px] text-muted-foreground">
-                  Existing options can be renamed but not removed, because stored values reference
-                  them.
+                  {intl.formatMessage({
+                    id: 'admin.settings.conversationData.existingOptionsHint',
+                    defaultMessage:
+                      'Existing options can be renamed but not removed, because stored values reference them.',
+                  })}
                 </p>
               )}
               {showOtherHint && (
                 <div className="flex items-start justify-between gap-2 rounded-md border border-warning/20 bg-warning/10 px-2.5 py-2">
                   <p className="text-[11px] text-warning">
-                    Consider adding an &quot;Other&quot; or &quot;Uncategorized&quot; option so
-                    classification never comes back empty when nothing else fits.
+                    {intl.formatMessage({
+                      id: 'admin.settings.conversationData.otherOptionHint',
+                      defaultMessage:
+                        'Consider adding an "Other" or "Uncategorized" option so classification never comes back empty when nothing else fits.',
+                    })}
                   </p>
                   <Button
                     type="button"
@@ -483,7 +574,7 @@ function AttributeFormDialog({
                     size="sm"
                     className="h-5 shrink-0 px-1 text-warning"
                     onClick={() => setOtherHintDismissed(true)}
-                    title="Dismiss"
+                    title={intl.formatMessage({ id: 'admin.settings.conversationData.dismiss', defaultMessage: 'Dismiss' })}
                   >
                     <XMarkIcon className="h-3 w-3" />
                   </Button>
@@ -495,8 +586,14 @@ function AttributeFormDialog({
           {supportsAiDetect(fieldType) && (
             <SettingRows>
               <SettingRow
-                label="Let AI detect this attribute"
-                description="Quackback AI classifies conversations it participates in."
+                label={intl.formatMessage({
+                  id: 'admin.settings.conversationData.aiDetectLabel',
+                  defaultMessage: 'Let AI detect this attribute',
+                })}
+                description={intl.formatMessage({
+                  id: 'admin.settings.conversationData.aiDetectDescription',
+                  defaultMessage: 'Quackback AI classifies conversations it participates in.',
+                })}
                 htmlFor="attr-ai-detect"
                 control={
                   <Switch id="attr-ai-detect" checked={aiDetect} onCheckedChange={setAiDetect} />
@@ -504,8 +601,14 @@ function AttributeFormDialog({
               />
               {aiDetect && (
                 <SettingRow
-                  label="Re-check on close"
-                  description="Runs once more when a teammate closes the conversation."
+                  label={intl.formatMessage({
+                    id: 'admin.settings.conversationData.recheckLabel',
+                    defaultMessage: 'Re-check on close',
+                  })}
+                  description={intl.formatMessage({
+                    id: 'admin.settings.conversationData.recheckDescription',
+                    defaultMessage: 'Runs once more when a teammate closes the conversation.',
+                  })}
                   htmlFor="attr-detect-on-close"
                   control={
                     <Switch
@@ -522,15 +625,27 @@ function AttributeFormDialog({
           {aiDetect && supportsAiDetect(fieldType) && (
             <div className="space-y-2 rounded-md border border-border/50 px-3 py-2">
               <div>
-                <p className="text-sm font-medium">Test detection</p>
+                <p className="text-sm font-medium">
+                  {intl.formatMessage({
+                    id: 'admin.settings.conversationData.testDetection',
+                    defaultMessage: 'Test detection',
+                  })}
+                </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Paste a sample customer message to preview what Quackback AI would detect.
+                  {intl.formatMessage({
+                    id: 'admin.settings.conversationData.testDetectionHint',
+                    defaultMessage:
+                      'Paste a sample customer message to preview what Quackback AI would detect.',
+                  })}
                 </p>
               </div>
               <Textarea
                 value={sampleMessage}
                 onChange={(e) => setSampleMessage(e.target.value)}
-                placeholder="e.g. I was charged twice for my subscription this month."
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.conversationData.testDetectionPlaceholder',
+                  defaultMessage: 'e.g. I was charged twice for my subscription this month.',
+                })}
                 rows={2}
                 className="resize-none text-sm"
               />
@@ -545,12 +660,24 @@ function AttributeFormDialog({
                 onClick={handleTestDetection}
               >
                 <SparklesIcon className="h-3 w-3" />
-                {previewDetection.isPending ? 'Testing…' : 'Test detection'}
+                {previewDetection.isPending
+                  ? intl.formatMessage({
+                      id: 'admin.settings.conversationData.testing',
+                      defaultMessage: 'Testing…',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.settings.conversationData.testDetection',
+                      defaultMessage: 'Test detection',
+                    })}
               </Button>
               {previewResult && (
                 <div className="rounded-md bg-muted/50 px-2.5 py-2 text-xs">
                   <p className="font-medium text-foreground">
-                    {previewResult.optionLabel ?? 'No option applies'}
+                    {previewResult.optionLabel ??
+                      intl.formatMessage({
+                        id: 'admin.settings.conversationData.noOptionApplies',
+                        defaultMessage: 'No option applies',
+                      })}
                   </p>
                   <p className="mt-0.5 text-muted-foreground">{previewResult.reasoning}</p>
                 </div>
@@ -564,8 +691,15 @@ function AttributeFormDialog({
 
           <SettingRows>
             <SettingRow
-              label="Required to close"
-              description="Teammates must fill this before closing a conversation. Automations are exempt."
+              label={intl.formatMessage({
+                id: 'admin.settings.conversationData.requiredToClose',
+                defaultMessage: 'Required to close',
+              })}
+              description={intl.formatMessage({
+                id: 'admin.settings.conversationData.requiredToCloseHint',
+                defaultMessage:
+                  'Teammates must fill this before closing a conversation. Automations are exempt.',
+              })}
               htmlFor="attr-required-to-close"
               control={
                 <Switch
@@ -579,17 +713,28 @@ function AttributeFormDialog({
 
           <div className="space-y-1.5">
             <Label>
-              Usually set by <span className="text-muted-foreground font-normal">(optional)</span>
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.usuallySetBy',
+                defaultMessage: 'Usually set by',
+              })}{' '}
+              <span className="text-muted-foreground font-normal">
+                {intl.formatMessage({ id: 'common.optional' })}
+              </span>
             </Label>
             <Select value={sourceHint} onValueChange={setSourceHint}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">No hint</SelectItem>
+                <SelectItem value="none">
+                  {intl.formatMessage({
+                    id: 'admin.settings.conversationData.noHint',
+                    defaultMessage: 'No hint',
+                  })}
+                </SelectItem>
                 {SOURCE_HINTS.map((s) => (
                   <SelectItem key={s.value} value={s.value}>
-                    {s.label}
+                    {intl.formatMessage({ id: s.labelId, defaultMessage: s.label })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -603,10 +748,20 @@ function AttributeFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel' })}
             </Button>
             <Button type="submit" disabled={!canSubmit || isPending}>
-              {isPending ? 'Saving…' : isEditing ? 'Save changes' : 'Create attribute'}
+              {isPending
+                ? intl.formatMessage({
+                    id: 'admin.settings.conversationData.saving',
+                    defaultMessage: 'Saving…',
+                  })
+                : isEditing
+                  ? intl.formatMessage({ id: 'admin.segments.saveChanges' })
+                  : intl.formatMessage({
+                      id: 'admin.settings.conversationData.create',
+                      defaultMessage: 'Create attribute',
+                    })}
             </Button>
           </DialogFooter>
         </form>
@@ -617,6 +772,7 @@ function AttributeFormDialog({
 
 export function ConversationAttributesList() {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const registryQuery = useSuspenseQuery(conversationAttributeQueries.registry())
   const attributes = registryQuery.data
 
@@ -627,23 +783,23 @@ export function ConversationAttributesList() {
     mutationFn: (input: Parameters<typeof createConversationAttributeFn>[0]['data']) =>
       createConversationAttributeFn({ data: input }),
     onSuccess: invalidate,
-    onError: (e) => toastError(e, 'Failed to create attribute'),
+    onError: (e) => toastError(e, intl.formatMessage({ id: 'admin.settings.conversationData.createFailed', defaultMessage: 'Failed to create attribute' })),
   })
   const updateAttr = useMutation({
     mutationFn: (input: Parameters<typeof updateConversationAttributeFn>[0]['data']) =>
       updateConversationAttributeFn({ data: input }),
     onSuccess: invalidate,
-    onError: (e) => toastError(e, 'Failed to update attribute'),
+    onError: (e) => toastError(e, intl.formatMessage({ id: 'admin.settings.conversationData.updateFailed', defaultMessage: 'Failed to update attribute' })),
   })
   const archiveAttr = useMutation({
     mutationFn: (id: ConversationAttributeId) => archiveConversationAttributeFn({ data: { id } }),
     onSuccess: invalidate,
-    onError: (e) => toastError(e, 'Failed to archive attribute'),
+    onError: (e) => toastError(e, intl.formatMessage({ id: 'admin.settings.conversationData.archiveFailed', defaultMessage: 'Failed to archive attribute' })),
   })
   const restoreAttr = useMutation({
     mutationFn: (id: ConversationAttributeId) => restoreConversationAttributeFn({ data: { id } }),
     onSuccess: invalidate,
-    onError: (e) => toastError(e, 'Failed to restore attribute'),
+    onError: (e) => toastError(e, intl.formatMessage({ id: 'admin.settings.conversationData.restoreFailed', defaultMessage: 'Failed to restore attribute' })),
   })
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -710,49 +866,93 @@ export function ConversationAttributesList() {
       id: attr.id,
       label: attr.label,
       attrKey: attr.key,
-      typeLabel: FIELD_TYPES.find((t) => t.value === attr.fieldType)?.label ?? attr.fieldType,
+      typeLabel:
+        (() => {
+          const fieldType = FIELD_TYPES.find((t) => t.value === attr.fieldType)
+          return fieldType
+            ? intl.formatMessage({ id: fieldType.labelId, defaultMessage: fieldType.label })
+            : attr.fieldType
+        })(),
       description: attr.description,
       muted: isArchived,
       badges: (
         <>
           {attr.sourceHint && attr.sourceHint !== 'ai' && (
             <span className="text-[13px] font-normal text-muted-foreground">
-              Usually set by{' '}
-              {SOURCE_HINTS.find((h) => h.value === attr.sourceHint)?.usually ?? attr.sourceHint}
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.usuallySetBy',
+                defaultMessage: 'Usually set by',
+              })}{' '}
+              {(() => {
+                const hint = SOURCE_HINTS.find((h) => h.value === attr.sourceHint)
+                return hint
+                  ? intl.formatMessage({ id: hint.usuallyId, defaultMessage: hint.usually })
+                  : attr.sourceHint
+              })()}
             </span>
           )}
           {(attr.aiDetect || attr.sourceHint === 'ai') && (
             <Badge
               variant="secondary"
               size="sm"
-              title={
+              title={intl.formatMessage(
                 !attr.aiDetect
-                  ? 'Usually set by AI'
+                  ? {
+                      id: 'admin.settings.conversationData.usuallySetByAi',
+                      defaultMessage: 'Usually set by AI',
+                    }
                   : attr.detectOnClose
-                    ? 'Quackback AI classifies this attribute and re-checks on close'
-                    : 'Quackback AI classifies this attribute'
-              }
+                    ? {
+                        id: 'admin.settings.conversationData.aiClassifiesRecheck',
+                        defaultMessage:
+                          'Quackback AI classifies this attribute and re-checks on close',
+                      }
+                    : {
+                        id: 'admin.settings.conversationData.aiClassifies',
+                        defaultMessage: 'Quackback AI classifies this attribute',
+                      }
+              )}
             >
-              AI
+              {intl.formatMessage({ id: 'automation.test.aiLabel' })}
             </Badge>
           )}
           {attr.requiredToClose && (
             <Badge variant="outline" size="sm">
-              Required to close
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.requiredToClose',
+                defaultMessage: 'Required to close',
+              })}
             </Badge>
           )}
           {isArchived && (
             <Badge variant="secondary" size="sm">
-              Archived
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.attributeArchived',
+                defaultMessage: 'Archived',
+              })}
             </Badge>
           )}
         </>
       ),
       actions: isArchived
-        ? [{ label: 'Restore', onSelect: () => restoreAttr.mutate(attr.id) }]
+        ? [
+            {
+              label: intl.formatMessage({ id: 'admin.helpCenter.restore' }),
+              onSelect: () => restoreAttr.mutate(attr.id),
+            },
+          ]
         : [
-            { label: 'Edit', onSelect: () => setEditTarget(attr) },
-            { label: 'Archive', onSelect: () => setArchiveTarget(attr) },
+            {
+              label: intl.formatMessage({ id: 'common.edit' }),
+              onSelect: () => setEditTarget(attr),
+            },
+            {
+              label: intl.formatMessage({
+                id: 'admin.settings.conversationData.archive',
+                defaultMessage: 'Archive',
+              }),
+              onSelect: () => setArchiveTarget(attr),
+            },
           ],
     }
   })
@@ -761,7 +961,10 @@ export function ConversationAttributesList() {
     <AttributeList
       items={items}
       onNew={() => setCreateOpen(true)}
-      emptyDescription="Capture structured data on conversations and tickets."
+      emptyDescription={intl.formatMessage({
+        id: 'admin.settings.conversationData.emptyDescription',
+        defaultMessage: 'Capture structured data on conversations and tickets.',
+      })}
     >
       <AttributeFormDialog
         open={createOpen}
@@ -800,9 +1003,22 @@ export function ConversationAttributesList() {
       <ConfirmDialog
         open={!!archiveTarget}
         onOpenChange={(open) => !open && setArchiveTarget(null)}
-        title={`Archive "${archiveTarget?.label}"?`}
-        description="Archived attributes disappear from pickers and the inbox editor. Stored values are kept and the key stays reserved. You can restore it at any time."
-        confirmLabel="Archive attribute"
+        title={intl.formatMessage(
+          {
+            id: 'admin.settings.conversationData.archiveAttributeTitle',
+            defaultMessage: 'Archive "{name}"?',
+          },
+          { name: archiveTarget?.label ?? '' }
+        )}
+        description={intl.formatMessage({
+          id: 'admin.settings.conversationData.archiveAttributeDescription',
+          defaultMessage:
+            'Archived attributes disappear from pickers and the inbox editor. Stored values are kept and the key stays reserved. You can restore it at any time.',
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.conversationData.archiveAttributeLabel',
+          defaultMessage: 'Archive attribute',
+        })}
         isPending={archiveAttr.isPending}
         onConfirm={handleArchive}
       />

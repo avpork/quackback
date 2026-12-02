@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckIcon } from '@heroicons/react/16/solid'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 type Phase = 'idle' | 'saving' | 'saved'
 
@@ -12,6 +13,7 @@ const SAVED_VISIBLE_MS = 2000
  * lands, nothing otherwise. Failures show as a toast, not here.
  */
 export function SaveStatus() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const [phase, setPhase] = useState<Phase>('idle')
 
@@ -46,11 +48,15 @@ export function SaveStatus() {
 
   return (
     <span aria-live="polite" className="text-[13px] text-muted-foreground">
-      {phase === 'saving' && 'Saving…'}
+      {phase === 'saving' &&
+        intl.formatMessage({
+          id: 'admin.settings.integrations.credentials.saving',
+          defaultMessage: 'Saving…',
+        })}
       {phase === 'saved' && (
         <span className="inline-flex items-center gap-1">
           <CheckIcon className="h-3.5 w-3.5" />
-          Saved
+          {intl.formatMessage({ id: 'admin.automation.builder.saved', defaultMessage: 'Saved' })}
         </span>
       )}
     </span>

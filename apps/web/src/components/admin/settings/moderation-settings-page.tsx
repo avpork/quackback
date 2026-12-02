@@ -10,6 +10,7 @@ import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { SettingsPage } from '@/components/admin/settings/settings-page'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
 import { Switch } from '@/components/ui/switch'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   requireApprovalToToggles,
   togglesToRequireApproval,
@@ -19,6 +20,7 @@ import {
 type ModerationInput = Parameters<ReturnType<typeof useUpdateModerationDefault>['mutateAsync']>[0]
 
 export function ModerationPage() {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateModerationDefault = useUpdateModerationDefault()
   const portalConfigQuery = useSuspenseQuery(settingsQueries.portalPageConfig())
@@ -88,18 +90,30 @@ export function ModerationPage() {
         <Button asChild variant="outline" size="sm">
           <Link to="/admin/feedback/moderation">
             <ArrowTopRightOnSquareIcon className="size-4" />
-            Open queue
+            {intl.formatMessage({
+              id: 'admin.settings.workspace.moderation.openQueue',
+              defaultMessage: 'Open queue',
+            })}
           </Link>
         </Button>
       }
     >
       <SettingsCard
-        title="Approval"
-        description="Posts from these groups wait for review before they publish."
+        title={intl.formatMessage({
+          id: 'admin.settings.workspace.moderation.approvalTitle',
+          defaultMessage: 'Approval',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.workspace.moderation.approvalDescription',
+          defaultMessage: 'Posts from these groups wait for review before they publish.',
+        })}
       >
         <SettingRows>
           <SettingRow
-            label="Anonymous posts"
+            label={intl.formatMessage({
+              id: 'admin.settings.workspace.moderation.anonymousPosts',
+              defaultMessage: 'Anonymous posts',
+            })}
             htmlFor="moderate-anonymous"
             disabled={disabled}
             control={
@@ -112,7 +126,10 @@ export function ModerationPage() {
             }
           />
           <SettingRow
-            label="Signed-in posts"
+            label={intl.formatMessage({
+              id: 'admin.settings.workspace.moderation.signedInPosts',
+              defaultMessage: 'Signed-in posts',
+            })}
             htmlFor="moderate-authenticated"
             disabled={disabled}
             control={
@@ -125,7 +142,10 @@ export function ModerationPage() {
             }
           />
           <SettingRow
-            label="Email authors the decision"
+            label={intl.formatMessage({
+              id: 'admin.settings.workspace.moderation.emailAuthorsDecision',
+              defaultMessage: 'Email authors the decision',
+            })}
             htmlFor="moderation-email-decisions"
             disabled={disabled}
             control={
@@ -141,12 +161,21 @@ export function ModerationPage() {
       </SettingsCard>
 
       <SettingsCard
-        title="Content review"
-        description="Hold posts and comments for review when they contain:"
+        title={intl.formatMessage({
+          id: 'admin.settings.workspace.moderation.contentReviewTitle',
+          defaultMessage: 'Content review',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.workspace.moderation.contentReviewDescription',
+          defaultMessage: 'Hold posts and comments for review when they contain:',
+        })}
       >
         <SettingRows>
           <SettingRow
-            label="Images"
+            label={intl.formatMessage({
+              id: 'admin.settings.workspace.moderation.images',
+              defaultMessage: 'Images',
+            })}
             htmlFor="moderate-images"
             disabled={disabled}
             control={
@@ -159,7 +188,10 @@ export function ModerationPage() {
             }
           />
           <SettingRow
-            label="Links"
+            label={intl.formatMessage({
+              id: 'admin.settings.workspace.moderation.links',
+              defaultMessage: 'Links',
+            })}
             htmlFor="moderate-links"
             disabled={disabled}
             control={

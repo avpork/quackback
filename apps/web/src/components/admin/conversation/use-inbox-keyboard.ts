@@ -23,12 +23,17 @@ import { INBOX_ACTIONS, type InboxActionId } from '@/lib/shared/conversation/inb
 /**
  * Non-action global shortcuts (display strings), single-sourced here for the
  * help panel. Action keys live on the descriptors; these are the only keys this
- * hook owns that aren't actions.
+ * hook owns that aren't actions. `labelId` names the catalog message the panel
+ * formats with `defaultMessage: label`.
  */
-export const INBOX_GLOBAL_SHORTCUTS: ReadonlyArray<{ keys: string; label: string }> = [
-  { keys: '⌘K', label: 'Open command bar' },
-  { keys: '?', label: 'Show keyboard shortcuts' },
-  { keys: 'Esc', label: 'Leave the composer' },
+export const INBOX_GLOBAL_SHORTCUTS: ReadonlyArray<{
+  keys: string
+  labelId: string
+  label: string
+}> = [
+  { keys: '⌘K', labelId: 'inbox.shortcut.commandBar', label: 'Open command bar' },
+  { keys: '?', labelId: 'inbox.shortcut.help', label: 'Show keyboard shortcuts' },
+  { keys: 'Esc', labelId: 'inbox.shortcut.leaveComposer', label: 'Leave the composer' },
 ]
 
 /**

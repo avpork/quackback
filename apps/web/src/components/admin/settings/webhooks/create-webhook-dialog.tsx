@@ -19,6 +19,7 @@ import {
 import { createWebhookFn } from '@/lib/server/functions/webhooks'
 import { isPlanRefusal } from '@/lib/shared/describe-upgrade'
 import { WEBHOOK_EVENTS, WEBHOOK_EVENT_CONFIG } from '@/lib/shared/webhook-events'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { errorText } from '@/lib/client/error-text'
 
 interface CreateWebhookDialogProps {
@@ -32,6 +33,7 @@ export function CreateWebhookDialog({
   onOpenChange,
   onPlanRefusal,
 }: CreateWebhookDialogProps) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [isPending, startTransition] = useTransition()
@@ -97,7 +99,10 @@ export function CreateWebhookDialog({
       <SecretRevealDialog
         open={open}
         onOpenChange={handleClose}
-        title="Webhook created"
+        title={intl.formatMessage({
+          id: 'admin.settings.webhooks.createDialog.createdTitle',
+          defaultMessage: 'Webhook created',
+        })}
         description="Save your signing secret now. You won't be able to see it again."
         secretLabel="Signing secret"
         secretValue={createdSecret}
@@ -105,13 +110,30 @@ export function CreateWebhookDialog({
       >
         <div className="text-xs text-muted-foreground space-y-1">
           <p>
-            <strong>Verification:</strong> Each webhook includes an{' '}
-            <code className="bg-muted px-1 rounded">X-Quackback-Signature</code> header.
+            <strong>
+              {intl.formatMessage({
+                id: 'admin.settings.webhooks.createDialog.verification',
+                defaultMessage: 'Verification:',
+              })}
+            </strong>{' '}
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.webhooks.createDialog.verificationLine',
+                defaultMessage:
+                  'Each webhook includes an <code>X-Quackback-Signature</code> header.',
+              },
+              { code: (chunks) => <code className="bg-muted px-1 rounded">{chunks}</code> }
+            )}
           </p>
           <p>
-            Compute{' '}
-            <code className="bg-muted px-1 rounded">HMAC-SHA256(timestamp.payload, secret)</code>{' '}
-            and compare with the signature.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.webhooks.createDialog.computeLine',
+                defaultMessage:
+                  'Compute <code>HMAC-SHA256(timestamp.payload, secret)</code> and compare with the signature.',
+              },
+              { code: (chunks) => <code className="bg-muted px-1 rounded">{chunks}</code> }
+            )}
           </p>
         </div>
       </SecretRevealDialog>
@@ -123,16 +145,29 @@ export function CreateWebhookDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create webhook</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.settings.webhooks.createDialog.title',
+              defaultMessage: 'Create webhook',
+            })}
+          </DialogTitle>
           <DialogDescription>
-            Configure an endpoint to receive event notifications.
+            {intl.formatMessage({
+              id: 'admin.settings.webhooks.createDialog.description',
+              defaultMessage: 'Configure an endpoint to receive event notifications.',
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="url">Endpoint URL</Label>
+              <Label htmlFor="url">
+                {intl.formatMessage({
+                  id: 'admin.settings.webhooks.endpointUrl',
+                  defaultMessage: 'Endpoint URL',
+                })}
+              </Label>
               <Input
                 id="url"
                 type="url"
@@ -142,11 +177,21 @@ export function CreateWebhookDialog({
                 disabled={isPending}
                 required
               />
-              <p className="text-xs text-muted-foreground">Must be HTTPS in production</p>
+              <p className="text-xs text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.webhooks.createDialog.httpsOnly',
+                  defaultMessage: 'Must be HTTPS in production',
+                })}
+              </p>
             </div>
 
             <div className="space-y-2">
-              <Label>Events</Label>
+              <Label>
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.channelRouter.events',
+                  defaultMessage: 'Events',
+                })}
+              </Label>
               <CheckboxGroup
                 className="space-y-2"
                 items={WEBHOOK_EVENT_CONFIG.map((event) => ({
@@ -166,10 +211,18 @@ export function CreateWebhookDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={isPending || !url || selectedEvents.length === 0}>
-              {isPending ? 'Creating…' : 'Create webhook'}
+              {isPending
+                ? intl.formatMessage({
+                    id: 'admin.people.new.creating',
+                    defaultMessage: 'Creating…',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.settings.webhooks.createDialog.title',
+                    defaultMessage: 'Create webhook',
+                  })}
             </Button>
           </DialogFooter>
         </form>

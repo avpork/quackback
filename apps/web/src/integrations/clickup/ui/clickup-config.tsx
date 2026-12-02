@@ -20,6 +20,7 @@ import {
 } from '@/components/admin/settings/integrations/status-sync-config'
 import { TicketStatusSyncConfig } from '@/components/admin/settings/integrations/ticket-status-sync-config'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   fetchClickUpSpacesFn,
   fetchClickUpListsFn,
@@ -44,7 +45,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'Create task from new feedback',
+    labelId: 'admin.settings.integrations.clickup.eventCreateLabel',
     description: 'Automatically create a ClickUp task when new feedback is submitted',
+    descriptionId: 'admin.settings.integrations.clickup.eventCreateHint',
   },
 ]
 
@@ -55,6 +58,7 @@ export function ClickUpConfig({
   enabled,
 }: ClickUpConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
 
   const [spaces, setSpaces] = useState<ClickUpSpace[]>([])
   const [loadingSpaces, setLoadingSpaces] = useState(false)
@@ -155,10 +159,16 @@ export function ClickUpConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.clickup.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all ClickUp task syncing
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.clickup.enabledHint',
+              defaultMessage: 'Turn off to pause all ClickUp task syncing',
+            })}
           </p>
         </div>
         <Switch
@@ -171,7 +181,12 @@ export function ClickUpConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="space-select">Space</Label>
+          <Label htmlFor="space-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.clickup.space',
+              defaultMessage: 'Space',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -180,7 +195,10 @@ export function ClickUpConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingSpaces ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.clickup.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {spaceError ? (
@@ -195,10 +213,20 @@ export function ClickUpConfig({
               {loadingSpaces ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading spaces...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.clickup.loadingSpaces',
+                      defaultMessage: 'Loading spaces...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a space" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.clickup.selectSpace',
+                    defaultMessage: 'Select a space',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -214,12 +242,20 @@ export function ClickUpConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          Select the space that contains the list for new feedback tasks.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.spaceHint',
+            defaultMessage: 'Select the space that contains the list for new feedback tasks.',
+          })}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="list-select">List</Label>
+        <Label htmlFor="list-select">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.list',
+            defaultMessage: 'List',
+          })}
+        </Label>
         {listError ? (
           <p className="text-sm text-destructive">{listError}</p>
         ) : (
@@ -232,11 +268,26 @@ export function ClickUpConfig({
               {loadingLists ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading lists...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.clickup.loadingLists',
+                      defaultMessage: 'Loading lists...',
+                    })}
+                  </span>
                 </div>
               ) : (
                 <SelectValue
-                  placeholder={selectedSpace ? 'Select a list' : 'Select a space first'}
+                  placeholder={
+                    selectedSpace
+                      ? intl.formatMessage({
+                          id: 'admin.settings.integrations.clickup.selectList',
+                          defaultMessage: 'Select a list',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.settings.integrations.clickup.selectSpaceFirst',
+                          defaultMessage: 'Select a space first',
+                        })
+                  }
                 />
               )}
             </SelectTrigger>
@@ -250,13 +301,26 @@ export function ClickUpConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New feedback tasks will be created in this list.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.listHint',
+            defaultMessage: 'New feedback tasks will be created in this list.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events trigger task creation</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.eventsHint',
+            defaultMessage: 'Choose which events trigger task creation',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -264,8 +328,15 @@ export function ClickUpConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -280,7 +351,12 @@ export function ClickUpConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.clickup.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

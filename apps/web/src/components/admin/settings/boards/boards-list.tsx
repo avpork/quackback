@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { RowIcon, SettingsList, SettingsListRow } from '@/components/admin/settings/settings-list'
 import { normalizeBoardAccess, presetForAccess } from '@/lib/shared/schemas/boards'
 import type { BoardAccess } from '@/lib/shared/db-types'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface BoardRow {
   id: string
@@ -23,6 +24,7 @@ function usesSegments(access: BoardAccess): boolean {
 
 /** A badge only for boards narrower than the portal; open boards stay quiet. */
 function BoardAccessBadge({ access }: { access: BoardAccess }) {
+  const intl = useOptionalIntl()
   const normalized = normalizeBoardAccess(access)
   const segments = usesSegments(normalized)
   const teamOnly = presetForAccess(normalized) === 'private' || normalized.view === 'team'
@@ -32,7 +34,7 @@ function BoardAccessBadge({ access }: { access: BoardAccess }) {
       {teamOnly ? (
         <>
           <LockClosedIcon />
-          Team only
+          {intl.formatMessage({ id: 'portal.profile.teamStrip.label' })}
         </>
       ) : (
         'Segments'
@@ -57,10 +59,11 @@ function BoardOpenBadge({
   readOnly: boolean
   planReadOnly: string | undefined
 }) {
+  const intl = useOptionalIntl()
   if (!readOnly && planReadOnly === undefined) {
     return (
       <Badge size="sm" variant="success">
-        Open
+        {intl.formatMessage({ id: 'inbox.status.open' })}
       </Badge>
     )
   }

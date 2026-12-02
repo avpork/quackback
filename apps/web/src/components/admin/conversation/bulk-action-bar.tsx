@@ -38,6 +38,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** The value menus the bar can pop open on demand. */
 export type BulkMenuId = 'assign' | 'assign_team' | 'priority' | 'snooze' | 'tag' | 'macro'
@@ -105,6 +106,7 @@ export function BulkActionBar({
   onRestore,
   onDeleteForever,
 }: BulkActionBarProps) {
+  const intl = useOptionalIntl()
   const { data: members } = useAdminTeamMembers()
   const { data: teams } = useInboxTeams()
   // Only fetch the label taxonomy once its menu is actually open.
@@ -120,6 +122,17 @@ export function BulkActionBar({
     onOpenChange: (o: boolean) => onOpenMenuChange(o ? id : null),
   })
 
+  const bulkActionsLabel = intl.formatMessage({
+    id: 'admin.feedback.bulk.bar.label',
+    defaultMessage: 'Bulk actions',
+  })
+  const menuTitle = disableSnooze
+    ? intl.formatMessage({
+        id: 'admin.inbox.bulk.notAvailableForTickets',
+        defaultMessage: 'Not available for tickets',
+      })
+    : undefined
+
   // Spam-view mode: only the spam-lifecycle actions. Triage menus (assign,
   // priority, snooze, tag, macro, close) operate on live threads and would be
   // no-ops or lies against a spam-ended one.
@@ -128,23 +141,38 @@ export function BulkActionBar({
       <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
         <div
           role="toolbar"
-          aria-label="Bulk actions"
+          aria-label={bulkActionsLabel}
           className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur"
         >
           <button
             type="button"
             onClick={onClear}
-            aria-label={solo ? 'Dismiss' : 'Clear selection'}
+            aria-label={
+              solo
+                ? intl.formatMessage({ id: 'admin.inbox.bulk.dismiss', defaultMessage: 'Dismiss' })
+                : intl.formatMessage({
+                    id: 'admin.inbox.bulk.clearSelection',
+                    defaultMessage: 'Clear selection',
+                  })
+            }
             className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <XMarkIcon className="size-4" />
           </button>
           <span className="px-1.5 text-xs font-semibold whitespace-nowrap">
-            {solo ? 'This conversation' : `${count} selected`}
+            {solo
+              ? intl.formatMessage({
+                  id: 'admin.inbox.bulk.thisConversation',
+                  defaultMessage: 'This conversation',
+                })
+              : intl.formatMessage(
+                  { id: 'admin.inbox.bulk.selectedCount', defaultMessage: '{count} selected' },
+                  { count }
+                )}
           </span>
           <span className="mx-1 h-5 w-px bg-border" />
           <button type="button" onClick={onRestore} disabled={pending} className={triggerClass}>
-            Restore
+            {intl.formatMessage({ id: 'admin.helpCenter.restore', defaultMessage: 'Restore' })}
           </button>
           <button
             type="button"
@@ -152,29 +180,51 @@ export function BulkActionBar({
             disabled={pending}
             className={cn(triggerClass, 'text-destructive hover:bg-destructive/10')}
           >
-            Delete forever
+            {intl.formatMessage({
+              id: 'admin.inbox.bulk.deleteForever',
+              defaultMessage: 'Delete forever',
+            })}
           </button>
         </div>
         <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                Delete {solo ? 'this conversation' : `${count} conversations`} forever?
+                {solo
+                  ? intl.formatMessage({
+                      id: 'admin.inbox.bulk.deleteForeverTitleSolo',
+                      defaultMessage: 'Delete this conversation forever?',
+                    })
+                  : intl.formatMessage(
+                      {
+                        id: 'admin.inbox.bulk.deleteForeverTitle',
+                        defaultMessage: 'Delete {count} conversations forever?',
+                      },
+                      { count }
+                    )}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                This permanently deletes the conversation and its entire history. This action cannot
-                be undone.
+                {intl.formatMessage({
+                  id: 'admin.inbox.bulk.deleteForeverBody',
+                  defaultMessage:
+                    'This permanently deletes the conversation and its entire history. This action cannot be undone.',
+                })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
+              </AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => {
                   setConfirmDelete(false)
                   onDeleteForever?.()
                 }}
               >
-                Delete permanently
+                {intl.formatMessage({
+                  id: 'admin.inbox.bulk.deletePermanently',
+                  defaultMessage: 'Delete permanently',
+                })}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -187,19 +237,34 @@ export function BulkActionBar({
     <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
       <div
         role="toolbar"
-        aria-label="Bulk actions"
+        aria-label={bulkActionsLabel}
         className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-border bg-background/95 px-2 py-1.5 shadow-lg backdrop-blur"
       >
         <button
           type="button"
           onClick={onClear}
-          aria-label={solo ? 'Dismiss' : 'Clear selection'}
+          aria-label={
+            solo
+              ? intl.formatMessage({ id: 'admin.inbox.bulk.dismiss', defaultMessage: 'Dismiss' })
+              : intl.formatMessage({
+                  id: 'admin.inbox.bulk.clearSelection',
+                  defaultMessage: 'Clear selection',
+                })
+          }
           className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <XMarkIcon className="size-4" />
         </button>
         <span className="px-1.5 text-xs font-semibold whitespace-nowrap">
-          {solo ? 'This conversation' : `${count} selected`}
+          {solo
+            ? intl.formatMessage({
+                id: 'admin.inbox.bulk.thisConversation',
+                defaultMessage: 'This conversation',
+              })
+            : intl.formatMessage(
+                { id: 'admin.inbox.bulk.selectedCount', defaultMessage: '{count} selected' },
+                { count }
+              )}
         </span>
         <span className="mx-1 h-5 w-px bg-border" />
 
@@ -212,10 +277,13 @@ export function BulkActionBar({
             <button
               type="button"
               disabled={pending || disableMacro}
-              title={disableMacro ? 'Not available for tickets' : undefined}
+              title={disableMacro ? menuTitle : undefined}
               className={triggerClass}
             >
-              Macro
+              {intl.formatMessage({
+                id: 'admin.inbox.bulk.macro',
+                defaultMessage: 'Macro',
+              })}
               <ChevronUpIcon className="size-3" />
             </button>
           </DropdownMenuTrigger>
@@ -231,7 +299,12 @@ export function BulkActionBar({
                 </DropdownMenuItem>
               ))
             ) : (
-              <DropdownMenuItem disabled>No macros</DropdownMenuItem>
+              <DropdownMenuItem disabled>
+                {intl.formatMessage({
+                  id: 'admin.inbox.bulk.noMacros',
+                  defaultMessage: 'No macros',
+                })}
+              </DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -240,7 +313,7 @@ export function BulkActionBar({
         <DropdownMenu {...menuOpen('assign')}>
           <DropdownMenuTrigger asChild>
             <button type="button" disabled={pending} className={triggerClass}>
-              Assign
+              {intl.formatMessage({ id: 'admin.inbox.bulk.assign', defaultMessage: 'Assign' })}
               <ChevronUpIcon className="size-3" />
             </button>
           </DropdownMenuTrigger>
@@ -253,7 +326,10 @@ export function BulkActionBar({
         <DropdownMenu {...menuOpen('assign_team')}>
           <DropdownMenuTrigger asChild>
             <button type="button" disabled={pending} className={triggerClass}>
-              Team
+              {intl.formatMessage({
+                id: 'admin.inbox.ticketControls.team',
+                defaultMessage: 'Team',
+              })}
               <ChevronUpIcon className="size-3" />
             </button>
           </DropdownMenuTrigger>
@@ -273,7 +349,12 @@ export function BulkActionBar({
                 </DropdownMenuItem>
               ))
             ) : (
-              <DropdownMenuItem disabled>No teams</DropdownMenuItem>
+              <DropdownMenuItem disabled>
+                {intl.formatMessage({
+                  id: 'admin.inbox.bulk.noTeams',
+                  defaultMessage: 'No teams',
+                })}
+              </DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -282,7 +363,7 @@ export function BulkActionBar({
         <DropdownMenu {...menuOpen('priority')}>
           <DropdownMenuTrigger asChild>
             <button type="button" disabled={pending} className={triggerClass}>
-              Priority
+              {intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })}
               <ChevronUpIcon className="size-3" />
             </button>
           </DropdownMenuTrigger>
@@ -300,10 +381,10 @@ export function BulkActionBar({
             <button
               type="button"
               disabled={pending || disableTag}
-              title={disableTag ? 'Not available for tickets' : undefined}
+              title={disableTag ? menuTitle : undefined}
               className={triggerClass}
             >
-              Tag
+              {intl.formatMessage({ id: 'admin.feedback.filters.tag', defaultMessage: 'Tag' })}
               <ChevronUpIcon className="size-3" />
             </button>
           </DropdownMenuTrigger>
@@ -323,7 +404,12 @@ export function BulkActionBar({
                 </DropdownMenuItem>
               ))
             ) : (
-              <DropdownMenuItem disabled>No tags</DropdownMenuItem>
+              <DropdownMenuItem disabled>
+                {intl.formatMessage({
+                  id: 'admin.users.tags.none',
+                  defaultMessage: 'No tags',
+                })}
+              </DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -336,25 +422,44 @@ export function BulkActionBar({
             <button
               type="button"
               disabled={pending || disableSnooze}
-              title={disableSnooze ? 'Not available for tickets' : undefined}
+              title={disableSnooze ? menuTitle : undefined}
               className={triggerClass}
             >
-              Snooze
+              {intl.formatMessage({
+                id: 'admin.automation.inspector.snooze',
+                defaultMessage: 'Snooze',
+              })}
               <ChevronUpIcon className="size-3" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" side="top">
-            <DropdownMenuLabel className="text-muted-foreground">Snooze until</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.inbox.bulk.snoozeUntil',
+                defaultMessage: 'Snooze until',
+              })}
+            </DropdownMenuLabel>
             <DropdownMenuItem onClick={() => onSnooze(inHours(4).toISOString())}>
-              Later today
+              {intl.formatMessage({
+                id: 'admin.inbox.bulk.laterToday',
+                defaultMessage: 'Later today',
+              })}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onSnooze(tomorrowAt(9).toISOString())}>
-              Tomorrow
+              {intl.formatMessage({ id: 'admin.inbox.bulk.tomorrow', defaultMessage: 'Tomorrow' })}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onSnooze(nextMondayAt(9).toISOString())}>
-              Next week
+              {intl.formatMessage({
+                id: 'admin.inbox.bulk.nextWeek',
+                defaultMessage: 'Next week',
+              })}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onSnooze(null)}>Until they reply</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onSnooze(null)}>
+              {intl.formatMessage({
+                id: 'admin.automation.inspector.untilTheyReply',
+                defaultMessage: 'Until they reply',
+              })}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
@@ -365,7 +470,7 @@ export function BulkActionBar({
           disabled={pending}
           className={cn(triggerClass, 'text-muted-foreground hover:text-foreground')}
         >
-          Close
+          {intl.formatMessage({ id: 'ui.close', defaultMessage: 'Close' })}
         </button>
       </div>
     </div>

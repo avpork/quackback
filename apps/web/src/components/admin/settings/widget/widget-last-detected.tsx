@@ -1,8 +1,10 @@
 import { TimeAgo } from '@/components/ui/time-ago'
 import { NUMERIC_DATE_TIME, useLocalDateFormatter } from '@/components/ui/local-date'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Relative “Last detected …” line for the widget install ping. */
 export function WidgetLastDetected({ at, inline }: { at?: string | null; inline?: boolean }) {
+  const intl = useOptionalIntl()
   const formatDate = useLocalDateFormatter()
   if (!at) return null
   const parsed = new Date(at)
@@ -10,7 +12,11 @@ export function WidgetLastDetected({ at, inline }: { at?: string | null; inline?
   const title = formatDate(parsed, NUMERIC_DATE_TIME)
   const content = (
     <>
-      Last detected <TimeAgo date={at} locale="en" />
+      {intl.formatMessage({
+        id: 'admin.settings.widget.lastDetected',
+        defaultMessage: 'Last detected',
+      })}{' '}
+      <TimeAgo date={at} locale="en" />
     </>
   )
   if (inline) return <span title={title}>{content}</span>

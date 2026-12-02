@@ -1,5 +1,6 @@
 import { ClientOnly, Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { portalPreviewSrc } from '@/lib/shared/portal-preview-src'
 import type { SummaryRow } from './summary'
@@ -13,13 +14,26 @@ const THUMB_SCALE = THUMB.width / THUMB.page
  * set, and the way into Customise.
  */
 export function PortalSummaryCard({ summary }: { summary: SummaryRow[] }) {
+  const intl = useOptionalIntl()
   return (
     <SettingsCard
-      title="Look and navigation"
-      description="Logo, colours, type, tabs and the welcome message. Also applied to the embedded widget."
+      title={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.summary.lookAndNavigation',
+        defaultMessage: 'Look and navigation',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.summary.description',
+        defaultMessage:
+          'Logo, colours, type, tabs and the welcome message. Also applied to the embedded widget.',
+      })}
       action={
         <Button size="sm" asChild>
-          <Link to="/admin/settings/portal/customise">Customise</Link>
+          <Link to="/admin/settings/portal/customise">
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.customise',
+              defaultMessage: 'Customise',
+            })}
+          </Link>
         </Button>
       }
     >
@@ -33,7 +47,10 @@ export function PortalSummaryCard({ summary }: { summary: SummaryRow[] }) {
           <ClientOnly>
             <iframe
               src={portalPreviewSrc('light', '/')}
-              title="Portal thumbnail"
+              title={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.summary.thumbnail',
+                defaultMessage: 'Portal thumbnail',
+              })}
               tabIndex={-1}
               loading="lazy"
               className="pointer-events-none origin-top-left border-0"
@@ -48,7 +65,9 @@ export function PortalSummaryCard({ summary }: { summary: SummaryRow[] }) {
         <dl className="grid min-w-0 flex-1 grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
           {summary.map((row) => (
             <div key={row.label} className="contents">
-              <dt className="text-muted-foreground">{row.label}</dt>
+              <dt className="text-muted-foreground">
+                {intl.formatMessage({ id: row.labelId, defaultMessage: row.label })}
+              </dt>
               <dd className="flex min-w-0 items-center gap-2">
                 {row.swatch ? (
                   <span
@@ -57,7 +76,11 @@ export function PortalSummaryCard({ summary }: { summary: SummaryRow[] }) {
                     style={{ backgroundColor: row.swatch }}
                   />
                 ) : null}
-                <span className="truncate">{row.value}</span>
+                <span className="truncate">
+                  {row.valueId
+                    ? intl.formatMessage({ id: row.valueId, defaultMessage: row.value })
+                    : row.value}
+                </span>
               </dd>
             </div>
           ))}

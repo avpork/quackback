@@ -6,6 +6,7 @@ import { useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/re
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import { readBatch } from '@/lib/client/queries/read-batch'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 import {
   useCloudEnabled,
@@ -183,6 +184,7 @@ function PortalPage({ tab, tabs }: { tab: PortalTab; tabs: readonly PortalTab[] 
 
 /** What is live, with the one way into Customise. No drafts are kept here. */
 function DesignSummary() {
+  const intl = useOptionalIntl()
   const settings = useWorkspaceSettings()
   const session = useSessionContext()
   const canManageHelpCenter = useHasPermission(PERMISSIONS.HELP_CENTER_MANAGE)
@@ -197,16 +199,36 @@ function DesignSummary() {
       <SettingsCard flush>
         <SettingsList>
           <SettingsListRow
-            title="Workspace name"
+            title={intl.formatMessage({
+              id: 'onboarding.workspace.name',
+              defaultMessage: 'Workspace name',
+            })}
             meta={settings?.name}
             to="/admin/settings/general"
-            trailing={<span className="text-[13px] text-muted-foreground">General</span>}
+            trailing={
+              <span className="text-[13px] text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'ask.destination.settings_general',
+                  defaultMessage: 'General',
+                })}
+              </span>
+            }
           />
           {canManageHelpCenter ? (
             <SettingsListRow
-              title="Help Center domain and languages"
+              title={intl.formatMessage({
+                id: 'admin.routes.portal.helpCenterDomain',
+                defaultMessage: 'Help Center domain and languages',
+              })}
               to="/admin/settings/help-center"
-              trailing={<span className="text-[13px] text-muted-foreground">Help Center</span>}
+              trailing={
+                <span className="text-[13px] text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'portal.hc.breadcrumbs.root',
+                    defaultMessage: 'Help Center',
+                  })}
+                </span>
+              }
             />
           ) : null}
         </SettingsList>

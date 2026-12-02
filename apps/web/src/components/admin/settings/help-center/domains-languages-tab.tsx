@@ -32,6 +32,7 @@ import { listArticlesFn } from '@/lib/server/functions/help-center'
 import { SUPPORTED_LOCALES, type SupportedLocale } from '@/lib/shared/i18n'
 import type { HelpCenterConfig } from '@/lib/shared/types/settings'
 import { SectionDomainSettingsCard } from '@/components/admin/settings/section-domain-card'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const LOCALE_LABELS: Record<string, string> = {
   en: 'English',
@@ -60,10 +61,16 @@ export function parseProtectedTerms(text: string): string[] {
 }
 
 /** The reason the terms cannot be saved, or null when they can. */
-export function protectedTermsError(terms: string[]): string | null {
-  if (terms.length > MAX_PROTECTED_TERMS) return `Use at most ${MAX_PROTECTED_TERMS} terms.`
+export function protectedTermsError(
+  terms: string[],
+  format?: (max: number, fallback: string) => string
+): string | null {
+  const say = (max: number, fallback: string) => (format ? format(max, fallback) : fallback)
+  if (terms.length > MAX_PROTECTED_TERMS) {
+    return say(MAX_PROTECTED_TERMS, `Use at most ${MAX_PROTECTED_TERMS} terms.`)
+  }
   if (terms.some((t) => t.length > MAX_TERM_LENGTH)) {
-    return `Each term can be up to ${MAX_TERM_LENGTH} characters.`
+    return say(MAX_TERM_LENGTH, `Each term can be up to ${MAX_TERM_LENGTH} characters.`)
   }
   return null
 }
@@ -75,14 +82,28 @@ interface LocaleChromeValues {
 }
 
 /** The reason the texts cannot be saved, or null when they can. */
-export function localeChromeError(values: LocaleChromeValues): string | null {
-  if (!values.homepageTitle.trim()) return 'Add a homepage title.'
-  if (values.homepageTitle.length > 200) return 'The homepage title can be up to 200 characters.'
+export function localeChromeError(
+  values: LocaleChromeValues,
+  messages?: {
+    titleRequired: string
+    titleLong: string
+    descriptionLong: string
+    searchLong: string
+  }
+): string | null {
+  const m = messages ?? {
+    titleRequired: 'Add a homepage title.',
+    titleLong: 'The homepage title can be up to 200 characters.',
+    descriptionLong: 'The homepage description can be up to 500 characters.',
+    searchLong: 'The search placeholder can be up to 200 characters.',
+  }
+  if (!values.homepageTitle.trim()) return m.titleRequired
+  if (values.homepageTitle.length > 200) return m.titleLong
   if (values.homepageDescription.length > 500) {
-    return 'The homepage description can be up to 500 characters.'
+    return m.descriptionLong
   }
   if (values.searchPlaceholder.length > 200) {
-    return 'The search placeholder can be up to 200 characters.'
+    return m.searchLong
   }
   return null
 }
@@ -108,14 +129,21 @@ export function DomainsLanguagesTab({ config }: DomainsLanguagesTabProps) {
 // ============================================================================
 
 function RedirectRulesCard() {
+  const intl = useOptionalIntl()
   const rulesQuery = useQuery(settingsQueries.helpCenterRedirectRules())
   const deleteRule = useDeleteHelpCenterRedirectRule()
   const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null)
 
   return (
     <SettingsCard
-      title="Redirect rules"
-      description="Redirect an old /hc path to a published article or category."
+      title={intl.formatMessage({
+        id: 'admin.settings.helpCenter.redirectRules',
+        defaultMessage: 'Redirect rules',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.helpCenter.redirectRulesHint',
+        defaultMessage: 'Redirect an old /hc path to a published article or category.',
+      })}
     >
       <div className="space-y-3">
         {rulesQuery.isLoading ? (
@@ -136,7 +164,10 @@ function RedirectRulesCard() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Delete redirect rule"
+                  aria-label={intl.formatMessage({
+                    id: 'admin.settings.helpCenter.deleteRedirectRule',
+                    defaultMessage: 'Delete redirect rule',
+                  })}
                   disabled={deleteRule.isPending}
                   onClick={() => setDeletingRuleId(rule.id)}
                 >
@@ -146,7 +177,9 @@ function RedirectRulesCard() {
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted-foreground">No redirect rules yet.</p>
+          <p className="text-[13px] text-muted-foreground">
+            {intl.formatMessage({ id: 'admin.settings.helpCenter.noRedirectRules', defaultMessage: 'No redirect rules yet.' })}
+          </p>
         )}
         <CreateRedirectRuleForm />
       </div>
@@ -156,9 +189,19 @@ function RedirectRulesCard() {
           if (!open) setDeletingRuleId(null)
         }}
         variant="destructive"
-        title="Delete redirect rule?"
-        description="Visitors to the old path will get a not found page instead of being redirected."
-        confirmLabel="Delete redirect rule"
+        title={intl.formatMessage({
+          id: 'admin.settings.helpCenter.deleteRedirectRuleTitle',
+          defaultMessage: 'Delete redirect rule?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.helpCenter.deleteRedirectRuleHint',
+          defaultMessage:
+            'Visitors to the old path will get a not found page instead of being redirected.',
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.helpCenter.deleteRedirectRule',
+          defaultMessage: 'Delete redirect rule',
+        })}
         onConfirm={() => {
           if (deletingRuleId) deleteRule.mutate(deletingRuleId)
         }}
@@ -169,6 +212,7 @@ function RedirectRulesCard() {
 
 function CreateRedirectRuleForm() {
   const [path, setPath] = useState('')
+  const intl = useOptionalIntl()
   const [targetType, setTargetType] = useState<'article' | 'category'>('article')
   const [targetId, setTargetId] = useState('')
   const createRule = useCreateHelpCenterRedirectRule()
@@ -211,7 +255,10 @@ function CreateRedirectRuleForm() {
           value={path}
           onChange={(e) => setPath(e.target.value)}
           placeholder="/old-slug"
-          aria-label="Redirect path"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.helpCenter.redirectPath',
+            defaultMessage: 'Redirect path',
+          })}
         />
         <Select
           value={targetType}
@@ -224,8 +271,8 @@ function CreateRedirectRuleForm() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="article">Article</SelectItem>
-            <SelectItem value="category">Category</SelectItem>
+            <SelectItem value="article">{intl.formatMessage({ id: 'admin.helpCenter.performance.column.article' })}</SelectItem>
+            <SelectItem value="category">{intl.formatMessage({ id: 'admin.helpCenter.category' })}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={targetId} onValueChange={setTargetId}>
@@ -247,13 +294,18 @@ function CreateRedirectRuleForm() {
           onClick={handleSubmit}
         >
           <InlineSpinner visible={createRule.isPending} />
-          Add rule
+          {intl.formatMessage({ id: 'admin.settings.security.identityProviders.rolesCard.addRule' })}
         </Button>
       </div>
       {createRule.isError && (
         <p className="flex items-center gap-1 text-xs text-destructive">
           <XCircleIcon className="h-3.5 w-3.5" />
-          {createRule.error instanceof Error ? createRule.error.message : 'Could not create rule'}
+          {createRule.error instanceof Error
+            ? createRule.error.message
+            : intl.formatMessage({
+                id: 'admin.settings.helpCenter.createRuleFailed',
+                defaultMessage: 'Could not create rule',
+              })}
         </p>
       )}
     </div>
@@ -265,6 +317,7 @@ function CreateRedirectRuleForm() {
 // ============================================================================
 
 function IndexingCard({ indexable }: { indexable: boolean }) {
+  const intl = useOptionalIntl()
   const updateSeo = useUpdateHelpCenterSeo()
   const [checked, setChecked] = useState(indexable)
 
@@ -274,12 +327,28 @@ function IndexingCard({ indexable }: { indexable: boolean }) {
   }
 
   return (
-    <SettingsCard title="Indexing" description="Control whether search engines can crawl /hc.">
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'admin.settings.helpCenter.indexing',
+        defaultMessage: 'Indexing',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.helpCenter.indexingHint',
+        defaultMessage: 'Control whether search engines can crawl /hc.',
+      })}
+    >
       <SettingRows>
         <SettingRow
-          label="Allow search engines to index the help center"
+          label={intl.formatMessage({
+            id: 'admin.settings.helpCenter.indexingLabel',
+            defaultMessage: 'Allow search engines to index the help center',
+          })}
           htmlFor="hc-indexable"
-          description="Off adds a noindex tag to every /hc page and removes it from the sitemap and robots.txt"
+          description={intl.formatMessage({
+            id: 'admin.settings.helpCenter.indexingDescription',
+            defaultMessage:
+              'Off adds a noindex tag to every /hc page and removes it from the sitemap and robots.txt',
+          })}
           control={<Switch id="hc-indexable" checked={checked} onCheckedChange={handleChange} />}
         />
       </SettingRows>
@@ -292,6 +361,7 @@ function IndexingCard({ indexable }: { indexable: boolean }) {
 // ============================================================================
 
 function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
+  const intl = useOptionalIntl()
   const enableLocale = useEnableHelpCenterLocale()
   const disableLocale = useDisableHelpCenterLocale()
   const candidates = SUPPORTED_LOCALES.filter(
@@ -301,8 +371,14 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
 
   return (
     <SettingsCard
-      title="Languages"
-      description="Add a locale to translate articles and categories into it."
+      title={intl.formatMessage({
+        id: 'admin.settings.helpCenter.languages',
+        defaultMessage: 'Languages',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.helpCenter.languagesHint',
+        defaultMessage: 'Add a locale to translate articles and categories into it.',
+      })}
     >
       <div className="space-y-4">
         <ul className="divide-y divide-border/50">
@@ -310,7 +386,7 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
             <span className="text-sm font-medium">
               {LOCALE_LABELS[locales.default] ?? locales.default}
             </span>
-            <span className="text-[13px] text-muted-foreground">Default</span>
+            <span className="text-[13px] text-muted-foreground">{intl.formatMessage({ id: 'admin.channels.default' })}</span>
           </li>
           {locales.additional.map((locale) => (
             <LocaleRow
@@ -330,7 +406,12 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
               onValueChange={(v) => setPendingLocale(v as SupportedLocale)}
             >
               <SelectTrigger className="w-48">
-                <SelectValue placeholder="Add a language…" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.helpCenter.addLanguage',
+                    defaultMessage: 'Add a language…',
+                  })}
+                />
               </SelectTrigger>
               <SelectContent>
                 {candidates.map((l) => (
@@ -360,7 +441,7 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
               }}
             >
               <InlineSpinner visible={enableLocale.isPending} />
-              Add
+              {intl.formatMessage({ id: 'common.add' })}
             </Button>
           </div>
         )}
@@ -368,7 +449,10 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
           <p className="text-xs text-destructive">
             {enableLocale.error instanceof Error
               ? enableLocale.error.message
-              : 'Could not enable that locale'}
+              : intl.formatMessage({
+                  id: 'admin.settings.helpCenter.enableLocaleFailed',
+                  defaultMessage: 'Could not enable that locale',
+                })}
           </p>
         )}
       </div>
@@ -388,6 +472,7 @@ function LocaleRow({
   disabling: boolean
 }) {
   const [editing, setEditing] = useState(false)
+  const intl = useOptionalIntl()
   const [homepageTitle, setHomepageTitle] = useState(chrome?.homepageTitle ?? '')
   const [homepageDescription, setHomepageDescription] = useState(chrome?.homepageDescription ?? '')
   const [searchPlaceholder, setSearchPlaceholder] = useState(chrome?.searchPlaceholder ?? '')
@@ -409,7 +494,24 @@ function LocaleRow({
       setInvalid(null)
       return
     }
-    const error = localeChromeError(next)
+    const error = localeChromeError(next, {
+      titleRequired: intl.formatMessage({
+        id: 'admin.settings.helpCenter.errorTitleRequired',
+        defaultMessage: 'Add a homepage title.',
+      }),
+      titleLong: intl.formatMessage({
+        id: 'admin.settings.helpCenter.errorTitleLong',
+        defaultMessage: 'The homepage title can be up to 200 characters.',
+      }),
+      descriptionLong: intl.formatMessage({
+        id: 'admin.settings.helpCenter.errorDescriptionLong',
+        defaultMessage: 'The homepage description can be up to 500 characters.',
+      }),
+      searchLong: intl.formatMessage({
+        id: 'admin.settings.helpCenter.errorSearchLong',
+        defaultMessage: 'The search placeholder can be up to 200 characters.',
+      }),
+    })
     setInvalid(error)
     if (error) return
     updateChrome.mutate({ locale: locale as SupportedLocale, chrome: next })
@@ -440,22 +542,40 @@ function LocaleRow({
             value={homepageTitle}
             onChange={(e) => setHomepageTitle(e.target.value)}
             onBlur={save}
-            placeholder="Homepage title"
-            aria-label="Homepage title"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.helpCenter.homepageTitle',
+              defaultMessage: 'Homepage title',
+            })}
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.helpCenter.homepageTitle',
+              defaultMessage: 'Homepage title',
+            })}
           />
           <Input
             value={homepageDescription}
             onChange={(e) => setHomepageDescription(e.target.value)}
             onBlur={save}
-            placeholder="Homepage description"
-            aria-label="Homepage description"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.helpCenter.homepageDescription',
+              defaultMessage: 'Homepage description',
+            })}
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.helpCenter.homepageDescription',
+              defaultMessage: 'Homepage description',
+            })}
           />
           <Input
             value={searchPlaceholder}
             onChange={(e) => setSearchPlaceholder(e.target.value)}
             onBlur={save}
-            placeholder="Search placeholder"
-            aria-label="Search placeholder"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.helpCenter.searchPlaceholder',
+              defaultMessage: 'Search placeholder',
+            })}
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.helpCenter.searchPlaceholder',
+              defaultMessage: 'Search placeholder',
+            })}
           />
           {invalid && (
             <p role="alert" className="text-xs text-destructive">
@@ -478,6 +598,7 @@ function AutoTranslateCard({
   autoTranslate: HelpCenterConfig['autoTranslate']
 }) {
   const updateAutoTranslate = useUpdateHelpCenterAutoTranslate()
+  const intl = useOptionalIntl()
   const [enabled, setEnabled] = useState(autoTranslate.enabled)
   const [protectedTermsText, setProtectedTermsText] = useState(
     autoTranslate.protectedTerms.join('\n')
@@ -495,7 +616,20 @@ function AutoTranslateCard({
       setTermsError(null)
       return
     }
-    const error = protectedTermsError(terms)
+    const error = protectedTermsError(terms, (max) =>
+      intl.formatMessage(
+        max === MAX_PROTECTED_TERMS
+          ? {
+              id: 'admin.settings.helpCenter.errorTooManyTerms',
+              defaultMessage: 'Use at most {max} terms.',
+            }
+          : {
+              id: 'admin.settings.helpCenter.errorTermTooLong',
+              defaultMessage: 'Each term can be up to {max} characters.',
+            },
+        { max }
+      )
+    )
     setTermsError(error)
     if (error) return
     updateAutoTranslate.mutate({ protectedTerms: terms })
@@ -503,15 +637,28 @@ function AutoTranslateCard({
 
   return (
     <SettingsCard
-      title="Auto-translate"
-      description="Queue an AI translation draft for each enabled language when you publish an article."
+      title={intl.formatMessage({
+        id: 'admin.settings.helpCenter.autoTranslate',
+        defaultMessage: 'Auto-translate',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.helpCenter.autoTranslateHint',
+        defaultMessage:
+          'Queue an AI translation draft for each enabled language when you publish an article.',
+      })}
     >
       <div className="space-y-4">
         <SettingRows>
           <SettingRow
-            label="Auto-translate on publish"
+            label={intl.formatMessage({
+              id: 'admin.settings.helpCenter.autoTranslateOnPublish',
+              defaultMessage: 'Auto-translate on publish',
+            })}
             htmlFor="hc-auto-translate"
-            description="Writes a draft translation per enabled language, never auto-published"
+            description={intl.formatMessage({
+              id: 'admin.settings.helpCenter.autoTranslateOnPublishHint',
+              defaultMessage: 'Writes a draft translation per enabled language, never auto-published',
+            })}
             control={
               <Switch id="hc-auto-translate" checked={enabled} onCheckedChange={handleToggle} />
             }
@@ -519,9 +666,14 @@ function AutoTranslateCard({
         </SettingRows>
 
         <div className="space-y-1.5">
-          <Label htmlFor="hc-protected-terms">Protected terms</Label>
+          <Label htmlFor="hc-protected-terms">
+            {intl.formatMessage({
+              id: 'admin.settings.helpCenter.protectedTerms',
+              defaultMessage: 'Protected terms',
+            })}
+          </Label>
           <p className="text-xs text-muted-foreground">
-            One per line. Never translated (product name, technical terms).
+            {intl.formatMessage({ id: 'admin.settings.helpCenter.protectedTermsHint', defaultMessage: 'One per line. Never translated (product name, technical terms).' })}
           </p>
           <Textarea
             id="hc-protected-terms"

@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { rotateWebhookSecretFn } from '@/lib/server/functions/webhooks'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { Webhook } from '@/lib/shared/types'
 import { errorText } from '@/lib/client/error-text'
 
@@ -30,6 +31,7 @@ export function RotateWebhookSecretDialog({
   onOpenChange,
   onSecretRotated,
 }: RotateWebhookSecretDialogProps) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [isPending, startTransition] = useTransition()
@@ -49,7 +51,13 @@ export function RotateWebhookSecretDialog({
       onSecretRotated(result.secret)
       onOpenChange(false)
     } catch (err) {
-      console.error('Failed to rotate webhook secret:', err)
+      console.error(
+        intl.formatMessage({
+          id: 'admin.settings.webhooks.rotateDialog.logFailed',
+          defaultMessage: 'Failed to rotate webhook secret:',
+        }),
+        err
+      )
       setError(errorText(err, 'Failed to rotate secret'))
     }
   }
@@ -58,22 +66,38 @@ export function RotateWebhookSecretDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Rotate signing secret</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.settings.webhooks.rotateDialog.title',
+              defaultMessage: 'Rotate signing secret',
+            })}
+          </DialogTitle>
           <DialogDescription>
-            Generate a new signing secret for this webhook endpoint.
+            {intl.formatMessage({
+              id: 'admin.settings.webhooks.rotateDialog.description',
+              defaultMessage: 'Generate a new signing secret for this webhook endpoint.',
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="py-4">
           <WarningBox
             variant="warning"
-            title="The old secret will stop working immediately"
+            title={intl.formatMessage({
+              id: 'admin.settings.webhooks.rotateDialog.oldSecretWarning',
+              defaultMessage: 'The old secret will stop working immediately',
+            })}
             description="Your endpoint will need to use the new secret to verify webhook signatures. Make sure to update your code before rotating."
           />
 
           <div className="mt-4 rounded-lg border p-3 bg-muted/30">
             <p className="text-xs text-muted-foreground">
-              <strong>Endpoint:</strong>{' '}
+              <strong>
+                {intl.formatMessage({
+                  id: 'admin.settings.webhooks.rotateDialog.endpoint',
+                  defaultMessage: 'Endpoint:',
+                })}
+              </strong>{' '}
               <code className="font-mono text-foreground break-all">{webhook.url}</code>
             </p>
           </div>
@@ -88,10 +112,15 @@ export function RotateWebhookSecretDialog({
             onClick={() => onOpenChange(false)}
             disabled={isPending}
           >
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button onClick={handleRotate} disabled={isPending}>
-            {isPending ? 'Rotating…' : 'Rotate secret'}
+            {isPending
+              ? intl.formatMessage({ id: 'apiKeys.rotate.pending', defaultMessage: 'Rotating…' })
+              : intl.formatMessage({
+                  id: 'admin.settings.webhooks.editDialog.rotateSecret',
+                  defaultMessage: 'Rotate secret',
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

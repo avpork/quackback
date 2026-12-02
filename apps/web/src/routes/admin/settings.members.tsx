@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { MembersTab } from '@/components/admin/settings/team/members-tab'
 import { TeamsTab } from '@/components/admin/settings/teams/teams-tab'
 import { RolesTab } from '@/components/admin/settings/team/roles-tab'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 const TABS = ['members', 'teams', 'roles'] as const
@@ -51,6 +52,7 @@ export const Route = createFileRoute('/admin/settings/members')({
 })
 
 function MembersPage() {
+  const intl = useOptionalIntl()
   const { currentMember, canManageTeams, canManageMembers } = Route.useLoaderData()
   const { tab: requested = 'members', q } = Route.useSearch()
   const tab = requested === 'teams' && !canManageTeams ? 'members' : requested
@@ -70,9 +72,26 @@ function MembersPage() {
     >
       <Tabs value={tab} onValueChange={setTab} variant="line" className="space-y-6">
         <TabsList>
-          <TabsTrigger value="members">Members</TabsTrigger>
-          {canManageTeams && <TabsTrigger value="teams">Teams</TabsTrigger>}
-          <TabsTrigger value="roles">Roles</TabsTrigger>
+          <TabsTrigger value="members">
+            {intl.formatMessage({
+              id: 'admin.routes.members.tabMembers',
+              defaultMessage: 'Members',
+            })}
+          </TabsTrigger>
+          {canManageTeams && (
+            <TabsTrigger value="teams">
+              {intl.formatMessage({
+                id: 'inbox.nav.section.teams',
+                defaultMessage: 'Teams',
+              })}
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="roles">
+            {intl.formatMessage({
+              id: 'admin.team.roles.title',
+              defaultMessage: 'Roles',
+            })}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="members">
           <MembersTab

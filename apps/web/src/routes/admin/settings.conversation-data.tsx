@@ -7,6 +7,7 @@ import { SettingsPage } from '@/components/admin/settings/settings-page'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ConversationAttributesList } from '@/components/admin/settings/conversation-data/conversation-attributes-list'
 import { ConversationTagsManager } from '@/components/admin/settings/conversation-data/conversation-tags-manager'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 const searchSchema = z.object({
@@ -31,6 +32,7 @@ export const Route = createFileRoute('/admin/settings/conversation-data')({
 })
 
 function ConversationDataPage() {
+  const intl = useOptionalIntl()
   const search = Route.useSearch()
   const tab: ConversationDataTab = search.tab ?? 'attributes'
   const navigate = useNavigate()
@@ -51,8 +53,18 @@ function ConversationDataPage() {
         className="space-y-6"
       >
         <TabsList>
-          <TabsTrigger value="attributes">Attributes</TabsTrigger>
-          <TabsTrigger value="tags">Tags</TabsTrigger>
+          <TabsTrigger value="attributes">
+            {intl.formatMessage({
+              id: 'admin.users.detail.attributes',
+              defaultMessage: 'Attributes',
+            })}
+          </TabsTrigger>
+          <TabsTrigger value="tags">
+            {intl.formatMessage({
+              id: 'portal.postDetail.metadata.tags',
+              defaultMessage: 'Tags',
+            })}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="attributes" className="space-y-6">
           <ConversationAttributesList />

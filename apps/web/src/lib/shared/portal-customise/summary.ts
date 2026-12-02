@@ -15,7 +15,13 @@ import { cornersName, fontName } from './font-shape-names'
 
 export interface SummaryRow {
   label: string
+  /** Catalog keys for `label` / `value`; the card formats through them when they
+   *  are set. Optional because this module also builds rows whose text is already
+   *  final (a pluralised sentence, a computed count), and `portalSummary` does not
+   *  currently set them — the English is the default. */
+  labelId?: string
   value: string
+  valueId?: string
   /** A colour swatch beside the value. */
   swatch?: string
 }

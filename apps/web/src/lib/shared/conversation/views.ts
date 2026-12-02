@@ -97,6 +97,21 @@ export const CONVERSATION_SORT_LABELS: Record<ConversationSort, string> = {
   sla: 'SLA breach soonest',
 }
 
+/**
+ * Catalog ids for {@link CONVERSATION_SORT_LABELS}. The surface that renders an
+ * option formats it as `intl.formatMessage({ id, defaultMessage: label })`, so
+ * the English stays the source of truth for the default message.
+ */
+export const CONVERSATION_SORT_LABEL_IDS: Record<ConversationSort, string> = {
+  relevance: 'inbox.sort.relevance',
+  recent: 'inbox.sort.recent',
+  oldest: 'inbox.sort.oldest',
+  created: 'inbox.sort.created',
+  waiting: 'inbox.sort.waiting',
+  priority: 'inbox.sort.priority',
+  sla: 'inbox.sort.sla',
+}
+
 // ── Rules ────────────────────────────────────────────────────────────────────
 
 export const MAX_VIEW_RULES = 15

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { TimeAgo } from '@/components/ui/time-ago'
 import { toast } from 'sonner'
 import { settingsQueries } from '@/lib/client/queries/settings'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const IN_FLIGHT_STATUSES = new Set(['pending', 'running'])
 
@@ -14,6 +15,7 @@ const IN_FLIGHT_STATUSES = new Set(['pending', 'running'])
  * list, so starting a run here immediately polls/disables everywhere.
  */
 export function ExportWorkspaceAction() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -23,22 +25,41 @@ export function ExportWorkspaceAction() {
       query.state.data?.some((r) => IN_FLIGHT_STATUSES.has(r.status)) ? 2000 : false,
   })
   const activeRun = runs?.find((r) => IN_FLIGHT_STATUSES.has(r.status))
+  const startFailed = intl.formatMessage({
+    id: 'admin.settings.imports.exportAction.startFailed',
+    defaultMessage: 'Could not start the export. Please try again.',
+  })
 
   async function startExport() {
     setIsSubmitting(true)
     try {
       const res = await fetch('/api/export/workspace', { method: 'POST' })
       if (res.status === 202) {
-        toast.success('Export started. It will appear below in a moment.')
+        toast.success(
+          intl.formatMessage({
+            id: 'admin.settings.imports.exportAction.started',
+            defaultMessage: 'Export started. It will appear below in a moment.',
+          })
+        )
       } else if (res.status === 409) {
-        toast.info('An export is already running.')
+        toast.info(
+          intl.formatMessage({
+            id: 'admin.settings.imports.exportAction.alreadyRunning',
+            defaultMessage: 'An export is already running.',
+          })
+        )
       } else if (res.status === 403) {
-        toast.error('Only admins can export workspace data.')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.settings.imports.exportAction.adminsOnly',
+            defaultMessage: 'Only admins can export workspace data.',
+          })
+        )
       } else {
-        toast.error('Could not start the export. Please try again.')
+        toast.error(startFailed)
       }
     } catch {
-      toast.error('Could not start the export. Please try again.')
+      toast.error(startFailed)
     } finally {
       setIsSubmitting(false)
       await queryClient.invalidateQueries({ queryKey: ['export-runs'] })
@@ -49,11 +70,23 @@ export function ExportWorkspaceAction() {
     <div className="flex items-center gap-3">
       <Button onClick={startExport} disabled={isSubmitting || activeRun != null}>
         <ArrowDownTrayIcon className="size-4" />
-        {activeRun ? 'Exporting…' : 'Export'}
+        {activeRun
+          ? intl.formatMessage({
+              id: 'admin.status.subscribers.exporting',
+              defaultMessage: 'Exporting…',
+            })
+          : intl.formatMessage({
+              id: 'admin.settings.imports.exportAction.export',
+              defaultMessage: 'Export',
+            })}
       </Button>
       {activeRun && (
         <span className="text-sm text-muted-foreground">
-          started <TimeAgo date={activeRun.createdAt} locale="en" />
+          {intl.formatMessage({
+            id: 'admin.settings.imports.exportAction.startedLabel',
+            defaultMessage: 'started',
+          })}{' '}
+          <TimeAgo date={activeRun.createdAt} locale="en" />
         </span>
       )}
     </div>

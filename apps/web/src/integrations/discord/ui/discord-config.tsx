@@ -14,6 +14,7 @@ import {
   type NotificationChannel,
   type EventConfig,
 } from '@/components/admin/settings/integrations/shared/notification-channel-router'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface EventMapping {
   id: string
@@ -32,39 +33,89 @@ interface DiscordConfigProps {
 const DISCORD_EVENT_CONFIG: EventConfig[] = [
   {
     id: 'post.created',
-    label: 'New post submitted',
-    shortLabel: 'New post',
-    description: 'When someone submits a new post',
+    label: intl.formatMessage({
+      id: 'integrations.events.eventPostCreated',
+      defaultMessage: 'New post submitted',
+    }),
+    shortLabel: intl.formatMessage({
+      id: 'integrations.events.eventPostCreatedShort',
+      defaultMessage: 'New post',
+    }),
+    description: intl.formatMessage({
+      id: 'integrations.events.eventPostCreatedHint',
+      defaultMessage: 'When someone submits a new post',
+    }),
     group: 'Feedback',
+    groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'post.status_changed',
-    label: 'Post status changed',
-    shortLabel: 'Status',
-    description: "When a post's status is updated",
+    label: intl.formatMessage({
+      id: 'integrations.events.eventPostStatus',
+      defaultMessage: 'Post status changed',
+    }),
+    shortLabel: intl.formatMessage({
+      id: 'integrations.events.eventPostStatusShort',
+      defaultMessage: 'Status',
+    }),
+    description: intl.formatMessage({
+      id: 'integrations.events.eventPostStatusHint',
+      defaultMessage: "When a post's status is updated",
+    }),
     group: 'Feedback',
+    groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'comment.created',
-    label: 'New comment posted',
-    shortLabel: 'Comment',
-    description: 'When someone comments on a post',
+    label: intl.formatMessage({
+      id: 'integrations.events.eventComment',
+      defaultMessage: 'New comment posted',
+    }),
+    shortLabel: intl.formatMessage({
+      id: 'integrations.events.eventCommentShort',
+      defaultMessage: 'Comment',
+    }),
+    description: intl.formatMessage({
+      id: 'integrations.events.eventCommentHint',
+      defaultMessage: 'When someone comments on a post',
+    }),
     group: 'Feedback',
+    groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'conversation.created',
-    label: 'New conversation',
-    shortLabel: 'New chat',
-    description: 'When a customer starts a conversation. Quotes their first message.',
+    label: intl.formatMessage({
+      id: 'integrations.events.eventConversation',
+      defaultMessage: 'New conversation',
+    }),
+    shortLabel: intl.formatMessage({
+      id: 'integrations.events.eventConversationShort',
+      defaultMessage: 'New chat',
+    }),
+    description: intl.formatMessage({
+      id: 'integrations.events.eventConversationHint',
+      defaultMessage: 'When a customer starts a conversation. Quotes their first message.',
+    }),
     group: 'Support',
+    groupId: 'integrations.events.groupSupport',
   },
   {
     id: 'message.created',
-    label: 'Customer message',
-    shortLabel: 'Message',
-    description:
-      'When a customer sends a message. Skipped while their assigned teammate is online.',
+    label: intl.formatMessage({
+      id: 'integrations.events.eventMessage',
+      defaultMessage: 'Customer message',
+    }),
+    shortLabel: intl.formatMessage({
+      id: 'integrations.events.eventMessageShort',
+      defaultMessage: 'Message',
+    }),
+    description: intl.formatMessage({
+      id: 'integrations.events.eventMessageHint',
+      defaultMessage:
+        'When a customer sends a message. Skipped while their assigned teammate is online.',
+    }),
     group: 'Support',
+    groupId: 'integrations.events.groupSupport',
   },
 ]
 
@@ -97,6 +148,7 @@ export function DiscordConfig({
   enabled,
 }: DiscordConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const {
     channels,
     loading: loadingChannels,
@@ -139,10 +191,16 @@ export function DiscordConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Notifications enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.discord.enabled',
+              defaultMessage: 'Notifications enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all Discord notifications
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.discord.enabledHint',
+              defaultMessage: 'Turn off to pause all Discord notifications',
+            })}
           </p>
         </div>
         <Switch
@@ -157,9 +215,17 @@ export function DiscordConfig({
 
       <div className="space-y-3">
         <div>
-          <Label className="text-base font-medium">Notification routing</Label>
+          <Label className="text-base font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.discord.routing',
+              defaultMessage: 'Notification routing',
+            })}
+          </Label>
           <p className="text-xs text-muted-foreground">
-            Choose which events reach each Discord channel
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.discord.routingHint',
+              defaultMessage: 'Choose which events reach each Discord channel',
+            })}
           </p>
         </div>
 
@@ -183,7 +249,12 @@ export function DiscordConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.discord.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

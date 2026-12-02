@@ -13,6 +13,7 @@ import {
   PHPIcon,
 } from '@/components/admin/settings/lang-icons'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { useCopyToClipboard } from '@/lib/client/hooks/use-copy-to-clipboard'
 
@@ -202,16 +203,40 @@ const FRAMEWORK_ICONS: Record<string, (props: { className?: string }) => React.R
 }
 
 const WEBHOOK_EVENTS = [
-  { id: 'post.created', label: 'New post' },
-  { id: 'post.status_changed', label: 'Status changed' },
-  { id: 'comment.created', label: 'New comment' },
-  { id: 'changelog.published', label: 'Changelog published' },
+  { id: 'post.created', labelId: 'admin.feedback.postForm.newPost', label: 'New post' },
+  {
+    id: 'post.status_changed',
+    labelId: 'portal.settings.notifications.type.statusChanged.label',
+    label: 'Status changed',
+  },
+  {
+    id: 'comment.created',
+    labelId: 'portal.settings.notifications.type.newComment.label',
+    label: 'New comment',
+  },
+  {
+    id: 'changelog.published',
+    labelId: 'portal.settings.notifications.type.changelogPublished.label',
+    label: 'Changelog published',
+  },
 ] as const
 
 const WEBHOOK_HEADERS = [
-  { name: 'X-Quackback-Signature', desc: 'HMAC-SHA256 signature' },
-  { name: 'X-Quackback-Timestamp', desc: 'Unix epoch seconds' },
-  { name: 'X-Quackback-Event', desc: 'Event type' },
+  {
+    name: 'X-Quackback-Signature',
+    descId: 'admin.settings.webhooks.guide.header.signature',
+    desc: 'HMAC-SHA256 signature',
+  },
+  {
+    name: 'X-Quackback-Timestamp',
+    descId: 'admin.settings.webhooks.guide.header.timestamp',
+    desc: 'Unix epoch seconds',
+  },
+  {
+    name: 'X-Quackback-Event',
+    descId: 'admin.settings.webhooks.guide.header.event',
+    desc: 'Event type',
+  },
 ] as const
 
 // ——————————————————————————————————————————————————
@@ -220,10 +245,14 @@ const WEBHOOK_HEADERS = [
 
 /** The guide is documentation: a quiet link opens it, so it never competes with the list. */
 export function WebhookVerificationGuide() {
+  const intl = useOptionalIntl()
   return (
     <Collapsible>
       <CollapsibleTrigger className={`${INLINE_LINK} text-[13px]`}>
-        How to verify signatures
+        {intl.formatMessage({
+          id: 'admin.settings.webhooks.guide.trigger',
+          defaultMessage: 'How to verify signatures',
+        })}
       </CollapsibleTrigger>
       <CollapsibleContent>
         <div className="pt-3">
@@ -235,6 +264,7 @@ export function WebhookVerificationGuide() {
 }
 
 function VerificationCard() {
+  const intl = useOptionalIntl()
   const [selectedFramework, setSelectedFramework] = useState('node')
   const { copied: copiedCode, copy: copyCode } = useCopyToClipboard()
 
@@ -256,9 +286,17 @@ function VerificationCard() {
         <div className="flex flex-col border-b border-border divide-y divide-border">
           {/* Header */}
           <div className="p-5">
-            <h3 className="text-sm font-semibold text-foreground">Signature verification</h3>
+            <h3 className="text-sm font-semibold text-foreground">
+              {intl.formatMessage({
+                id: 'admin.settings.webhooks.guide.title',
+                defaultMessage: 'Signature verification',
+              })}
+            </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Verify webhook deliveries are authentic
+              {intl.formatMessage({
+                id: 'admin.settings.webhooks.guide.subtitle',
+                defaultMessage: 'Verify webhook deliveries are authentic',
+              })}
             </p>
           </div>
 
@@ -268,12 +306,20 @@ function VerificationCard() {
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold shrink-0">
                 1
               </span>
-              <span className="text-xs font-medium text-foreground">How it works</span>
+              <span className="text-xs font-medium text-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.webhooks.guide.howItWorks',
+                  defaultMessage: 'How it works',
+                })}
+              </span>
             </div>
             <div className="ml-7 space-y-2">
               <p className="text-[11px] text-muted-foreground">
-                Each delivery includes an HMAC-SHA256 signature computed from your signing secret.
-                Verify the signature and check the timestamp to prevent replay attacks.
+                {intl.formatMessage({
+                  id: 'admin.settings.webhooks.guide.howItWorksBody',
+                  defaultMessage:
+                    'Each delivery includes an HMAC-SHA256 signature computed from your signing secret. Verify the signature and check the timestamp to prevent replay attacks.',
+                })}
               </p>
               <div className="space-y-1">
                 {WEBHOOK_HEADERS.map((header) => (
@@ -284,7 +330,9 @@ function VerificationCard() {
                     <code className="text-xs font-mono text-foreground bg-muted/30 border border-border/50 rounded px-1.5 py-0.5 shrink-0">
                       {header.name}
                     </code>
-                    <span className="text-xs text-muted-foreground">{header.desc}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {intl.formatMessage({ id: header.descId, defaultMessage: header.desc })}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -297,7 +345,12 @@ function VerificationCard() {
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold shrink-0">
                 2
               </span>
-              <span className="text-xs font-medium text-foreground">Events</span>
+              <span className="text-xs font-medium text-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.channelRouter.events',
+                  defaultMessage: 'Events',
+                })}
+              </span>
             </div>
             <div className="ml-7 flex flex-wrap gap-1">
               {WEBHOOK_EVENTS.map((event) => (
@@ -306,7 +359,7 @@ function VerificationCard() {
                   className="text-xs font-mono bg-muted/50 text-muted-foreground px-1.5 py-0.5 rounded"
                   title={event.id}
                 >
-                  {event.label}
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
                 </span>
               ))}
             </div>
@@ -319,8 +372,18 @@ function VerificationCard() {
                 3
               </span>
               <div>
-                <span className="text-xs font-medium text-foreground">Choose your framework</span>
-                <p className="text-[11px] text-muted-foreground">Copy the verification function</p>
+                <span className="text-xs font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.webhooks.guide.chooseFramework',
+                    defaultMessage: 'Choose your framework',
+                  })}
+                </span>
+                <p className="text-[11px] text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.webhooks.guide.copyFunction',
+                    defaultMessage: 'Copy the verification function',
+                  })}
+                </p>
               </div>
             </div>
 
@@ -351,14 +414,27 @@ function VerificationCard() {
 
           {/* Payload format note */}
           <div className="p-5 space-y-1.5">
-            <span className="text-xs font-medium text-foreground">Payload format</span>
+            <span className="text-xs font-medium text-foreground">
+              {intl.formatMessage({
+                id: 'admin.settings.webhooks.guide.payloadFormat',
+                defaultMessage: 'Payload format',
+              })}
+            </span>
             <p className="text-[11px] text-muted-foreground">
-              Deliveries are JSON with{' '}
-              <code className="text-xs bg-muted/50 px-1 py-0.5 rounded font-mono">id</code>,{' '}
-              <code className="text-xs bg-muted/50 px-1 py-0.5 rounded font-mono">type</code>,{' '}
-              <code className="text-xs bg-muted/50 px-1 py-0.5 rounded font-mono">createdAt</code>,
-              and <code className="text-xs bg-muted/50 px-1 py-0.5 rounded font-mono">data</code>{' '}
-              fields. Your endpoint must respond with a 2xx status within 5 seconds.
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.webhooks.guide.payloadBody',
+                  defaultMessage:
+                    'Deliveries are JSON with <code>id</code>, <code>type</code>, <code>createdAt</code>, and <code>data</code> fields. Your endpoint must respond with a 2xx status within 5 seconds.',
+                },
+                {
+                  code: (chunks) => (
+                    <code className="text-xs bg-muted/50 px-1 py-0.5 rounded font-mono">
+                      {chunks}
+                    </code>
+                  ),
+                }
+              )}
             </p>
           </div>
         </div>
@@ -383,12 +459,19 @@ function VerificationCard() {
               {copiedCode ? (
                 <>
                   <CheckIcon className="h-3 w-3 text-success" />
-                  <span className="text-success">Copied</span>
+                  <span className="text-success">
+                    {intl.formatMessage({ id: 'ui.dnsRecord.copied', defaultMessage: 'Copied' })}
+                  </span>
                 </>
               ) : (
                 <>
                   <ClipboardDocumentIcon className="h-3 w-3" />
-                  <span>Copy</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.security.sso.recoveryCodes.copy',
+                      defaultMessage: 'Copy',
+                    })}
+                  </span>
                 </>
               )}
             </button>

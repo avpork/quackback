@@ -93,8 +93,12 @@ export interface ScalarAttribute {
 export interface BuiltinAttributeField {
   key: string
   label: string
+  /** Catalog key for `label`; absent for fields that carry no catalog entry. */
+  labelId?: string
   type: string
   description?: string
+  /** Catalog key for `description`. */
+  descriptionId?: string
 }
 
 /** The copy that differs between the entities a list serves. */
@@ -193,7 +197,14 @@ function AttributeFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Edit attribute' : copy.createTitle}</DialogTitle>
+          <DialogTitle>
+            {isEditing
+              ? intl.formatMessage({
+                  id: 'admin.settings.workspace.attributes.editTitle',
+                  defaultMessage: 'Edit attribute',
+                })
+              : copy.createTitle}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -339,7 +350,20 @@ function AttributeFormDialog({
               {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!canSubmit || isPending}>
-              {isPending ? 'Saving…' : isEditing ? 'Save changes' : 'Create attribute'}
+              {isPending
+                ? intl.formatMessage({
+                    id: 'admin.settings.integrations.credentials.saving',
+                    defaultMessage: 'Saving…',
+                  })
+                : isEditing
+                  ? intl.formatMessage({
+                      id: 'admin.segments.saveChanges',
+                      defaultMessage: 'Save changes',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.settings.workspace.attributes.create',
+                      defaultMessage: 'Create attribute',
+                    })}
             </Button>
           </DialogFooter>
         </form>
@@ -401,10 +425,14 @@ export function ScalarAttributeList<T extends ScalarAttribute>({
   const items: AttributeListItem[] = [
     ...builtinFields.map((f) => ({
       id: `builtin:${f.key}`,
-      label: f.label,
+      label: f.labelId
+        ? intl.formatMessage({ id: f.labelId, defaultMessage: f.label })
+        : f.label,
       attrKey: f.key,
       typeLabel: typeLabel(f.type, null, intl),
-      description: f.description,
+      description: f.descriptionId
+        ? intl.formatMessage({ id: f.descriptionId, defaultMessage: f.description ?? '' })
+        : f.description,
       builtin: true,
     })),
     ...attributes.map((a) => ({

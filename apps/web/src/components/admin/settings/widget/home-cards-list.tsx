@@ -37,6 +37,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type {
   WidgetCardAudience,
   WidgetHomeCard,
@@ -83,6 +84,7 @@ interface HomeCardsListProps {
  * editor in a dialog; every card field stays editable there.
  */
 export function HomeCardsList({ cards, onChange, disabled = false }: HomeCardsListProps) {
+  const intl = useOptionalIntl()
   const dndId = useId()
   const [editingId, setEditingId] = useState<string | null>(null)
   const sensors = useSensors(
@@ -107,7 +109,12 @@ export function HomeCardsList({ cards, onChange, disabled = false }: HomeCardsLi
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">Home cards</Label>
+        <Label className="text-sm font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.widget.homeCards.title',
+            defaultMessage: 'Home cards',
+          })}
+        </Label>
         <Button
           variant="outline"
           size="sm"
@@ -117,7 +124,10 @@ export function HomeCardsList({ cards, onChange, disabled = false }: HomeCardsLi
           }
         >
           <PlusIcon className="size-3.5 me-1.5" />
-          Add link card
+          {intl.formatMessage({
+            id: 'admin.settings.widget.homeCards.addLinkCard',
+            defaultMessage: 'Add link card',
+          })}
         </Button>
       </div>
 
@@ -140,12 +150,27 @@ export function HomeCardsList({ cards, onChange, disabled = false }: HomeCardsLi
                       badges={card.enabled === false ? <StateBadge state="off" /> : undefined}
                       actionsLabel={rowTitle(card)}
                       actions={[
-                        { label: 'Edit', onSelect: () => setEditingId(card.id) },
+                        {
+                          label: intl.formatMessage({
+                            id: 'common.edit',
+                            defaultMessage: 'Edit',
+                          }),
+                          onSelect: () => setEditingId(card.id),
+                        },
                         ...(card.type === 'link'
                           ? []
                           : [
                               {
-                                label: card.enabled === false ? 'Show' : 'Hide',
+                                label:
+                                  card.enabled === false
+                                    ? intl.formatMessage({
+                                        id: 'portal.feedback.panel.show',
+                                        defaultMessage: 'Show',
+                                      })
+                                    : intl.formatMessage({
+                                        id: 'admin.settings.widget.homeCards.hide',
+                                        defaultMessage: 'Hide',
+                                      }),
                                 disabled,
                                 onSelect: () =>
                                   updateCard(card.id, { enabled: card.enabled === false }),
@@ -154,7 +179,10 @@ export function HomeCardsList({ cards, onChange, disabled = false }: HomeCardsLi
                         ...(card.type === 'link'
                           ? [
                               {
-                                label: 'Remove',
+                                label: intl.formatMessage({
+                                  id: 'ui.remove',
+                                  defaultMessage: 'Remove',
+                                }),
                                 destructive: true,
                                 disabled,
                                 onSelect: () => onChange(cards.filter((c) => c.id !== card.id)),
@@ -172,7 +200,10 @@ export function HomeCardsList({ cards, onChange, disabled = false }: HomeCardsLi
       </div>
 
       <p className="text-[13px] text-muted-foreground">
-        Drag to reorder. Built-in cards hide when their section is off.
+        {intl.formatMessage({
+          id: 'admin.settings.widget.homeCards.reorderHint',
+          defaultMessage: 'Drag to reorder. Built-in cards hide when their section is off.',
+        })}
       </p>
 
       {editing && (
@@ -202,6 +233,7 @@ function EditCardDialog({
   onClose: () => void
   onSave: (patch: Partial<WidgetHomeCard>) => void
 }) {
+  const intl = useOptionalIntl()
   const [title, setTitle] = useState(card.title ?? '')
   const [subtitle, setSubtitle] = useState(card.subtitle ?? '')
   const [url, setUrl] = useState(card.url ?? '')
@@ -223,34 +255,63 @@ function EditCardDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Edit {CARD_TYPE_LABEL[card.type].toLowerCase()} card</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.widget.homeCards.editCardTitle',
+                defaultMessage: 'Edit {cardType} card',
+              },
+              { cardType: CARD_TYPE_LABEL[card.type].toLowerCase() }
+            )}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="home-card-title">Title</Label>
+            <Label htmlFor="home-card-title">
+              {intl.formatMessage({
+                id: 'portal.postDetail.edit.titlePlaceholder',
+                defaultMessage: 'Title',
+              })}
+            </Label>
             <Input
               id="home-card-title"
               value={title}
               maxLength={80}
-              placeholder="Default"
+              placeholder={intl.formatMessage({
+                id: 'admin.channels.default',
+                defaultMessage: 'Default',
+              })}
               onChange={(e) => setTitle(e.target.value)}
               disabled={disabled}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="home-card-subtitle">Subtitle</Label>
+            <Label htmlFor="home-card-subtitle">
+              {intl.formatMessage({
+                id: 'admin.settings.widget.homeCards.subtitle',
+                defaultMessage: 'Subtitle',
+              })}
+            </Label>
             <Input
               id="home-card-subtitle"
               value={subtitle}
               maxLength={160}
-              placeholder="Default"
+              placeholder={intl.formatMessage({
+                id: 'admin.channels.default',
+                defaultMessage: 'Default',
+              })}
               onChange={(e) => setSubtitle(e.target.value)}
               disabled={disabled}
             />
           </div>
           {isLink && (
             <div className="space-y-2">
-              <Label htmlFor="home-card-url">URL</Label>
+              <Label htmlFor="home-card-url">
+                {intl.formatMessage({
+                  id: 'admin.settings.widget.homeCards.url',
+                  defaultMessage: 'URL',
+                })}
+              </Label>
               <Input
                 id="home-card-url"
                 value={url}
@@ -262,7 +323,12 @@ function EditCardDialog({
             </div>
           )}
           <div className="space-y-2">
-            <Label htmlFor="home-card-audience">Audience</Label>
+            <Label htmlFor="home-card-audience">
+              {intl.formatMessage({
+                id: 'admin.helpCenter.audience.label',
+                defaultMessage: 'Audience',
+              })}
+            </Label>
             <Select
               value={audience}
               onValueChange={(val: WidgetCardAudience) => setAudience(val)}
@@ -282,10 +348,13 @@ function EditCardDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={disabled}>
-              Save changes
+              {intl.formatMessage({
+                id: 'admin.feedback.postModal.saveChanges',
+                defaultMessage: 'Save changes',
+              })}
             </Button>
           </DialogFooter>
         </form>
@@ -302,6 +371,7 @@ function SortableCardRow({
   id: string
   children: (grip: ReactNode) => ReactNode
 }) {
+  const intl = useOptionalIntl()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   })
@@ -309,7 +379,10 @@ function SortableCardRow({
     <button
       type="button"
       className="cursor-grab touch-none text-muted-foreground/70 active:cursor-grabbing"
-      aria-label="Reorder card"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.widget.homeCards.reorderCard',
+        defaultMessage: 'Reorder card',
+      })}
       {...attributes}
       {...listeners}
     >

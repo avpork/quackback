@@ -13,6 +13,7 @@
 import { useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { DestinationPicker } from '@/components/admin/settings/integrations/shared/destination-picker'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface TemplateConfigProps {
   integrationId: string
@@ -23,12 +24,18 @@ interface TemplateConfigProps {
 
 export function TemplateConfig({ initialConfig, enabled }: TemplateConfigProps) {
   const [projectId, setProjectId] = useState(initialConfig.projectId ?? '')
+  const intl = useOptionalIntl()
   const [issueTypeId, setIssueTypeId] = useState(initialConfig.issueTypeId ?? '')
 
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label>Project</Label>
+        <Label>
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.template.project',
+            defaultMessage: 'Project',
+          })}
+        </Label>
         <DestinationPicker
           integrationType="template"
           kind="project"
@@ -42,7 +49,12 @@ export function TemplateConfig({ initialConfig, enabled }: TemplateConfigProps) 
       </div>
 
       <div className="space-y-1.5">
-        <Label>Issue type</Label>
+        <Label>
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.template.issueType',
+            defaultMessage: 'Issue type',
+          })}
+        </Label>
         <DestinationPicker
           integrationType="template"
           kind="issue-type"

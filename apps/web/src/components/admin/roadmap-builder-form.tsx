@@ -9,6 +9,7 @@ import type { RoadmapView } from '@/lib/client/hooks/use-roadmaps-query'
 import type { PostStatusEntity } from '@/lib/shared/db-types'
 import type { BoardId, PostStatusId, PostTagId, RoadmapColumnId, SegmentId } from '@quackback/ids'
 import type { RoadmapFrequency, RoadmapType, RoadmapVisibility } from '@/lib/shared/roadmap-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface RoadmapBuilderValue {
   name: string
@@ -117,6 +118,7 @@ export function RoadmapBuilderForm({
   onCancel,
   onSubmit,
 }: RoadmapBuilderFormProps) {
+  const intl = useOptionalIntl()
   const [name, setName] = useState(roadmap?.name ?? '')
   const [description, setDescription] = useState(roadmap?.description ?? '')
   const [type, setType] = useState<RoadmapType>(roadmap?.type ?? 'column')
@@ -190,66 +192,137 @@ export function RoadmapBuilderForm({
         <div className="space-y-5 pe-3">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="roadmap-name">Name</Label>
+              <Label htmlFor="roadmap-name">
+                {intl.formatMessage({
+                  id: 'admin.settings.roadmap.name',
+                  defaultMessage: 'Name',
+                })}
+              </Label>
               <Input
                 id="roadmap-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="Product roadmap"
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.roadmap.namePlaceholder',
+                  defaultMessage: 'Product roadmap',
+                })}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="roadmap-type">Layout</Label>
+              <Label htmlFor="roadmap-type">
+                {intl.formatMessage({
+                  id: 'admin.settings.roadmap.layout',
+                  defaultMessage: 'Layout',
+                })}
+              </Label>
               <select
                 id="roadmap-type"
                 className={selectClass}
                 value={type}
                 onChange={(event) => setType(event.target.value as RoadmapType)}
               >
-                <option value="column">Status columns</option>
-                <option value="date">Date periods</option>
+                <option value="column">
+                  {intl.formatMessage({
+                    id: 'admin.settings.roadmap.layout.columns',
+                    defaultMessage: 'Status columns',
+                  })}
+                </option>
+                <option value="date">
+                  {intl.formatMessage({
+                    id: 'admin.settings.roadmap.layout.periods',
+                    defaultMessage: 'Date periods',
+                  })}
+                </option>
               </select>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="roadmap-description">Description</Label>
+            <Label htmlFor="roadmap-description">
+              {intl.formatMessage({
+                id: 'admin.settings.roadmap.description',
+                defaultMessage: 'Description',
+              })}
+            </Label>
             <Input
               id="roadmap-description"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="What this view communicates"
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.roadmap.descriptionPlaceholder',
+                defaultMessage: 'What this view communicates',
+              })}
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             {type === 'date' && (
               <div className="space-y-2">
-                <Label htmlFor="roadmap-frequency">Frequency</Label>
+                <Label htmlFor="roadmap-frequency">
+                  {intl.formatMessage({
+                    id: 'admin.settings.roadmap.frequency',
+                    defaultMessage: 'Frequency',
+                  })}
+                </Label>
                 <select
                   id="roadmap-frequency"
                   className={selectClass}
                   value={frequency}
                   onChange={(event) => setFrequency(event.target.value as RoadmapFrequency)}
                 >
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="semiannual">Semiannual</option>
+                  <option value="monthly">
+                    {intl.formatMessage({
+                      id: 'admin.settings.roadmap.frequency.monthly',
+                      defaultMessage: 'Monthly',
+                    })}
+                  </option>
+                  <option value="quarterly">
+                    {intl.formatMessage({
+                      id: 'admin.settings.roadmap.frequency.quarterly',
+                      defaultMessage: 'Quarterly',
+                    })}
+                  </option>
+                  <option value="semiannual">
+                    {intl.formatMessage({
+                      id: 'admin.settings.roadmap.frequency.semiannual',
+                      defaultMessage: 'Semiannual',
+                    })}
+                  </option>
                 </select>
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="roadmap-visibility">Visibility</Label>
+              <Label htmlFor="roadmap-visibility">
+                {intl.formatMessage({
+                  id: 'admin.settings.roadmap.visibility',
+                  defaultMessage: 'Visibility',
+                })}
+              </Label>
               <select
                 id="roadmap-visibility"
                 className={selectClass}
                 value={visibility}
                 onChange={(event) => setVisibility(event.target.value as RoadmapVisibility)}
               >
-                <option value="public">Public</option>
-                <option value="team">Team only</option>
-                <option value="segment">Customer segments</option>
+                <option value="public">
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.category.public',
+                    defaultMessage: 'Public',
+                  })}
+                </option>
+                <option value="team">
+                  {intl.formatMessage({
+                    id: 'portal.profile.teamStrip.label',
+                    defaultMessage: 'Team only',
+                  })}
+                </option>
+                <option value="segment">
+                  {intl.formatMessage({
+                    id: 'admin.settings.roadmap.visibility.segments',
+                    defaultMessage: 'Customer segments',
+                  })}
+                </option>
               </select>
             </div>
           </div>
@@ -257,39 +330,72 @@ export function RoadmapBuilderForm({
           {visibility === 'segment' && (
             <div className="rounded-lg border border-border/60 p-3">
               <FilterOptions
-                label="Visible to"
+                label={intl.formatMessage({
+                  id: 'admin.settings.roadmap.visibleTo',
+                  defaultMessage: 'Visible to',
+                })}
                 options={segments}
                 selected={visibleSegmentIds}
                 onChange={setVisibleSegmentIds}
               />
               {!visibleSegmentIds.length && (
-                <p className="mt-2 text-xs text-destructive">Select at least one segment.</p>
+                <p className="mt-2 text-xs text-destructive">
+                  {intl.formatMessage({
+                    id: 'admin.settings.roadmap.selectSegment',
+                    defaultMessage: 'Select at least one segment.',
+                  })}
+                </p>
               )}
             </div>
           )}
 
           <div className="space-y-3 rounded-lg border border-border/60 p-3">
             <div>
-              <h3 className="text-sm font-medium">Base filter</h3>
+              <h3 className="text-sm font-medium">
+                {intl.formatMessage({
+                  id: 'admin.settings.roadmap.baseFilter',
+                  defaultMessage: 'Base filter',
+                })}
+              </h3>
               <p className="text-xs text-muted-foreground">
-                Posts must match these constraints before placement.
+                {intl.formatMessage({
+                  id: 'admin.settings.roadmap.baseFilterHint',
+                  defaultMessage: 'Posts must match these constraints before placement.',
+                })}
               </p>
             </div>
             <FilterOptions
-              label="Statuses"
+              label={intl.formatMessage({
+                id: 'ask.destination.settings_statuses',
+                defaultMessage: 'Statuses',
+              })}
               options={statuses}
               selected={statusIds}
               onChange={setStatusIds}
             />
             <FilterOptions
-              label="Boards"
+              label={intl.formatMessage({
+                id: 'portal.feedback.sidebar.boards',
+                defaultMessage: 'Boards',
+              })}
               options={boards}
               selected={boardIds}
               onChange={setBoardIds}
             />
-            <FilterOptions label="Tags" options={tags} selected={tagIds} onChange={setTagIds} />
             <FilterOptions
-              label="Author segments"
+              label={intl.formatMessage({
+                id: 'inbox.nav.section.tags',
+                defaultMessage: 'Tags',
+              })}
+              options={tags}
+              selected={tagIds}
+              onChange={setTagIds}
+            />
+            <FilterOptions
+              label={intl.formatMessage({
+                id: 'admin.settings.roadmap.authorSegments',
+                defaultMessage: 'Author segments',
+              })}
               options={segments}
               selected={segmentIds}
               onChange={setSegmentIds}
@@ -299,9 +405,18 @@ export function RoadmapBuilderForm({
           {type === 'column' && (
             <div className="space-y-3 rounded-lg border border-border/60 p-3">
               <div>
-                <h3 className="text-sm font-medium">Columns</h3>
+                <h3 className="text-sm font-medium">
+                  {intl.formatMessage({
+                    id: 'admin.users.list.columns',
+                    defaultMessage: 'Columns',
+                  })}
+                </h3>
                 <p className="text-xs text-muted-foreground">
-                  Each status can appear once. Dragging a card changes only its status.
+                  {intl.formatMessage({
+                    id: 'admin.settings.roadmap.columnsHint',
+                    defaultMessage:
+                      'Each status can appear once. Dragging a card changes only its status.',
+                  })}
                 </p>
               </div>
               <div className="space-y-2">
@@ -326,7 +441,13 @@ export function RoadmapBuilderForm({
                         <div className="mt-2 grid grid-cols-[1fr_90px_auto] gap-2 ps-6">
                           <Input
                             value={column.name}
-                            aria-label={`${status.name} column name`}
+                            aria-label={intl.formatMessage(
+                              {
+                                id: 'admin.settings.roadmap.columnName',
+                                defaultMessage: '{status} column name',
+                              },
+                              { status: status.name }
+                            )}
                             onChange={(event) =>
                               setColumns((current) =>
                                 current.map((item, index) =>
@@ -339,8 +460,17 @@ export function RoadmapBuilderForm({
                           />
                           <Input
                             value={column.icon ?? ''}
-                            aria-label={`${status.name} column icon`}
-                            placeholder="Icon"
+                            aria-label={intl.formatMessage(
+                              {
+                                id: 'admin.settings.roadmap.columnIcon',
+                                defaultMessage: '{status} column icon',
+                              },
+                              { status: status.name }
+                            )}
+                            placeholder={intl.formatMessage({
+                              id: 'admin.settings.roadmap.columnIconPlaceholder',
+                              defaultMessage: 'Icon',
+                            })}
                             onChange={(event) =>
                               setColumns((current) =>
                                 current.map((item, index) =>
@@ -355,7 +485,13 @@ export function RoadmapBuilderForm({
                             <input
                               type="color"
                               value={column.color}
-                              aria-label={`${status.name} column color`}
+                              aria-label={intl.formatMessage(
+                                {
+                                  id: 'admin.settings.roadmap.columnColor',
+                                  defaultMessage: '{status} column color',
+                                },
+                                { status: status.name }
+                              )}
                               onChange={(event) =>
                                 setColumns((current) =>
                                   current.map((item, index) =>
@@ -373,7 +509,13 @@ export function RoadmapBuilderForm({
                               size="icon-sm"
                               disabled={columnIndex === 0}
                               onClick={() => moveColumn(columnIndex, -1)}
-                              aria-label={`Move ${status.name} left`}
+                              aria-label={intl.formatMessage(
+                                {
+                                  id: 'admin.settings.roadmap.moveLeft',
+                                  defaultMessage: 'Move {status} left',
+                                },
+                                { status: status.name }
+                              )}
                             >
                               <ChevronLeftIcon className="size-3.5" />
                             </Button>
@@ -383,7 +525,13 @@ export function RoadmapBuilderForm({
                               size="icon-sm"
                               disabled={columnIndex === columns.length - 1}
                               onClick={() => moveColumn(columnIndex, 1)}
-                              aria-label={`Move ${status.name} right`}
+                              aria-label={intl.formatMessage(
+                                {
+                                  id: 'admin.settings.roadmap.moveRight',
+                                  defaultMessage: 'Move {status} right',
+                                },
+                                { status: status.name }
+                              )}
                             >
                               <ChevronRightIcon className="size-3.5" />
                             </Button>
@@ -401,7 +549,7 @@ export function RoadmapBuilderForm({
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         <Button
           type="submit"

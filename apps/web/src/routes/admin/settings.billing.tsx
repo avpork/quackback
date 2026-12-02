@@ -10,6 +10,7 @@ import { billingQueries } from '@/lib/client/queries/billing'
 import { checkoutSuccessCopy } from '@/lib/shared/billing/checkout-flash'
 import { cn } from '@/lib/shared/utils'
 import { useBillingEnabled } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 const BILLING_ERROR_COPY: Record<string, string> = {
@@ -69,6 +70,7 @@ function clearBillingFlash() {
 }
 
 function BillingPage() {
+  const intl = useOptionalIntl()
   const billingEnabled = useBillingEnabled()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -89,7 +91,10 @@ function BillingPage() {
       {search.billing_error ? (
         <BillingFlash
           tone="error"
-          title="Couldn’t update billing"
+          title={intl.formatMessage({
+            id: 'admin.routes.billing.updateFailed',
+            defaultMessage: 'Couldn’t update billing',
+          })}
           body={
             BILLING_ERROR_COPY[search.billing_error] ??
             'Billing is temporarily unavailable. Try again in a moment.'
@@ -101,7 +106,10 @@ function BillingPage() {
         <BillingSettings />
       ) : (
         <p className="text-sm text-muted-foreground">
-          Plan and billing are not enabled for this workspace.
+          {intl.formatMessage({
+            id: 'admin.routes.billing.notEnabled',
+            defaultMessage: 'Plan and billing are not enabled for this workspace.',
+          })}
         </p>
       )}
     </SettingsPage>
@@ -123,6 +131,7 @@ function BillingFlash(props: {
   body: string
   onDismiss: () => void
 }) {
+  const intl = useOptionalIntl()
   const [open, setOpen] = useState(true)
   if (!open) return null
   return (
@@ -135,7 +144,7 @@ function BillingFlash(props: {
       <button
         type="button"
         className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
-        aria-label="Dismiss"
+        aria-label={intl.formatMessage({ id: 'files.tray.dismiss', defaultMessage: 'Dismiss' })}
         onClick={() => {
           setOpen(false)
           props.onDismiss()

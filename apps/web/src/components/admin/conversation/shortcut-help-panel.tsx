@@ -6,7 +6,7 @@
  * list a key nothing binds.
  */
 import { memo } from 'react'
-import { INBOX_ACTIONS, INBOX_ACTION_GROUP_ORDER } from '@/lib/shared/conversation/inbox-actions'
+import { INBOX_ACTIONS, INBOX_ACTION_GROUP_ORDER, INBOX_ACTION_GROUP_LABEL_IDS } from '@/lib/shared/conversation/inbox-actions'
 import { INBOX_GLOBAL_SHORTCUTS } from './use-inbox-keyboard'
 import { COPILOT_PANEL_SHORTCUTS } from './copilot-panel'
 import {
@@ -16,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   return (
@@ -28,8 +29,9 @@ function ShortcutRow({ keys, label }: { keys: string; label: string }) {
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
+/** Action-group headings, which INBOX_ACTION_GROUP_ORDER carries as order keys. */
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {  return (
     <section>
       <h3 className="text-muted-foreground mb-1 text-xs font-medium">{title}</h3>
       <div className="divide-border divide-y">{children}</div>
@@ -50,17 +52,37 @@ export const ShortcutHelpPanel = memo(function ShortcutHelpPanel({
    *  advertises a key that does nothing. */
   copilotAvailable: boolean
 }) {
+  const intl = useOptionalIntl()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>Work the inbox without leaving the keyboard.</DialogDescription>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.inbox.shortcuts.title',
+              defaultMessage: 'Keyboard shortcuts',
+            })}
+          </DialogTitle>
+          <DialogDescription>
+            {intl.formatMessage({
+              id: 'admin.inbox.shortcuts.description',
+              defaultMessage: 'Work the inbox without leaving the keyboard.',
+            })}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <Section title="General">
+          <Section
+            title={intl.formatMessage({
+              id: 'admin.helpCenter.sidebar.general',
+              defaultMessage: 'General',
+            })}
+          >
             {INBOX_GLOBAL_SHORTCUTS.map((s) => (
-              <ShortcutRow key={s.keys} keys={s.keys} label={s.label} />
+              <ShortcutRow
+                key={s.keys}
+                keys={s.keys}
+                label={intl.formatMessage({ id: s.labelId, defaultMessage: s.label })}
+              />
             ))}
           </Section>
           {INBOX_ACTION_GROUP_ORDER.map((group) => {
@@ -69,16 +91,31 @@ export const ShortcutHelpPanel = memo(function ShortcutHelpPanel({
             )
             if (rows.length === 0) return null
             return (
-              <Section key={group} title={group}>
+              <Section
+                key={group}
+                title={intl.formatMessage({
+                  id: INBOX_ACTION_GROUP_LABEL_IDS[group],
+                  defaultMessage: group,
+                })}
+              >
                 {rows.map((a) => (
-                  <ShortcutRow key={a.id} keys={a.shortcut!} label={a.label} />
+                  <ShortcutRow
+                    key={a.id}
+                    keys={a.shortcut!}
+                    label={intl.formatMessage({ id: a.labelId, defaultMessage: a.label })}
+                  />
                 ))}
               </Section>
             )
           })}
           {/* Panel-scoped: only fires while focus is inside the Copilot panel. */}
           {copilotAvailable && (
-            <Section title="Copilot">
+            <Section
+              title={intl.formatMessage({
+                id: 'automation.agent.guidance.agent.copilot',
+                defaultMessage: 'Copilot',
+              })}
+            >
               {COPILOT_PANEL_SHORTCUTS.map((s) => (
                 <ShortcutRow key={s.keys} keys={s.keys} label={s.label} />
               ))}

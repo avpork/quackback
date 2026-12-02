@@ -48,6 +48,7 @@ import {
 import type { ChangelogCategory } from '@/lib/server/domains/changelog/changelog-category.types'
 import { errorText } from '@/lib/client/error-text'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const PRESET_COLORS = [
   '#ef4444',
@@ -102,6 +103,7 @@ interface CategoryDialogProps {
 }
 
 function CategoryDialog({ open, onOpenChange, category, segments, onSaved }: CategoryDialogProps) {
+  const intl = useOptionalIntl()
   const [name, setName] = useState('')
   const [color, setColor] = useState('#6b7280')
   const [segmentIds, setSegmentIds] = useState<string[]>([])
@@ -128,7 +130,12 @@ function CategoryDialog({ open, onOpenChange, category, segments, onSaved }: Cat
   async function handleSave() {
     const trimmedName = name.trim()
     if (!trimmedName) {
-      setError('Name is required')
+      setError(
+        intl.formatMessage({
+          id: 'admin.settings.changelog.labels.nameRequired',
+          defaultMessage: 'Name is required',
+        })
+      )
       return
     }
 
@@ -149,7 +156,15 @@ function CategoryDialog({ open, onOpenChange, category, segments, onSaved }: Cat
       onSaved(saved)
       onOpenChange(false)
     } catch (err) {
-      setError(errorText(err, 'Failed to save label'))
+      setError(
+        errorText(
+          err,
+          intl.formatMessage({
+            id: 'admin.settings.changelog.labels.saveFailed',
+            defaultMessage: 'Failed to save label',
+          })
+        )
+      )
     } finally {
       setIsSaving(false)
     }
@@ -159,7 +174,17 @@ function CategoryDialog({ open, onOpenChange, category, segments, onSaved }: Cat
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit label' : 'Create label'}</DialogTitle>
+          <DialogTitle>
+            {isEdit
+              ? intl.formatMessage({
+                  id: 'admin.settings.changelog.labels.editTitle',
+                  defaultMessage: 'Edit label',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.changelog.labels.createTitle',
+                  defaultMessage: 'Create label',
+                })}
+          </DialogTitle>
         </DialogHeader>
 
         <div className="flex justify-center py-3 bg-muted/30 rounded-lg">
@@ -167,34 +192,56 @@ function CategoryDialog({ open, onOpenChange, category, segments, onSaved }: Cat
             className="inline-flex items-center px-3 py-0.5 rounded-md text-sm font-medium"
             style={{ backgroundColor: color + '20', color }}
           >
-            {name.trim() || 'Label name'}
+            {name.trim() ||
+              intl.formatMessage({
+                id: 'admin.settings.changelog.labels.labelName',
+                defaultMessage: 'Label name',
+              })}
           </span>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="category-name">Name</Label>
+          <Label htmlFor="category-name">
+            {intl.formatMessage({ id: 'admin.team.members.name', defaultMessage: 'Name' })}
+          </Label>
           <Input
             id="category-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. New, Improved, Fixed"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.changelog.labels.namePlaceholder',
+              defaultMessage: 'e.g. New, Improved, Fixed',
+            })}
             maxLength={50}
           />
         </div>
 
         <div className="space-y-2">
-          <Label>Color</Label>
+          <Label>
+            {intl.formatMessage({
+              id: 'admin.settings.changelog.labels.color',
+              defaultMessage: 'Color',
+            })}
+          </Label>
           <ColorPickerGrid selectedColor={color} onColorChange={setColor} />
         </div>
 
         {segments.length > 0 && (
           <div className="space-y-2">
             <Label>
-              Restrict to segments{' '}
-              <span className="text-muted-foreground font-normal">(optional)</span>
+              {intl.formatMessage({
+                id: 'admin.helpCenter.category.restrictToSegments',
+                defaultMessage: 'Restrict to segments',
+              })}{' '}
+              <span className="text-muted-foreground font-normal">
+                {intl.formatMessage({ id: 'common.optional', defaultMessage: '(optional)' })}
+              </span>
             </Label>
             <p className="text-xs text-muted-foreground">
-              Leave empty to show this category to everyone.
+              {intl.formatMessage({
+                id: 'admin.settings.changelog.labels.segmentsHint',
+                defaultMessage: 'Leave empty to show this category to everyone.',
+              })}
             </p>
             <SegmentMultiSelect
               segments={segments}
@@ -209,10 +256,20 @@ function CategoryDialog({ open, onOpenChange, category, segments, onSaved }: Cat
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? 'Saving…' : isEdit ? 'Save changes' : 'Create label'}
+            {isSaving
+              ? intl.formatMessage({ id: 'admin.segments.saving', defaultMessage: 'Saving…' })
+              : isEdit
+                ? intl.formatMessage({
+                    id: 'admin.segments.saveChanges',
+                    defaultMessage: 'Save changes',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.settings.changelog.labels.createTitle',
+                    defaultMessage: 'Create label',
+                  })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -231,6 +288,7 @@ function SortableLabelRow({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const intl = useOptionalIntl()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: category.id,
   })
@@ -263,12 +321,20 @@ function SortableLabelRow({
             <Popover>
               <PopoverTrigger asChild>
                 <button className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-muted/70">
-                  {category.segmentIds.length} segment
-                  {category.segmentIds.length === 1 ? '' : 's'}
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.settings.changelog.labels.segmentCount',
+                      defaultMessage: '{count, plural, one {# segment} other {# segments}}',
+                    },
+                    { count: category.segmentIds.length }
+                  )}
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-64 text-xs" align="start">
-                Only visible to members of{' '}
+                {intl.formatMessage({
+                  id: 'admin.settings.changelog.labels.onlyVisibleTo',
+                  defaultMessage: 'Only visible to members of',
+                })}{' '}
                 {category.segmentIds
                   .map((id) => segments.find((s) => s.id === id)?.name ?? id)
                   .join(', ')}
@@ -278,8 +344,15 @@ function SortableLabelRow({
           )
         }
         actions={[
-          { label: 'Edit', onSelect: onEdit },
-          { label: 'Delete', onSelect: onDelete, destructive: true },
+          {
+            label: intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' }),
+            onSelect: onEdit,
+          },
+          {
+            label: intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' }),
+            onSelect: onDelete,
+            destructive: true,
+          },
         ]}
       />
     </div>
@@ -291,6 +364,7 @@ interface LabelsCardProps {
 }
 
 export function LabelsCard({ initialCategories }: LabelsCardProps) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const [, startTransition] = useTransition()
   const [categories, setCategories] = useState(initialCategories)
@@ -327,7 +401,13 @@ export function LabelsCard({ initialCategories }: LabelsCardProps) {
       setCategories((prev) => prev.filter((c) => c.id !== deletingCategory.id))
       startTransition(() => router.invalidate())
     } catch (error) {
-      toastError(error, 'Failed to delete label')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.settings.changelog.labels.deleteFailed',
+          defaultMessage: 'Failed to delete label',
+        })
+      )
     } finally {
       setDeletingCategory(null)
     }
@@ -362,13 +442,26 @@ export function LabelsCard({ initialCategories }: LabelsCardProps) {
   return (
     <>
       <SettingsCard
-        title="Labels"
-        description="Group entries by label."
+        title={intl.formatMessage({
+          id: 'admin.changelog.sidebar.labels',
+          defaultMessage: 'Labels',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.changelog.labels.description',
+          defaultMessage: 'Group entries by label.',
+        })}
         action={<NewButton noun="label" onClick={openCreate} />}
         flush
       >
         {categories.length === 0 ? (
-          <EmptyState icon={TagIcon} title="No labels yet" size="compact" />
+          <EmptyState
+            icon={TagIcon}
+            title={intl.formatMessage({
+              id: 'admin.settings.changelog.labels.emptyTitle',
+              defaultMessage: 'No labels yet',
+            })}
+            size="compact"
+          />
         ) : (
           <DndContext
             sensors={sensors}
@@ -406,9 +499,22 @@ export function LabelsCard({ initialCategories }: LabelsCardProps) {
       <ConfirmDialog
         open={!!deletingCategory}
         onOpenChange={() => setDeletingCategory(null)}
-        title="Delete label?"
-        description={`Delete "${deletingCategory?.name}"? This removes it from every changelog entry.`}
-        confirmLabel="Delete label"
+        title={intl.formatMessage({
+          id: 'admin.settings.changelog.labels.deleteTitle',
+          defaultMessage: 'Delete label?',
+        })}
+        description={intl.formatMessage(
+          {
+            id: 'admin.settings.changelog.labels.deleteDescription',
+            defaultMessage:
+              'Delete "{name}"? This removes it from every changelog entry.',
+          },
+          { name: deletingCategory?.name ?? '' }
+        )}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.changelog.labels.deleteConfirm',
+          defaultMessage: 'Delete label',
+        })}
         variant="destructive"
         onConfirm={handleDelete}
       />

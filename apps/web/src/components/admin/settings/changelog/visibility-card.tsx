@@ -1,6 +1,7 @@
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { VISIBILITY_LABELS, VisibilityTiles } from '@/components/admin/settings/visibility-tiles'
 import type { ChangelogSettings } from '@/lib/shared/changelog-settings'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface VisibilityCardProps {
   settings: ChangelogSettings
@@ -14,8 +15,18 @@ const OPTIONS: Array<{ value: ChangelogSettings['audience']; title: string }> = 
 ]
 
 export function VisibilityCard({ settings, onChange, disabled }: VisibilityCardProps) {
+  const intl = useOptionalIntl()
   return (
-    <SettingsCard title="Visibility" description="Who can see the changelog.">
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'admin.settings.changelog.visibility.title',
+        defaultMessage: 'Visibility',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.changelog.visibility.description',
+        defaultMessage: 'Who can see the changelog.',
+      })}
+    >
       <VisibilityTiles
         name="changelog-audience"
         value={settings.audience}

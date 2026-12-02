@@ -20,6 +20,7 @@ import {
 import { getFontUploadUrlFn } from '@/lib/server/functions/uploads'
 import { putStorageUpload } from '@/lib/client/storage-upload'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { FONT_UPLOADS } from '@/lib/shared/theme/font-uploads'
 import type { BrandingFontId, CustomFont, CustomFontFile } from '@/lib/shared/theme'
 import { FONT_OPTIONS } from '@/components/admin/settings/branding/font-options'
@@ -61,6 +62,7 @@ export function FontUploadDialog({
   onUploaded,
   headings = false,
 }: FontUploadDialogProps) {
+  const intl = useOptionalIntl()
   const id = useId()
   const [files, setFiles] = useState<PendingFontFile[]>([])
   const [family, setFamily] = useState(initialFamily)
@@ -127,25 +129,57 @@ export function FontUploadDialog({
     reset(false)
   }
 
-  const name = family.trim() || 'your font'
+  const name =
+    family.trim() ||
+    intl.formatMessage({
+      id: 'admin.settings.portalCustomise.fontUpload.yourFont',
+      defaultMessage: 'your font',
+    })
   const shown = problem ?? refusal
 
   return (
     <Dialog open={open} onOpenChange={reset}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{headings ? 'Upload a headings font' : 'Upload a font'}</DialogTitle>
+          <DialogTitle>
+            {headings
+              ? intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.fontShape.uploadHeadingsFont',
+                  defaultMessage: 'Upload a headings font',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.fontShape.uploadFont',
+                  defaultMessage: 'Upload a font',
+                })}
+          </DialogTitle>
           <DialogDescription>
             {headings
-              ? `Add your licensed font files for ${name}: semi-bold and bold, in WOFF2, WOFF, TTF or OTF. Headings fall back to the text font.`
-              : `Add your licensed font files for ${name}: regular, medium, semi-bold and bold, in WOFF2, WOFF, TTF or OTF.`}
+              ? intl.formatMessage(
+                  {
+                    id: 'admin.settings.portalCustomise.fontUpload.headingsDescription',
+                    defaultMessage:
+                      'Add your licensed font files for {name}: semi-bold and bold, in WOFF2, WOFF, TTF or OTF. Headings fall back to the text font.',
+                  },
+                  { name }
+                )
+              : intl.formatMessage(
+                  {
+                    id: 'admin.settings.portalCustomise.fontUpload.description',
+                    defaultMessage:
+                      'Add your licensed font files for {name}: regular, medium, semi-bold and bold, in WOFF2, WOFF, TTF or OTF.',
+                  },
+                  { name }
+                )}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3 text-sm">
           <p className="text-xs text-muted-foreground">
-            Upload only fonts your licence lets you use on the web. We never copy fonts from your
-            website.
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.fontUpload.licenceNote',
+              defaultMessage:
+                'Upload only fonts your licence lets you use on the web. We never copy fonts from your website.',
+            })}
           </p>
           <div>
             <input
@@ -153,7 +187,10 @@ export function FontUploadDialog({
               type="file"
               multiple
               accept={FONT_UPLOADS.accept}
-              aria-label="Font files"
+              aria-label={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.fontUpload.fontFiles',
+                defaultMessage: 'Font files',
+              })}
               className="peer sr-only"
               onChange={(event) => take([...(event.currentTarget.files ?? [])])}
             />
@@ -161,7 +198,10 @@ export function FontUploadDialog({
               htmlFor={`${id}-files`}
               className="inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted peer-focus-visible:ring-2 peer-focus-visible:ring-ring/50"
             >
-              Choose files
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.fontUpload.chooseFiles',
+                defaultMessage: 'Choose files',
+              })}
             </label>
           </div>
 
@@ -190,11 +230,31 @@ export function FontUploadDialog({
                 onValueChange={(style) => setFace(index, { style: style as FontStyle })}
               >
                 <SelectTrigger aria-label={`Style of ${entry.file.name}`} className="h-8 w-24">
-                  <SelectValue>{entry.style === 'italic' ? 'Italic' : 'Upright'}</SelectValue>
+                  <SelectValue>
+                    {entry.style === 'italic'
+                      ? intl.formatMessage({
+                          id: 'admin.settings.portalCustomise.fontUpload.italic',
+                          defaultMessage: 'Italic',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.settings.portalCustomise.fontUpload.upright',
+                          defaultMessage: 'Upright',
+                        })}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="normal">Upright</SelectItem>
-                  <SelectItem value="italic">Italic</SelectItem>
+                  <SelectItem value="normal">
+                    {intl.formatMessage({
+                      id: 'admin.settings.portalCustomise.fontUpload.upright',
+                      defaultMessage: 'Upright',
+                    })}
+                  </SelectItem>
+                  <SelectItem value="italic">
+                    {intl.formatMessage({
+                      id: 'admin.settings.portalCustomise.fontUpload.italic',
+                      defaultMessage: 'Italic',
+                    })}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -202,7 +262,7 @@ export function FontUploadDialog({
 
           <div className="grid grid-cols-[5rem_1fr] items-center gap-2">
             <label htmlFor={`${id}-family`} className="text-xs">
-              Name
+              {intl.formatMessage({ id: 'portal.auth.name.label', defaultMessage: 'Name' })}
             </label>
             <Input
               id={`${id}-family`}
@@ -214,7 +274,10 @@ export function FontUploadDialog({
             {headings ? null : (
               <>
                 <label htmlFor={`${id}-fallback`} className="text-xs">
-                  Fallback
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.fontUpload.fallback',
+                    defaultMessage: 'Fallback',
+                  })}
                 </label>
                 <Select
                   value={fallback}
@@ -242,7 +305,10 @@ export function FontUploadDialog({
               onCheckedChange={(next) => setLicensed(next === true)}
             />
             <label htmlFor={`${id}-licence`} className="text-xs">
-              I have a licence to use this font on the web.
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.fontUpload.licenceConfirm',
+                defaultMessage: 'I have a licence to use this font on the web.',
+              })}
             </label>
           </div>
 
@@ -255,10 +321,18 @@ export function FontUploadDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => reset(false)}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button disabled={!ready} onClick={() => void upload()}>
-            {busy ? 'Uploading…' : 'Upload'}
+            {busy
+              ? intl.formatMessage({
+                  id: 'admin.changelog.sidebar.uploading',
+                  defaultMessage: 'Uploading…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.upload',
+                  defaultMessage: 'Upload',
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

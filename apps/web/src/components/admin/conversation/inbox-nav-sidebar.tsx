@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import { FormattedMessage, useIntl, type IntlShape } from 'react-intl'
+import { type IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   InboxIcon,
@@ -148,10 +149,10 @@ const TEST_VIEW_ROW = {
  * has gone. Kept beside the catalog keys it mirrors, so the two cannot drift.
  */
 const SCOPE_FALLBACK = {
-  label: 'Label',
-  segment: 'Segment',
-  team: 'Team',
-  view: 'View',
+  label: { labelId: 'inbox.nav.scope.label', label: 'Label' },
+  segment: { labelId: 'inbox.nav.scope.segment', label: 'Segment' },
+  team: { labelId: 'inbox.nav.scope.team', label: 'Team' },
+  view: { labelId: 'inbox.nav.scope.view', label: 'View' },
 } as const
 
 /** The Test view only earns a row while there is test data to look at or clear. */
@@ -160,7 +161,8 @@ export function showsTestView(counts: { test: number } | undefined, active: bool
 }
 
 function TestViewLabel() {
-  return <FormattedMessage id="inbox.view.test" defaultMessage="Test conversations" />
+  const intl = useOptionalIntl()
+  return <>{intl.formatMessage({ id: 'inbox.view.test', defaultMessage: 'Test conversations' })}</>
 }
 
 /** The Tickets nav section (UNIFIED-INBOX-SPEC.md §2.3), visible only when
@@ -263,7 +265,10 @@ export function scopeLabelFor(
   views?: ConversationViewDTO[]
 ): string {
   const scopeFallback = (key: 'label' | 'segment' | 'team' | 'view') =>
-    intl.formatMessage({ id: `inbox.nav.scope.${key}`, defaultMessage: SCOPE_FALLBACK[key] })
+    intl.formatMessage({
+      id: SCOPE_FALLBACK[key].labelId,
+      defaultMessage: SCOPE_FALLBACK[key].label,
+    })
   if (nav.kind === 'tag')
     return tags?.find((t) => t.id === nav.tagId)?.name ?? scopeFallback('label')
   if (nav.kind === 'segment')
@@ -455,7 +460,7 @@ function ViewsFilterSection({
   onEditView?: (view: ConversationViewDTO) => void
 }) {
   const { pin, unpin, remove } = useViewMutations()
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   // The section is always shown (with its + button) so views can be created
   // from an empty inbox; when there are none it renders just the create action.
   return (
@@ -519,21 +524,21 @@ function ViewsFilterSection({
                       ) : (
                         <StarIcon className="h-4 w-4" />
                       )}
-                      <FormattedMessage
-                        id={v.isPinned ? 'inbox.nav.unpin' : 'inbox.nav.pin'}
-                        defaultMessage={v.isPinned ? 'Unpin' : 'Pin'}
-                      />
+                      {intl.formatMessage({
+                        id: v.isPinned ? 'inbox.nav.unpin' : 'inbox.nav.pin',
+                        defaultMessage: v.isPinned ? 'Unpin' : 'Pin',
+                      })}
                     </DropdownMenuItem>
                     {onEditView && (
                       <DropdownMenuItem onClick={() => onEditView(v)}>
-                        <FormattedMessage id="common.edit" defaultMessage="Edit" />
+                        {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
                       className="text-destructive"
                       onClick={() => remove.mutate(v.id)}
                     >
-                      <FormattedMessage id="common.delete" defaultMessage="Delete" />
+                      {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -598,7 +603,7 @@ export const InboxNavSidebar = memo(function InboxNavSidebar({
   const { data: teams } = useInboxTeams()
   const { data: views } = useConversationViews()
   const { data: counts } = useInboxCounts()
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const showTickets = useSupportTicketsEnabled()
   const showConversations = useSupportConversationsEnabled()
   const activeKey = inboxNavKey(nav)
@@ -772,7 +777,7 @@ export function InboxScopeMenu({
   const { data: teams } = useInboxTeams()
   const { data: views } = useConversationViews()
   const { data: counts } = useInboxCounts()
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const showTickets = useSupportTicketsEnabled()
   const showConversations = useSupportConversationsEnabled()
   const activeKey = inboxNavKey(nav)
@@ -794,10 +799,10 @@ export function InboxScopeMenu({
         {showConversations && (
           <>
             <DropdownMenuLabel className="text-muted-foreground">
-              <FormattedMessage
-                id="inbox.nav.section.conversations"
-                defaultMessage="Conversations"
-              />
+              {intl.formatMessage({
+                id: 'inbox.nav.section.conversations',
+                defaultMessage: 'Conversations',
+              })}
             </DropdownMenuLabel>
             {CONVERSATION_VIEWS.map(({ view, label, labelId, Icon }) => {
               const item: InboxNavItem = { kind: 'view', view }
@@ -834,7 +839,10 @@ export function InboxScopeMenu({
           <>
             {showConversations && <DropdownMenuSeparator />}
             <DropdownMenuLabel className="text-muted-foreground">
-              <FormattedMessage id="inbox.nav.section.tickets" defaultMessage="Tickets" />
+              {intl.formatMessage({
+                id: 'inbox.nav.section.tickets',
+                defaultMessage: 'Tickets',
+              })}
             </DropdownMenuLabel>
             {TICKET_INBOX_VIEWS.map(({ view, label, labelId, Icon }) => {
               const item: InboxNavItem = { kind: 'view', view }
@@ -879,7 +887,10 @@ export function InboxScopeMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-muted-foreground">
-              <FormattedMessage id="inbox.nav.savedViews" defaultMessage="Saved views" />
+              {intl.formatMessage({
+                id: 'inbox.nav.savedViews',
+                defaultMessage: 'Saved views',
+              })}
             </DropdownMenuLabel>
             {(views ?? []).map((v) => {
               const item: InboxNavItem = { kind: 'custom', viewId: v.id }

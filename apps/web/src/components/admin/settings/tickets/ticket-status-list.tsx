@@ -54,6 +54,7 @@ import {
 import { ticketStatusesQuery, ticketStageLabelsQuery } from './queries'
 import { errorText } from '@/lib/client/error-text'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const HIDDEN = 'hidden'
 
@@ -82,6 +83,7 @@ export function TicketStatusList({
   creating: boolean
   onCreatingChange: (creating: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const qc = useQueryClient()
   const { data: statuses } = useSuspenseQuery(ticketStatusesQuery)
   const { data: stageLabels } = useSuspenseQuery(ticketStageLabelsQuery)
@@ -242,9 +244,21 @@ export function TicketStatusList({
       <ConfirmDialog
         open={!!toDelete}
         onOpenChange={() => setToDelete(null)}
-        title="Delete status?"
-        description={`Delete "${toDelete?.name}"? Tickets using it must be reassigned first.`}
-        confirmLabel="Delete status"
+        title={intl.formatMessage({
+          id: 'admin.settings.tickets.deleteStatusTitle',
+          defaultMessage: 'Delete status?',
+        })}
+        description={intl.formatMessage(
+          {
+            id: 'admin.settings.tickets.deleteStatusDescription',
+            defaultMessage: 'Delete "{name}"? Tickets using it must be reassigned first.',
+          },
+          { name: toDelete?.name ?? '' }
+        )}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.tickets.deleteStatus',
+          defaultMessage: 'Delete status',
+        })}
         variant="destructive"
         onConfirm={handleDelete}
       />
@@ -273,6 +287,7 @@ function StatusRow({
   onEdit,
   onDelete,
 }: StatusRowProps) {
+  const intl = useOptionalIntl()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: status.id,
   })
@@ -302,12 +317,23 @@ function StatusRow({
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <span role="img" aria-label="Default status">
+                    <span
+                      role="img"
+                      aria-label={intl.formatMessage({
+                        id: 'admin.settings.tickets.defaultStatus',
+                        defaultMessage: 'Default status',
+                      })}
+                    >
                       <LockClosedIcon className="h-3 w-3 text-muted-foreground" />
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>The default status for new tickets. It can't be deleted.</p>
+                    <p>
+                      {intl.formatMessage({
+                        id: 'admin.settings.tickets.defaultStatusNote',
+                        defaultMessage: "The default status for new tickets. It can't be deleted.",
+                      })}
+                    </p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -329,7 +355,12 @@ function StatusRow({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={HIDDEN}>Hidden</SelectItem>
+              <SelectItem value={HIDDEN}>
+                {intl.formatMessage({
+                  id: 'admin.settings.tickets.hidden',
+                  defaultMessage: 'Hidden',
+                })}
+              </SelectItem>
               {TICKET_STAGES.map((stage) => (
                 <SelectItem key={stage} value={stage}>
                   {stageLabels[stage]}
@@ -339,15 +370,23 @@ function StatusRow({
           </Select>
         }
         actions={[
-          { label: 'Edit', onSelect: onEdit },
+          {
+            label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }),
+            onSelect: onEdit,
+          },
           ...(canDelete
             ? [
                 {
-                  label: 'Delete',
+                  label: intl.formatMessage({ id: 'portal.postDetail.postActions.delete' }),
                   destructive: true,
                   onSelect: onDelete,
                   disabled: lastInCategory,
-                  hint: lastInCategory ? 'Keep at least one status in each category' : undefined,
+                  hint: lastInCategory
+                    ? intl.formatMessage({
+                        id: 'admin.settings.tickets.keepOneStatus',
+                        defaultMessage: 'Keep at least one status in each category',
+                      })
+                    : undefined,
                 },
               ]
             : []),
@@ -366,6 +405,7 @@ interface StatusDialogProps {
 }
 
 function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: StatusDialogProps) {
+  const intl = useOptionalIntl()
   const [name, setName] = useState('')
   const [color, setColor] = useState(randomColor())
   const [category, setCategory] = useState<TicketStatusCategory>('open')
@@ -408,34 +448,58 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{status ? 'Edit status' : 'New status'}</DialogTitle>
+          <DialogTitle>
+            {status
+              ? intl.formatMessage({
+                  id: 'admin.settings.tickets.editStatus',
+                  defaultMessage: 'Edit status',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.tickets.newStatus',
+                  defaultMessage: 'New status',
+                })}
+          </DialogTitle>
           <DialogDescription>
-            Statuses group into a category and optionally project to a customer-facing stage.
+            {intl.formatMessage({
+              id: 'admin.settings.tickets.statusDialogDescription',
+              defaultMessage:
+                'Statuses group into a category and optionally project to a customer-facing stage.',
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="ticket-status-name">Name</Label>
+            <Label htmlFor="ticket-status-name">
+              {intl.formatMessage({ id: 'files.archive.columnName' })}
+            </Label>
             <Input
               id="ticket-status-name"
               value={name}
               maxLength={50}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Waiting on customer"
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.tickets.statusNamePlaceholder',
+                defaultMessage: 'e.g. Waiting on customer',
+              })}
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Color</Label>
+            <Label>
+              {intl.formatMessage({
+                id: 'admin.settings.tickets.color',
+                defaultMessage: 'Color',
+              })}
+            </Label>
             <ColorPickerGrid selectedColor={color} onColorChange={setColor} />
             <ColorHexInput color={color} onColorChange={setColor} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label>{intl.formatMessage({ id: 'admin.helpCenter.performance.column.category' })}</Label>
               <Select
                 value={category}
                 onValueChange={(v) => setCategory(v as TicketStatusCategory)}
@@ -454,7 +518,12 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
             </div>
 
             <div className="space-y-2">
-              <Label>Customer stage</Label>
+              <Label>
+                {intl.formatMessage({
+                  id: 'admin.settings.tickets.customerStage',
+                  defaultMessage: 'Customer stage',
+                })}
+              </Label>
               <Select
                 value={publicStage ?? HIDDEN}
                 onValueChange={(v) => setPublicStage(v === HIDDEN ? null : (v as TicketStage))}
@@ -463,7 +532,12 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={HIDDEN}>Hidden</SelectItem>
+                  <SelectItem value={HIDDEN}>
+                    {intl.formatMessage({
+                      id: 'admin.settings.tickets.hidden',
+                      defaultMessage: 'Hidden',
+                    })}
+                  </SelectItem>
                   {TICKET_STAGES.map((stage) => (
                     <SelectItem key={stage} value={stage}>
                       {stageLabels[stage]}
@@ -478,7 +552,7 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel' })}
             </Button>
             <Button type="submit" disabled={submitting || !name.trim()}>
               {submitting ? 'Saving…' : status ? 'Save changes' : 'Create status'}

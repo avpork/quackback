@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { useDeleteIntegration } from '@/lib/client/mutations'
 import { saveNtfyFn } from '@/integrations/ntfy/server/functions'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface NtfyConnectionActionsProps {
   integrationId?: string
@@ -15,6 +16,7 @@ interface NtfyConnectionActionsProps {
 
 export function NtfyConnectionActions({ integrationId, isConnected }: NtfyConnectionActionsProps) {
   const deleteMutation = useDeleteIntegration()
+  const intl = useOptionalIntl()
   const [url, setUrl] = useState('')
   const [token, setToken] = useState('')
   const [saving, setSaving] = useState(false)
@@ -72,7 +74,10 @@ export function NtfyConnectionActions({ integrationId, isConnected }: NtfyConnec
           {disconnecting ? (
             <>
               <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-              Disconnecting...
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.ntfy.disconnecting',
+                defaultMessage: 'Disconnecting...',
+              })}
             </>
           ) : (
             'Disconnect'
@@ -81,7 +86,10 @@ export function NtfyConnectionActions({ integrationId, isConnected }: NtfyConnec
         <ConfirmDialog
           open={disconnectDialogOpen}
           onOpenChange={setDisconnectDialogOpen}
-          title="Disconnect ntfy?"
+          title={intl.formatMessage({
+            id: 'admin.settings.integrations.ntfy.disconnectTitle',
+            defaultMessage: 'Disconnect ntfy?',
+          })}
           description="This will remove the ntfy integration and stop all push notifications. You can reconnect at any time."
           confirmLabel="Disconnect"
           isPending={disconnecting}
@@ -96,7 +104,12 @@ export function NtfyConnectionActions({ integrationId, isConnected }: NtfyConnec
       {showSuccess && (
         <div className="flex items-center gap-2 rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircleIcon className="h-4 w-4" />
-          <span>ntfy connected and verified!</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.connected',
+              defaultMessage: 'ntfy connected and verified!',
+            })}
+          </span>
         </div>
       )}
 
@@ -110,36 +123,59 @@ export function NtfyConnectionActions({ integrationId, isConnected }: NtfyConnec
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="ntfy-url" className="text-sm">
-            ntfy Topic URL
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.topicUrl',
+              defaultMessage: 'ntfy Topic URL',
+            })}
           </Label>
           <Input
             id="ntfy-url"
             type="url"
+            // An example URL: it reads the same in every language, and a catalog
+            // value identical to its English fails the parity gate, so it stays
+            // hardcoded.
             placeholder="https://ntfy.sh/my-topic"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             disabled={saving}
           />
           <p className="text-xs text-muted-foreground">
-            The full URL of your ntfy topic, e.g. https://ntfy.sh/my-topic
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.topicUrlHint',
+              defaultMessage: 'The full URL of your ntfy topic, e.g. https://ntfy.sh/my-topic',
+            })}
           </p>
         </div>
 
         <div className="flex flex-col gap-2">
           <Label htmlFor="ntfy-token" className="text-sm">
-            Access token
-            <span className="ml-1 text-muted-foreground font-normal">(optional)</span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.accessToken',
+              defaultMessage: 'Access token',
+            })}
+            <span className="ml-1 text-muted-foreground font-normal">
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.ntfy.optional',
+                defaultMessage: '(optional)',
+              })}
+            </span>
           </Label>
           <Input
             id="ntfy-token"
             type="password"
-            placeholder="tk_… (optional, for protected topics)"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.accessTokenPlaceholder',
+              defaultMessage: 'tk_… (optional, for protected topics)',
+            })}
             value={token}
             onChange={(e) => setToken(e.target.value)}
             disabled={saving}
           />
           <p className="text-xs text-muted-foreground">
-            Required only for protected or self-hosted topics
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.ntfy.accessTokenHint',
+              defaultMessage: 'Required only for protected or self-hosted topics',
+            })}
           </p>
         </div>
 
@@ -147,7 +183,10 @@ export function NtfyConnectionActions({ integrationId, isConnected }: NtfyConnec
           {saving ? (
             <>
               <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-              Saving...
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.ntfy.saving',
+                defaultMessage: 'Saving...',
+              })}
             </>
           ) : (
             'Save'

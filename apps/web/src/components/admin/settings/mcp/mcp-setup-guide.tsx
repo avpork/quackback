@@ -14,6 +14,7 @@ import { useCopyToClipboard } from '@/lib/client/hooks/use-copy-to-clipboard'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
 import { NewTabHint } from '@/components/ui/button'
 import { MCP_TOOL_NAMES } from '@/lib/shared/mcp-tools'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 // ——————————————————————————————————————————————————
 // Client icons (Simple Icons, 24x24 viewBox)
@@ -185,10 +186,12 @@ function claudeDesktopApiKeyConfig(url: string) {
 interface ClientDef {
   id: string
   label: string
+  labelId?: string
   filename: string
   lang: SyntaxLang
   note: string
-  variants?: { id: string; label: string; code: (url: string) => string }[]
+  noteId?: string
+  variants?: { id: string; label: string; labelId?: string; code: (url: string) => string }[]
   code?: (url: string) => string
 }
 
@@ -199,9 +202,15 @@ const CLIENTS: ClientDef[] = [
     filename: '.mcp.json',
     lang: 'js',
     note: 'Add to your project root.',
+    noteId: 'admin.settings.mcp.guide.note.claudeCode',
     variants: [
       { id: 'oauth', label: 'OAuth', code: claudeCodeOAuthConfig },
-      { id: 'api-key', label: 'API key', code: claudeCodeApiKeyConfig },
+      {
+        id: 'api-key',
+        label: 'API key',
+        labelId: 'admin.settings.mcp.guide.apiKey',
+        code: claudeCodeApiKeyConfig,
+      },
     ],
   },
   {
@@ -210,6 +219,7 @@ const CLIENTS: ClientDef[] = [
     filename: '.cursor/mcp.json',
     lang: 'js',
     note: 'Set QUACKBACK_API_KEY in your environment. OAuth is not supported.',
+    noteId: 'admin.settings.mcp.guide.note.cursor',
     code: cursorConfig,
   },
   {
@@ -218,6 +228,7 @@ const CLIENTS: ClientDef[] = [
     filename: '.vscode/mcp.json',
     lang: 'js',
     note: 'VS Code prompts for the API key on first use. Uses "servers" not "mcpServers". OAuth is not supported.',
+    noteId: 'admin.settings.mcp.guide.note.vscode',
     code: vscodeConfig,
   },
   {
@@ -226,6 +237,7 @@ const CLIENTS: ClientDef[] = [
     filename: '~/.codeium/windsurf/mcp_config.json',
     lang: 'js',
     note: 'Set QUACKBACK_API_KEY in your environment. Uses "serverUrl" not "url". OAuth is not supported.',
+    noteId: 'admin.settings.mcp.guide.note.windsurf',
     code: windsurfConfig,
   },
   {
@@ -234,9 +246,15 @@ const CLIENTS: ClientDef[] = [
     filename: 'claude_desktop_config.json',
     lang: 'js',
     note: 'Requires mcp-remote bridge (Node.js must be installed).',
+    noteId: 'admin.settings.mcp.guide.note.claudeDesktop',
     variants: [
       { id: 'oauth', label: 'OAuth', code: claudeDesktopOAuthConfig },
-      { id: 'api-key', label: 'API key', code: claudeDesktopApiKeyConfig },
+      {
+        id: 'api-key',
+        label: 'API key',
+        labelId: 'admin.settings.mcp.guide.apiKey',
+        code: claudeDesktopApiKeyConfig,
+      },
     ],
   },
 ]
@@ -246,6 +264,7 @@ const CLIENTS: ClientDef[] = [
 // ——————————————————————————————————————————————————
 
 export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
+  const intl = useOptionalIntl()
   const [selectedClient, setSelectedClient] = useState('claude-code')
   const [selectedVariant, setSelectedVariant] = useState('oauth')
   const { copied: copiedCode, copy: copyCode } = useCopyToClipboard()
@@ -288,9 +307,17 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
         <div className="flex flex-col divide-y divide-border">
           {/* Header */}
           <div className="px-4 py-3 sm:px-6 sm:py-4">
-            <h2 className="text-base font-semibold">Setup guide</h2>
+            <h2 className="text-base font-semibold">
+              {intl.formatMessage({
+                id: 'admin.settings.mcp.guide.title',
+                defaultMessage: 'Setup guide',
+              })}
+            </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              Connect an AI tool to your MCP server
+              {intl.formatMessage({
+                id: 'admin.settings.mcp.guide.subtitle',
+                defaultMessage: 'Connect an AI tool to your MCP server',
+              })}
             </p>
           </div>
 
@@ -300,7 +327,12 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold shrink-0">
                 1
               </span>
-              <span className="text-xs font-medium text-foreground">Endpoint</span>
+              <span className="text-xs font-medium text-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.mcp.guide.endpoint',
+                  defaultMessage: 'Endpoint',
+                })}
+              </span>
             </div>
             <div className="ml-7">
               <button
@@ -328,18 +360,33 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
               <span className="flex items-center justify-center w-5 h-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold shrink-0">
                 2
               </span>
-              <span className="text-xs font-medium text-foreground">Authentication</span>
+              <span className="text-xs font-medium text-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.mcp.guide.authentication',
+                  defaultMessage: 'Authentication',
+                })}
+              </span>
             </div>
             <p className="text-[11px] text-muted-foreground ml-7">
-              Use an{' '}
+              {intl.formatMessage({
+                id: 'admin.settings.mcp.guide.useAn',
+                defaultMessage: 'Use an',
+              })}{' '}
               <Link
                 to="/admin/settings/developers"
                 search={{ tab: 'keys' as const }}
                 className={INLINE_LINK}
               >
-                API key
+                {intl.formatMessage({
+                  id: 'admin.settings.mcp.guide.apiKey',
+                  defaultMessage: 'API key',
+                })}
               </Link>{' '}
-              or OAuth (browser login, recommended). Claude Code and Claude Desktop support both.
+              {intl.formatMessage({
+                id: 'admin.settings.mcp.guide.orOAuth',
+                defaultMessage:
+                  'or OAuth (browser login, recommended). Claude Code and Claude Desktop support both.',
+              })}
             </p>
           </div>
 
@@ -350,8 +397,18 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
                 3
               </span>
               <div>
-                <span className="text-xs font-medium text-foreground">Choose your client</span>
-                <p className="text-[11px] text-muted-foreground">Add the config to your project</p>
+                <span className="text-xs font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.mcp.guide.chooseClient',
+                    defaultMessage: 'Choose your client',
+                  })}
+                </span>
+                <p className="text-[11px] text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.mcp.guide.addConfig',
+                    defaultMessage: 'Add the config to your project',
+                  })}
+                </p>
               </div>
             </div>
 
@@ -394,7 +451,9 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
                           : 'text-muted-foreground hover:text-foreground'
                       )}
                     >
-                      {v.label}
+                      {v.labelId
+                        ? intl.formatMessage({ id: v.labelId, defaultMessage: v.label })
+                        : v.label}
                     </button>
                   ))}
                 </div>
@@ -420,12 +479,22 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
                     {copiedCode ? (
                       <>
                         <CheckIcon className="h-3 w-3 text-success" />
-                        <span className="text-success">Copied</span>
+                        <span className="text-success">
+                          {intl.formatMessage({
+                            id: 'admin.settings.mcp.guide.copied',
+                            defaultMessage: 'Copied',
+                          })}
+                        </span>
                       </>
                     ) : (
                       <>
                         <ClipboardDocumentIcon className="h-3 w-3" />
-                        <span>Copy</span>
+                        <span>
+                          {intl.formatMessage({
+                            id: 'admin.settings.mcp.guide.copy',
+                            defaultMessage: 'Copy',
+                          })}
+                        </span>
                       </>
                     )}
                   </button>
@@ -438,7 +507,11 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
               </div>
 
               {/* Client note */}
-              <p className="text-[11px] text-muted-foreground">{client.note}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {client.noteId
+                  ? intl.formatMessage({ id: client.noteId, defaultMessage: client.note })
+                  : client.note}
+              </p>
             </div>
           </div>
 
@@ -446,7 +519,13 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
           <div className="p-4 sm:p-6 space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-foreground">
-                {MCP_TOOL_NAMES.length} tools available
+                {intl.formatMessage(
+                  {
+                    id: 'admin.settings.mcp.guide.toolsAvailable',
+                    defaultMessage: '{count} tools available',
+                  },
+                  { count: MCP_TOOL_NAMES.length }
+                )}
               </span>
               <a
                 href="https://www.quackback.io/docs/mcp/reference"
@@ -454,7 +533,10 @@ export function McpSetupGuide({ endpointUrl }: McpSetupGuideProps) {
                 rel="noopener noreferrer"
                 className={`${INLINE_LINK} inline-flex items-center gap-1 text-[11px]`}
               >
-                Reference
+                {intl.formatMessage({
+                  id: 'admin.settings.mcp.guide.reference',
+                  defaultMessage: 'Reference',
+                })}
                 <NewTabHint />
                 <ArrowTopRightOnSquareIcon className="h-3 w-3" />
               </a>

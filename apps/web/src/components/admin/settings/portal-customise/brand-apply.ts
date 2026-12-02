@@ -41,6 +41,8 @@ export type ImportRowKey =
 
 export interface ImportRow {
   key: ImportRowKey
+  labelId: string
+  /** The English of `labelId`, for the default-messages guard. */
   label: string
   /** Matched as the site has it, the nearest we have, not found, or skipped: nothing to change, so the draft's stays. */
   state: 'matched' | 'nearest' | 'missing' | 'skipped'
@@ -454,6 +456,7 @@ export function importRows(
     brand.logo
       ? {
           key: 'logo',
+          labelId: 'admin.settings.security.identityProviders.signIn.logo',
           label: 'Logo',
           state: 'matched',
           text: brand.logoDark ? 'With its dark mode version' : 'From the site',
@@ -461,6 +464,7 @@ export function importRows(
         }
       : {
           key: 'logo',
+          labelId: 'admin.settings.security.identityProviders.signIn.logo',
           label: 'Logo',
           state: 'missing',
           text: kept.logo ? 'Not found. Your logo stays.' : 'Not found on the site.',
@@ -472,6 +476,7 @@ export function importRows(
     brand.icon
       ? {
           key: 'icon',
+          labelId: 'admin.settings.portalCustomise.asset.icon',
           label: 'Icon',
           state: 'matched',
           text: 'The site’s app icon',
@@ -479,6 +484,7 @@ export function importRows(
         }
       : {
           key: 'icon',
+          labelId: 'admin.settings.portalCustomise.asset.icon',
           label: 'Icon',
           state: 'missing',
           text: brand.iconBlocked
@@ -494,6 +500,7 @@ export function importRows(
     brand.primary
       ? {
           key: 'primary',
+          labelId: 'admin.settings.portalCustomise.colours.mainColour',
           label: 'Main colour',
           state: 'matched',
           text: brand.primary,
@@ -502,6 +509,7 @@ export function importRows(
         }
       : {
           key: 'primary',
+          labelId: 'admin.settings.portalCustomise.colours.mainColour',
           label: 'Main colour',
           state: 'missing',
           text: 'No main colour found.',
@@ -531,6 +539,7 @@ export function importRows(
     page.length > 0
       ? {
           key: 'page',
+          labelId: 'admin.settings.portalCustomise.row.pageAndText',
           label: 'Page and text',
           state: 'matched',
           text: mode,
@@ -539,6 +548,7 @@ export function importRows(
         }
       : {
           key: 'page',
+          labelId: 'admin.settings.portalCustomise.row.pageAndText',
           label: 'Page and text',
           state: 'missing',
           text: 'No page colours found.',
@@ -551,6 +561,7 @@ export function importRows(
   if (brand.missing.includes('font') || !value) {
     rows.push({
       key: 'font',
+      labelId: 'admin.settings.portalCustomise.asset.textFont',
       label: 'Text font',
       state: 'missing',
       text: 'No font found.',
@@ -559,6 +570,7 @@ export function importRows(
   } else if (copiedFont(brand) && brand.siteFont) {
     rows.push({
       key: 'font',
+      labelId: 'admin.settings.portalCustomise.asset.textFont',
       label: 'Text font',
       state: 'matched',
       text: `${brand.siteFont.family}, from the site`,
@@ -567,6 +579,7 @@ export function importRows(
   } else if (brand.siteFont && 'notCopied' in brand.siteFont) {
     rows.push({
       key: 'font',
+      labelId: 'admin.settings.portalCustomise.asset.textFont',
       label: 'Text font',
       state: 'nearest',
       text: `${NOT_COPIED[brand.siteFont.notCopied]} ${name} stands in.`,
@@ -576,6 +589,7 @@ export function importRows(
   } else if (brand.font.exact || !brand.font.site) {
     rows.push({
       key: 'font',
+      labelId: 'admin.settings.portalCustomise.asset.textFont',
       label: 'Text font',
       state: brand.font.exact ? 'matched' : 'nearest',
       text: brand.font.exact ? `${name}, same as the site` : `${name}, the nearest we have`,
@@ -584,6 +598,7 @@ export function importRows(
   } else {
     rows.push({
       key: 'font',
+      labelId: 'admin.settings.portalCustomise.asset.textFont',
       label: 'Text font',
       state: 'nearest',
       // No file of it was read, so nothing is known of its licence: only that the portal lacks it.
@@ -598,6 +613,7 @@ export function importRows(
   if (brand.radius === undefined && !brand.buttonShape) {
     rows.push({
       key: 'shape',
+      labelId: 'admin.settings.portalCustomise.row.shape',
       label: 'Shape',
       state: 'missing',
       text: 'No shape found.',
@@ -608,7 +624,14 @@ export function importRows(
       brand.buttonShape === 'corners' && brand.buttonPx !== undefined
         ? `Buttons with ${brand.buttonPx}px corners`
         : `${brand.radius !== undefined ? cornersName(brand.radius) : 'Soft'} corners, ${brand.buttonShape === 'corners' ? 'matching buttons' : 'pill buttons'}`
-    rows.push({ key: 'shape', label: 'Shape', state: 'matched', text, applied: true })
+    rows.push({
+      key: 'shape',
+      labelId: 'admin.settings.portalCustomise.row.shape',
+      label: 'Shape',
+      state: 'matched',
+      text,
+      applied: true,
+    })
   }
 
   return rows
@@ -619,7 +642,11 @@ const HEADINGS_MATCH_TEXT = 'They match the text font.'
 
 /** The Headings row: the font set, or why the headings stay as they are. */
 function headingsRow(brand: BrandImport): ImportRow {
-  const row = { key: 'headings', label: 'Headings' } as const
+  const row = {
+    key: 'headings',
+    labelId: 'admin.settings.portalCustomise.fontShape.headings',
+    label: 'Headings',
+  } as const
   const headings = brand.headings
   if (!headings) return { ...row, state: 'skipped', text: 'Same as the text font.', applied: false }
   const listed = headings.id ? fontValueOf(headings.id) : undefined
@@ -652,6 +679,7 @@ function cardsRow(brand: BrandImport): ImportRow {
   return brand.cardStyle
     ? {
         key: 'cards',
+        labelId: 'admin.settings.portalCustomise.fontShape.cards',
         label: 'Cards',
         state: 'matched',
         text: `${CARD_STYLE_NAMES[brand.cardStyle]}, like the site`,
@@ -659,6 +687,7 @@ function cardsRow(brand: BrandImport): ImportRow {
       }
     : {
         key: 'cards',
+        labelId: 'admin.settings.portalCustomise.fontShape.cards',
         label: 'Cards',
         state: 'skipped',
         text: 'No clear style found. Yours stays.',
@@ -674,6 +703,9 @@ export type SuggestionKey = 'name' | 'welcome'
 
 export interface ImportSuggestion {
   key: SuggestionKey
+  /** The catalog key for `label`; a caller that brings its own words leaves it out. */
+  labelId?: string
+  /** The English of `labelId`, for the default-messages guard. */
   label: string
   /** What is offered, and for the name, what it would replace. */
   text: string
@@ -734,6 +766,7 @@ export function importSuggestions(
     const used = sameName(name, shownName(draft))
     out.push({
       key: 'name',
+      labelId: 'admin.settings.portalCustomise.row.portalName',
       label: 'Portal name',
       text: used || !shownName(draft) ? name : `${name}, now ${shownName(draft)}`,
       used,
@@ -745,6 +778,7 @@ export function importSuggestions(
     if (paragraphsOf(before.welcomeBody)[0] !== line)
       out.push({
         key: 'welcome',
+        labelId: 'admin.settings.portalCustomise.row.welcomeLine',
         label: 'Welcome line',
         text: line,
         used: paragraphsOf(draft.welcomeBody)[0] === line,

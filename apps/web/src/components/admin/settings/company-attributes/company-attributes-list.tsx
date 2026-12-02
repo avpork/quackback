@@ -16,32 +16,61 @@ import {
 
 /** The standard company columns, listed for discoverability beside the custom rows. */
 const COMPANY_STANDARD_FIELDS: BuiltinAttributeField[] = [
-  { key: 'name', label: 'Name', type: 'string', description: 'The company name.' },
+  {
+    key: 'name',
+    label: 'Name',
+    labelId: 'admin.people.new.nameLabel',
+    type: 'string',
+    description: 'The company name.',
+    descriptionId: 'admin.settings.workspace.attributes.companyNameDescription',
+  },
   {
     key: 'domain',
     label: 'Email domain',
+    labelId: 'admin.users.companies.emailDomain',
     type: 'string',
     description: 'The email domain that identifies this company (unique).',
+    descriptionId: 'admin.settings.workspace.attributes.companyDomainDescription',
   },
   {
     key: 'plan',
     label: 'Plan',
+    labelId: 'admin.users.company.field.plan',
     type: 'string',
     description: 'Free-text plan label shown in the agent sidebar.',
+    descriptionId: 'admin.settings.workspace.attributes.companyPlanDescription',
   },
   {
     key: 'mrr',
     label: 'Monthly spend',
+    labelId: 'admin.users.company.field.monthlySpendShort',
     type: 'number',
     description: 'Monthly recurring revenue, stored in cents and shown as currency.',
+    descriptionId: 'admin.settings.workspace.attributes.companyMrrDescription',
   },
-  { key: 'size', label: 'Size', type: 'string', description: 'Company size, e.g. "11-50".' },
-  { key: 'website', label: 'Website', type: 'string', description: 'The company website URL.' },
+  {
+    key: 'size',
+    label: 'Size',
+    labelId: 'admin.users.company.field.size',
+    type: 'string',
+    description: 'Company size, e.g. "11-50".',
+    descriptionId: 'admin.settings.workspace.attributes.companySizeDescription',
+  },
+  {
+    key: 'website',
+    label: 'Website',
+    labelId: 'admin.users.company.field.website',
+    type: 'string',
+    description: 'The company website URL.',
+    descriptionId: 'admin.settings.workspace.attributes.companyWebsiteDescription',
+  },
   {
     key: 'industry',
     label: 'Industry',
+    labelId: 'admin.users.company.field.industry',
     type: 'string',
     description: 'The industry the company operates in.',
+    descriptionId: 'admin.settings.workspace.attributes.companyIndustryDescription',
   },
 ]
 

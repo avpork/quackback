@@ -12,6 +12,7 @@ import {
   type LocalDateFormatter,
 } from '@/components/ui/local-date'
 import { getPlanLimitsFn } from '@/lib/server/functions/plan-limits'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { PlanNoticeState } from './plan-feature-notice-state'
 
 export type { PlanNoticeState }
@@ -126,6 +127,7 @@ export function planFeatureNotice(
 }
 
 export default function PlanFeatureNoticeBody({ feature }: { feature: PlanNoticeFeature }) {
+  const intl = useOptionalIntl()
   const { data } = useQuery({
     queryKey: PLAN_FEATURE_NOTICE_QUERY_KEY,
     queryFn: () => getPlanLimitsFn(),
@@ -141,12 +143,16 @@ export default function PlanFeatureNoticeBody({ feature }: { feature: PlanNotice
         {notice.text}
         {notice.showPlans && (
           <>
+            {' '}
             <Link
               to="/admin/settings/billing"
               search={{ checkout: undefined, billing_error: undefined }}
               className="font-medium text-foreground underline underline-offset-2"
             >
-              Upgrade
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.pauses.upgrade',
+                defaultMessage: 'Upgrade',
+              })}
             </Link>
           </>
         )}

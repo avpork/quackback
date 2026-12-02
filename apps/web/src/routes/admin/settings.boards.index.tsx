@@ -14,6 +14,7 @@ import { FeedbackEmailCard } from '@/components/admin/settings/boards/feedback-e
 import { warmQuery } from '@/lib/client/queries/warm-query'
 import { assertSettingsPageAccess } from '@/lib/shared/settings-page-access'
 import { isProductEnabled } from '@/lib/shared/types/settings'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 const searchSchema = z.object({
@@ -51,6 +52,7 @@ export const Route = createFileRoute('/admin/settings/boards/')({
 })
 
 function BoardsSettingsPage() {
+  const intl = useOptionalIntl()
   const { data: boards } = useSuspenseQuery(adminQueries.boardsWithCounts())
   const planFrozen = boards.some((board) => board.planReadOnly !== undefined)
   const openBoards = boards.filter((board) => !board.readOnly && board.planReadOnly === undefined)
@@ -62,8 +64,20 @@ function BoardsSettingsPage() {
       disabled
       title={
         atCap.planName
-          ? `The ${atCap.planName} plan allows ${atCap.cap} boards.`
-          : `Your workspace allows ${atCap.cap} boards.`
+          ? intl.formatMessage(
+              {
+                id: 'admin.routes.boards.planAllows',
+                defaultMessage: 'The {planName} plan allows {count} boards.',
+              },
+              { planName: atCap.planName, count: atCap.cap }
+            )
+          : intl.formatMessage(
+              {
+                id: 'admin.routes.boards.workspaceAllows',
+                defaultMessage: 'Your workspace allows {count} boards.',
+              },
+              { count: atCap.cap }
+            )
       }
     />
   ) : (
@@ -77,8 +91,14 @@ function BoardsSettingsPage() {
           <EmptyState
             size="compact"
             icon={ChatBubbleLeftIcon}
-            title="No boards yet"
-            description="Create a board to start collecting feedback."
+            title={intl.formatMessage({
+              id: 'admin.routes.boards.emptyTitle',
+              defaultMessage: 'No boards yet',
+            })}
+            description={intl.formatMessage({
+              id: 'admin.routes.boards.emptyHint',
+              defaultMessage: 'Create a board to start collecting feedback.',
+            })}
             action={newBoard}
           />
         ) : (
@@ -87,19 +107,30 @@ function BoardsSettingsPage() {
       </SettingsCard>
       {planFrozen && boards.length > 0 && (
         <p className="text-sm text-muted-foreground">
-          Read-only boards keep their posts visible. Nobody can post, vote or comment on them. You
-          can still change statuses, merge, export, or move posts into{' '}
-          {openBoards.length > 0
-            ? openBoards.map((board) => board.name).join(', ')
-            : 'an open board'}
-          . To open another board instead,{' '}
-          <a
-            href="/admin/settings/billing/limits"
-            className="font-medium text-foreground hover:underline"
-          >
-            change the open board
-          </a>
-          .
+          {intl.formatMessage(
+            {
+              id: 'admin.routes.boards.planFrozen',
+              defaultMessage:
+                'Read-only boards keep their posts visible. Nobody can post, vote or comment on them. You can still change statuses, merge, export, or move posts into {boards}. To open another board instead, <link>change the open board</link>.',
+            },
+            {
+              boards:
+                openBoards.length > 0
+                  ? openBoards.map((board) => board.name).join(', ')
+                  : intl.formatMessage({
+                      id: 'admin.routes.boards.anOpenBoard',
+                      defaultMessage: 'an open board',
+                    }),
+              link: (chunks) => (
+                <a
+                  href="/admin/settings/billing/limits"
+                  className="font-medium text-foreground hover:underline"
+                >
+                  {chunks}
+                </a>
+              ),
+            }
+          )}
         </p>
       )}
       <FeedbackEmailCard />

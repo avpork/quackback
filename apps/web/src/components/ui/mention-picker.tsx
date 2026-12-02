@@ -6,6 +6,7 @@ import { ScrollArea } from './scroll-area'
 import { applySuggestionListKey, firstPickableIndex } from './suggestion-list-keys'
 import { HighlightQuery } from './highlight-query'
 import { useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface MentionItem {
   principalId: string
@@ -31,6 +32,7 @@ export interface MentionPickerHandle {
 export const MentionPicker = forwardRef<MentionPickerHandle, MentionPickerProps>(
   ({ items, command, query = '' }, ref) => {
     const [selected, setSelected] = useState(0)
+    const intl = useOptionalIntl()
     const listRef = useRef<HTMLDivElement>(null)
     // Refs shadow state so the imperative handle (empty-deps useImperativeHandle)
     // reads the latest values even when multiple keystrokes fire before React
@@ -78,7 +80,12 @@ export const MentionPicker = forwardRef<MentionPickerHandle, MentionPickerProps>
     return (
       <div className="mention-picker">
         {items.length === 0 ? (
-          <div className="mention-picker__empty">No people match.</div>
+          <div className="mention-picker__empty">
+            {intl.formatMessage({
+              id: 'ui.mentionPicker.noMatches',
+              defaultMessage: 'No people match.',
+            })}
+          </div>
         ) : (
           <ScrollArea className="mention-picker__scroll">
             <div role="listbox" ref={listRef} className="mention-picker__list">
@@ -129,7 +136,10 @@ export const MentionPicker = forwardRef<MentionPickerHandle, MentionPickerProps>
                     {blocked && (
                       <span className="mention-picker__no-access">
                         <LockClosedIcon className="mention-picker__lock" aria-hidden />
-                        No access
+                        {intl.formatMessage({
+                          id: 'admin.settings.integrations.channelRouter.noAccess',
+                          defaultMessage: 'No access',
+                        })}
                       </span>
                     )}
                   </button>

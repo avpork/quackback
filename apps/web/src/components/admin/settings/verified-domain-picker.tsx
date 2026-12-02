@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Up to this many choices (the free field's included) show as tiles; more, as a select. */
 export const MAX_DOMAIN_TILES = 4
@@ -102,18 +103,27 @@ export function NoVerifiedDomains({
   onAddDomain?: () => void
   note?: string
 }) {
+  const intl = useOptionalIntl()
   return (
     <div
       data-slot="no-verified-domains"
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-dashed px-3.5 py-3"
     >
       <div className="space-y-0.5 text-[13px] text-muted-foreground">
-        <p>No Verified domains yet.</p>
+        <p>
+          {intl.formatMessage({
+            id: 'admin.settings.domains.noVerifiedDomains',
+            defaultMessage: 'No Verified domains yet.',
+          })}
+        </p>
         {!onAddDomain && note && <p>{note}</p>}
       </div>
       {onAddDomain && (
         <Button type="button" size="sm" variant="outline" onClick={onAddDomain}>
-          Add domain
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.domains.add',
+            defaultMessage: 'Add domain',
+          })}
         </Button>
       )}
     </div>

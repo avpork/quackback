@@ -13,6 +13,7 @@ import {
   CONVERSATION_SORTS,
   TERMLESS_CONVERSATION_SORTS,
   CONVERSATION_SORT_LABELS,
+  CONVERSATION_SORT_LABEL_IDS,
   type ConversationSort,
 } from '@/lib/shared/conversation/views'
 import { priorityMeta } from '@/lib/shared/conversation/priority-meta'
@@ -29,8 +30,16 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const TRIAGE_FACETS: readonly InboxTriageFacet[] = ['open', 'waiting', 'closed']
+
+/** Catalog ids for the triage facets, so the trigger and the menu agree. */
+const FACET_LABEL_IDS: Record<InboxTriageFacet, string> = {
+  open: 'inbox.status.open',
+  waiting: 'inbox.status.waiting',
+  closed: 'inbox.status.closed',
+}
 
 export interface CompanyFilter {
   companies: { id: string; name: string }[]
@@ -79,6 +88,7 @@ export function ConversationListToolbar({
   onSort,
 }: ConversationListToolbarProps) {
   const [filterOpen, setFilterOpen] = useState(false)
+  const intl = useOptionalIntl()
   const sorts = searching ? CONVERSATION_SORTS : TERMLESS_CONVERSATION_SORTS
   const channels = listChannelDescriptors()
   const activeType = ticketTypeOptions?.find((t) => t.id === ticketTypeFilter)
@@ -96,7 +106,13 @@ export function ConversationListToolbar({
       {/* Sort applies to every scope. Best match ranks a searched list by
           default and is offered only while a term is active. */}
       <SortMenu
-        options={sorts.map((s) => ({ value: s, label: CONVERSATION_SORT_LABELS[s] }))}
+        options={sorts.map((s) => ({
+          value: s,
+          label: intl.formatMessage({
+            id: CONVERSATION_SORT_LABEL_IDS[s],
+            defaultMessage: CONVERSATION_SORT_LABELS[s],
+          }),
+        }))}
         value={sort}
         onChange={(next) => onSort(next as ConversationSort)}
       />
@@ -105,14 +121,23 @@ export function ConversationListToolbar({
         <>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-              <span className="capitalize">{facet === 'all' ? 'Status' : facet}</span>
+              <span className="capitalize">
+                {facet === 'all'
+                  ? intl.formatMessage({ id: 'inbox.filter.status', defaultMessage: 'Status' })
+                  : intl.formatMessage({
+                      id: FACET_LABEL_IDS[facet],
+                      defaultMessage: facet,
+                    })}
+              </span>
               <ChevronDownIcon className="size-3.5 text-muted-foreground" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => onFacet('all')}>All</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onFacet('all')}>
+                {intl.formatMessage({ id: 'inbox.filter.all', defaultMessage: 'All' })}
+              </DropdownMenuItem>
               {TRIAGE_FACETS.map((f) => (
                 <DropdownMenuItem key={f} onClick={() => onFacet(f)} className="capitalize">
-                  {f}
+                  {intl.formatMessage({ id: FACET_LABEL_IDS[f], defaultMessage: f })}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -123,7 +148,7 @@ export function ConversationListToolbar({
               render={<Button variant="outline" size="sm" className="border-dashed" />}
             >
               <PlusIcon className="size-3.5" />
-              Filter
+              {intl.formatMessage({ id: 'inbox.filter.action', defaultMessage: 'Filter' })}
               {activeCount > 0 && (
                 <span className="rounded-full bg-primary/15 px-1.5 text-[11px] font-medium tabular-nums text-foreground">
                   {activeCount}
@@ -134,11 +159,14 @@ export function ConversationListToolbar({
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   <FlagIcon className="size-4" />
-                  Priority
+                  {intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent>
                   <DropdownMenuItem onClick={() => onPriorityFilter('all')}>
-                    All priorities
+                    {intl.formatMessage({
+                      id: 'inbox.filter.priority.all',
+                      defaultMessage: 'All priorities',
+                    })}
                   </DropdownMenuItem>
                   <PriorityMenuItems
                     selected={priorityFilter === 'all' ? undefined : priorityFilter}
@@ -151,11 +179,14 @@ export function ConversationListToolbar({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <ChatBubbleOvalLeftIcon className="size-4" />
-                    Channel
+                    {intl.formatMessage({ id: 'inbox.filter.channel', defaultMessage: 'Channel' })}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
                     <DropdownMenuItem onClick={() => onChannelFilter(undefined)}>
-                      Any channel
+                      {intl.formatMessage({
+                        id: 'inbox.filter.channel.any',
+                        defaultMessage: 'Any channel',
+                      })}
                     </DropdownMenuItem>
                     {channels.map((d) => (
                       <DropdownMenuItem key={d.id} onClick={() => onChannelFilter(d.id)}>
@@ -170,11 +201,14 @@ export function ConversationListToolbar({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <TicketIcon className="size-4" />
-                    Type
+                    {intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent>
                     <DropdownMenuItem onClick={() => onTicketTypeFilter(undefined)}>
-                      All types
+                      {intl.formatMessage({
+                        id: 'inbox.filter.type.all',
+                        defaultMessage: 'All types',
+                      })}
                     </DropdownMenuItem>
                     {ticketTypeOptions.map((t) => (
                       <DropdownMenuItem key={t.id} onClick={() => onTicketTypeFilter(t.id)}>
@@ -189,11 +223,14 @@ export function ConversationListToolbar({
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <BuildingOffice2Icon className="size-4" />
-                    Company
+                    {intl.formatMessage({ id: 'inbox.filter.company', defaultMessage: 'Company' })}
                   </DropdownMenuSubTrigger>
                   <DropdownMenuSubContent className="max-h-72 overflow-y-auto">
                     <DropdownMenuItem onClick={() => companyFilter.onChange(undefined)}>
-                      All companies
+                      {intl.formatMessage({
+                        id: 'inbox.filter.company.all',
+                        defaultMessage: 'All companies',
+                      })}
                     </DropdownMenuItem>
                     {companyFilter.companies.map((co) => (
                       <DropdownMenuItem key={co.id} onClick={() => companyFilter.onChange(co.id)}>
@@ -209,7 +246,7 @@ export function ConversationListToolbar({
           {priorityFilter !== 'all' && (
             <FilterChip
               icon={FlagIcon}
-              label="Priority"
+              label={intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })}
               value={priorityMeta(priorityFilter).label}
               valueId={priorityFilter}
               onRemove={() => onPriorityFilter('all')}
@@ -218,7 +255,7 @@ export function ConversationListToolbar({
           {activeChannel && onChannelFilter && (
             <FilterChip
               icon={ChatBubbleOvalLeftIcon}
-              label="Channel"
+              label={intl.formatMessage({ id: 'inbox.filter.channel', defaultMessage: 'Channel' })}
               value={activeChannel.label}
               valueId={activeChannel.id}
               onRemove={() => onChannelFilter(undefined)}
@@ -227,7 +264,7 @@ export function ConversationListToolbar({
           {activeType && onTicketTypeFilter && (
             <FilterChip
               icon={TicketIcon}
-              label="Type"
+              label={intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}
               value={activeType.name}
               valueId={activeType.id}
               onRemove={() => onTicketTypeFilter(undefined)}
@@ -240,7 +277,7 @@ export function ConversationListToolbar({
       {activeCompany && companyFilter && (
         <FilterChip
           icon={BuildingOffice2Icon}
-          label="Company"
+          label={intl.formatMessage({ id: 'inbox.filter.company', defaultMessage: 'Company' })}
           value={activeCompany.name}
           valueId={activeCompany.id}
           onRemove={() => companyFilter.onChange(undefined)}

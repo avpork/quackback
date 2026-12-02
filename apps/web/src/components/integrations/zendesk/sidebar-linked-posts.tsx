@@ -1,4 +1,5 @@
 import { SidebarPostRow, type PostRowData } from './sidebar-post-row'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface LinkedPostData extends PostRowData {
   linkId: string
@@ -11,11 +12,15 @@ interface SidebarLinkedPostsProps {
 
 export function SidebarLinkedPosts({ posts, onUnlink }: SidebarLinkedPostsProps) {
   if (posts.length === 0) return null
+  const intl = useOptionalIntl()
 
   return (
     <div>
       <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        Linked to this ticket
+        {intl.formatMessage({
+          id: 'admin.zendesk.linkedToTicket',
+          defaultMessage: 'Linked to this ticket',
+        })}
       </h3>
       <div className="space-y-2">
         {posts.map((post) => (

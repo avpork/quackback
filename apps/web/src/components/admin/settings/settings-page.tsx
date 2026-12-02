@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
-import { useIntl } from 'react-intl'
 import { Link } from '@tanstack/react-router'
 import { BackLink } from '@/components/ui/back-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PageHeader, type PageCrumb } from '@/components/shared/page-header'
 import { cn } from '@/lib/shared/utils'
 import { SaveStatus } from './save-status'
@@ -68,7 +68,7 @@ export function SettingsPage({
   backLink = true,
   children,
 }: SettingsPageProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const module = useSettingsModule(page)
   if ((page === undefined) === (title === undefined)) {
     throw new Error('SettingsPage takes exactly one of `page` or `title`')
@@ -90,7 +90,9 @@ export function SettingsPage({
     <div data-settings-page-body="" className={cn('space-y-6', WIDTH_CLASS[width])}>
       {backLink && !hasBackCrumb && (
         <div className="lg:hidden">
-          <BackLink to="/admin/settings">Settings</BackLink>
+          <BackLink to="/admin/settings">
+            {intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}
+          </BackLink>
         </div>
       )}
       <PageHeader

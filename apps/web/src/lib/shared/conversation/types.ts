@@ -427,6 +427,17 @@ export const CONVERSATION_END_REASON_LABELS: Record<ConversationEndReason, strin
   other: 'Other',
 }
 
+/** Catalog ids for {@link CONVERSATION_END_REASON_LABELS}; a rendering surface
+ *  formats them as `intl.formatMessage({ id, defaultMessage: label })`. */
+export const CONVERSATION_END_REASON_LABEL_IDS: Record<ConversationEndReason, string> = {
+  resolved: 'inbox.endReason.resolved',
+  tracked_as_feedback: 'inbox.endReason.tracked_as_feedback',
+  duplicate: 'inbox.endReason.duplicate',
+  no_response: 'inbox.endReason.no_response',
+  spam: 'inbox.endReason.spam',
+  other: 'inbox.endReason.other',
+}
+
 /** Human labels for each spam filing reason, for the Spam view's row badge.
  *  Kept beside the taxonomy so the two never drift. */
 export const CONVERSATION_SPAM_FILED_BY_LABELS: Record<ConversationSpamFiledBy, string> = {

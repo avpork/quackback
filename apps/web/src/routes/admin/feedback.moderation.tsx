@@ -24,6 +24,7 @@ import type { TiptapContent } from '@/lib/shared/db-types'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { assertRoutePermission } from '@/lib/shared/route-permission'
 import { warmQuery } from '@/lib/client/queries/warm-query'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 export const Route = createFileRoute('/admin/feedback/moderation')({
@@ -61,6 +62,7 @@ export const Route = createFileRoute('/admin/feedback/moderation')({
 })
 
 function ModerationPage() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const [pendingId, setPendingId] = useState<string | null>(null)
 
@@ -82,7 +84,12 @@ function ModerationPage() {
   }
 
   const onError = () => {
-    toast.error('This item was already handled. Refreshing the queue.')
+    toast.error(
+      intl.formatMessage({
+        id: 'admin.routes.moderation.alreadyHandled',
+        defaultMessage: 'This item was already handled. Refreshing the queue.',
+      })
+    )
     invalidateAfterDecision()
   }
 
@@ -131,7 +138,12 @@ function ModerationPage() {
       }
     >
       <div className="max-w-5xl w-full px-3 pt-3.5 pb-6 space-y-6">
-        <PageHeader title="Moderation" />
+        <PageHeader
+          title={intl.formatMessage({
+            id: 'ask.destination.settings_moderation',
+            defaultMessage: 'Moderation',
+          })}
+        />
 
         {loading ? (
           <div className="flex justify-center py-12">
@@ -141,8 +153,14 @@ function ModerationPage() {
           <div className="rounded-xl border border-border/50 bg-card">
             <EmptyState
               icon={ShieldCheckIcon}
-              title="Nothing to review"
-              description="Posts and comments held for approval appear here."
+              title={intl.formatMessage({
+                id: 'inbox.empty.allClear.title',
+                defaultMessage: 'Nothing to review',
+              })}
+              description={intl.formatMessage({
+                id: 'admin.routes.moderation.emptyHint',
+                defaultMessage: 'Posts and comments held for approval appear here.',
+              })}
               size="compact"
             />
           </div>
@@ -151,7 +169,13 @@ function ModerationPage() {
             {posts.length > 0 && (
               <section>
                 <h2 className="text-sm font-medium text-muted-foreground mb-3">
-                  Pending posts ({posts.length})
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.routes.moderation.pendingPosts',
+                      defaultMessage: 'Pending posts ({count})',
+                    },
+                    { count: posts.length }
+                  )}
                 </h2>
                 <ul className="space-y-3">
                   {posts.map((post) => (
@@ -170,7 +194,21 @@ function ModerationPage() {
                           </Link>
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          by {post.authorName ?? 'Anonymous'} in {post.boardName}
+                          {intl.formatMessage(
+                            {
+                              id: 'admin.routes.moderation.byIn',
+                              defaultMessage: 'by {author} in {board}',
+                            },
+                            {
+                              author:
+                                post.authorName ??
+                                intl.formatMessage({
+                                  id: 'portal.postDetail.metadata.authorFallback',
+                                  defaultMessage: 'Anonymous',
+                                }),
+                              board: post.boardName,
+                            }
+                          )}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
                           {post.content}
@@ -185,7 +223,10 @@ function ModerationPage() {
                           }}
                           disabled={pendingId === post.id}
                         >
-                          Approve
+                          {intl.formatMessage({
+                            id: 'portal.moderation.card.approve',
+                            defaultMessage: 'Approve',
+                          })}
                         </Button>
                         <Button
                           size="sm"
@@ -196,7 +237,10 @@ function ModerationPage() {
                           }}
                           disabled={pendingId === post.id}
                         >
-                          Reject
+                          {intl.formatMessage({
+                            id: 'portal.moderation.card.reject',
+                            defaultMessage: 'Reject',
+                          })}
                         </Button>
                       </div>
                     </li>
@@ -208,7 +252,13 @@ function ModerationPage() {
             {comments.length > 0 && (
               <section>
                 <h2 className="text-sm font-medium text-muted-foreground mb-3">
-                  Pending comments ({comments.length})
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.routes.moderation.pendingComments',
+                      defaultMessage: 'Pending comments ({count})',
+                    },
+                    { count: comments.length }
+                  )}
                 </h2>
                 <ul className="space-y-3">
                   {comments.map((comment) => (
@@ -218,7 +268,10 @@ function ModerationPage() {
                     >
                       <div className="min-w-0 flex-1">
                         <p className="text-sm text-muted-foreground">
-                          on{' '}
+                          {intl.formatMessage({
+                            id: 'admin.routes.moderation.on',
+                            defaultMessage: 'on',
+                          })}{' '}
                           <Link
                             to="/admin/feedback"
                             search={{ post: comment.postId as string }}
@@ -227,10 +280,29 @@ function ModerationPage() {
                           >
                             {comment.postTitle}
                           </Link>{' '}
-                          in {comment.boardName}
+                          {intl.formatMessage(
+                            {
+                              id: 'admin.routes.moderation.inBoard',
+                              defaultMessage: 'in {board}',
+                            },
+                            { board: comment.boardName }
+                          )}
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          by {comment.authorName ?? 'Anonymous'}
+                          {intl.formatMessage(
+                            {
+                              id: 'admin.routes.moderation.by',
+                              defaultMessage: 'by {author}',
+                            },
+                            {
+                              author:
+                                comment.authorName ??
+                                intl.formatMessage({
+                                  id: 'portal.postDetail.metadata.authorFallback',
+                                  defaultMessage: 'Anonymous',
+                                }),
+                            }
+                          )}
                         </p>
                         <div className="mt-1 text-sm text-foreground line-clamp-3">
                           <CommentContent
@@ -248,7 +320,10 @@ function ModerationPage() {
                           }}
                           disabled={pendingId === comment.id}
                         >
-                          Approve
+                          {intl.formatMessage({
+                            id: 'portal.moderation.card.approve',
+                            defaultMessage: 'Approve',
+                          })}
                         </Button>
                         <Button
                           size="sm"
@@ -259,7 +334,10 @@ function ModerationPage() {
                           }}
                           disabled={pendingId === comment.id}
                         >
-                          Reject
+                          {intl.formatMessage({
+                            id: 'portal.moderation.card.reject',
+                            defaultMessage: 'Reject',
+                          })}
                         </Button>
                       </div>
                     </li>

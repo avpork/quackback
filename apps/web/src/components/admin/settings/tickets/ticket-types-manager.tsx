@@ -153,8 +153,17 @@ export function TicketTypesManager({
           <div>
             <div className="px-4 sm:px-6 pt-4 pb-1.5">
               <p className="text-xs font-medium text-muted-foreground">
-                Archived
-                <span className="font-normal"> · kept on ticket history, hidden from pickers.</span>
+                {intl.formatMessage({
+                  id: 'admin.settings.tickets.archivedHeading',
+                  defaultMessage: 'Archived',
+                })}
+                <span className="font-normal">
+                  {' · '}
+                  {intl.formatMessage({
+                    id: 'admin.settings.tickets.archivedNote',
+                    defaultMessage: 'kept on ticket history, hidden from pickers.',
+                  })}
+                </span>
               </p>
             </div>
             <SettingsList>
@@ -181,8 +190,22 @@ export function TicketTypesManager({
       <ConfirmDialog
         open={!!toArchive}
         onOpenChange={() => setToArchive(null)}
-        title="Archive type?"
-        description={`Archive "${toArchive?.name}"? It stays on existing tickets but leaves every picker. You can restore it later.`}
+        title={intl.formatMessage({
+          id: 'admin.settings.tickets.archiveConfirmTitle',
+          defaultMessage: 'Archive type?',
+        })}
+        description={
+          toArchive
+            ? intl.formatMessage(
+                {
+                  id: 'admin.settings.tickets.archiveConfirmDescription',
+                  defaultMessage:
+                    'Archive "{name}"? It stays on existing tickets but leaves every picker. You can restore it later.',
+                },
+                { name: toArchive.name }
+              )
+            : undefined
+        }
         confirmLabel="Archive type"
         onConfirm={handleArchive}
       />
@@ -198,18 +221,31 @@ interface TypeRowProps {
 }
 
 function TypeRow({ type, onEdit, onArchive, onRestore }: TypeRowProps) {
+  const intl = useOptionalIntl()
   const fieldSummary =
     type.fields.length === 0
-      ? 'No custom fields'
+      ? intl.formatMessage({
+          id: 'admin.settings.tickets.noCustomFields',
+          defaultMessage: 'No custom fields',
+        })
       : `${type.fields.length} field${type.fields.length === 1 ? '' : 's'} · ${type.fields
           .slice(0, 5)
           .map((f) => f.label)
           .join(', ')}${type.fields.length > 5 ? ', …' : ''}`
   const actions = onRestore
-    ? [{ label: 'Restore', onSelect: onRestore }]
+    ? [{ label: intl.formatMessage({ id: 'portal.commentThread.restore' }), onSelect: onRestore }]
     : [
-        ...(onEdit ? [{ label: 'Edit', onSelect: onEdit }] : []),
-        ...(onArchive ? [{ label: 'Archive', onSelect: onArchive }] : []),
+        ...(onEdit
+          ? [{ label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }), onSelect: onEdit }]
+          : []),
+        ...(onArchive
+          ? [
+              {
+                label: intl.formatMessage({ id: 'files.family.archive' }),
+                onSelect: onArchive,
+              },
+            ]
+          : []),
       ]
   return (
     <SettingsListRow
@@ -235,8 +271,19 @@ function TypeRow({ type, onEdit, onArchive, onRestore }: TypeRowProps) {
       }
       badges={
         <>
-          {type.category !== 'customer' && <Badge variant="subtle">Internal</Badge>}
-          {type.archived && <Badge variant="subtle">Archived</Badge>}
+          {type.category !== 'customer' && (
+            <Badge variant="subtle">
+              {intl.formatMessage({ id: 'widget.messenger.assistant.citationInternal' })}
+            </Badge>
+          )}
+          {type.archived && (
+            <Badge variant="subtle">
+              {intl.formatMessage({
+                id: 'admin.settings.tickets.archivedHeading',
+                defaultMessage: 'Archived',
+              })}
+            </Badge>
+          )}
         </>
       }
       actions={actions}
@@ -352,40 +399,62 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{editing ? 'Edit type' : 'New type'}</DialogTitle>
-          <DialogDescription>Behavior comes from the category; fields are yours.</DialogDescription>
+          <DialogDescription>
+            {intl.formatMessage({
+              id: 'admin.settings.tickets.editorDescription',
+              defaultMessage: 'Behavior comes from the category; fields are yours.',
+            })}
+          </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={submit} className="space-y-5">
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="ticket-type-name">Name</Label>
+              <Label htmlFor="ticket-type-name">
+                {intl.formatMessage({ id: 'files.archive.columnName' })}
+              </Label>
               <Input
                 id="ticket-type-name"
                 value={name}
                 maxLength={60}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Bug report"
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.tickets.namePlaceholder',
+                  defaultMessage: 'e.g. Bug report',
+                })}
                 required
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="ticket-type-slug">Slug</Label>
+              <Label htmlFor="ticket-type-slug">
+                {intl.formatMessage({
+                  id: 'admin.settings.tickets.slug',
+                  defaultMessage: 'Slug',
+                })}
+              </Label>
               <Input
                 id="ticket-type-slug"
                 value={slug}
                 maxLength={64}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="auto-generated from name"
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.tickets.slugPlaceholder',
+                  defaultMessage: 'auto-generated from name',
+                })}
               />
               <p className="text-[11px] text-muted-foreground">
-                Lowercase letters, digits, underscores. Stable key for API + workflows.
+                {intl.formatMessage({
+                  id: 'admin.settings.tickets.slugHint',
+                  defaultMessage:
+                    'Lowercase letters, digits, underscores. Stable key for API + workflows.',
+                })}
               </p>
             </div>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Category</Label>
+              <Label>{intl.formatMessage({ id: 'admin.helpCenter.performance.column.category' })}</Label>
               <Select
                 value={category}
                 onValueChange={(v) => setCategory(v as TicketType)}
@@ -404,14 +473,25 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
               </Select>
               {categoryLocked && (
                 <p className="text-[11px] text-muted-foreground">
-                  Locked: {type.ticketCount} ticket{type.ticketCount === 1 ? '' : 's'} use this
-                  type. Archive it and create a new type instead.
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.settings.tickets.categoryLocked',
+                      defaultMessage:
+                        'Locked: {count} tickets use this type. Archive it and create a new type instead.',
+                    },
+                    { count: type.ticketCount }
+                  )}
                 </p>
               )}
             </div>
             <div className="grid grid-cols-[64px_1fr] gap-3">
               <div className="space-y-2">
-                <Label htmlFor="ticket-type-icon">Icon</Label>
+                <Label htmlFor="ticket-type-icon">
+                  {intl.formatMessage({
+                    id: 'admin.settings.tickets.icon',
+                    defaultMessage: 'Icon',
+                  })}
+                </Label>
                 <Input
                   id="ticket-type-icon"
                   value={icon}
@@ -422,7 +502,12 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
                 />
               </div>
               <div className="space-y-2">
-                <Label>Color</Label>
+                <Label>
+                  {intl.formatMessage({
+                    id: 'admin.settings.tickets.color',
+                    defaultMessage: 'Color',
+                  })}
+                </Label>
                 <ColorHexInput color={color} onColorChange={setColor} />
               </div>
             </div>
@@ -433,7 +518,10 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
           <SettingRows>
             {category === 'customer' && (
               <SettingRow
-                label="Show on portal and Messenger intake"
+                label={intl.formatMessage({
+                  id: 'admin.settings.tickets.intakeVisible',
+                  defaultMessage: 'Show on portal and Messenger intake',
+                })}
                 htmlFor="ticket-type-intake"
                 control={
                   <Switch
@@ -479,7 +567,7 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel' })}
             </Button>
             <Button type="submit" disabled={submitting || !name.trim()}>
               {submitting ? 'Saving…' : editing ? 'Save changes' : 'Create type'}

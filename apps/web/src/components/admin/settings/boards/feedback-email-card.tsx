@@ -6,11 +6,19 @@
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { SettingRows } from '@/components/admin/settings/setting-row'
 import { SurfaceSenderRow, useSurfaceSender } from '@/components/admin/channels/surface-sender-row'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function FeedbackEmailCard() {
+  const intl = useOptionalIntl()
   if (!useSurfaceSender('feedback')) return null
   return (
-    <SettingsCard title="Email" description="Updates to people who follow a post.">
+    <SettingsCard
+      title={intl.formatMessage({ id: 'widget.tickets.new.email' })}
+      description={intl.formatMessage({
+        id: 'admin.settings.boards.feedbackEmail.description',
+        defaultMessage: 'Updates to people who follow a post.',
+      })}
+    >
       <SettingRows>
         <SurfaceSenderRow surface="feedback" />
       </SettingRows>

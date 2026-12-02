@@ -3,6 +3,7 @@ import { ChatBubbleLeftRightIcon, EnvelopeIcon } from '@heroicons/react/24/solid
 import type { Channel } from '@/lib/shared/conversation/types'
 import { channelLabelMap, getChannelDescriptor } from '@/lib/shared/channels'
 import { GitHubIcon } from '@/components/icons/integration-icons'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Every channel's display label — sourced from the descriptor registry. */
 export const CHANNEL_LABEL: Record<Channel, string> = channelLabelMap()
@@ -29,19 +30,27 @@ export const ChannelBadge = memo(function ChannelBadge({ channel }: { channel: C
 
 /** Flags to an agent that an offline reply has no address to reach. */
 export function NoEmailBadge() {
+  const intl = useOptionalIntl()
   return (
     <span className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">
-      No email
+      {intl.formatMessage({
+        id: 'ui.portalUserPicker.noEmailValue',
+        defaultMessage: 'No email',
+      })}
     </span>
   )
 }
 
 /** Unreachable on the conversation's current channel. */
 export function UnreachableBadge({ channel }: { channel: Channel }) {
+  const intl = useOptionalIntl()
   const label = getChannelDescriptor(channel)?.label ?? 'channel'
   return (
     <span className="inline-flex items-center whitespace-nowrap rounded-full border border-warning/40 bg-warning/10 px-1.5 py-0.5 text-[11px] font-medium text-warning">
-      Unreachable on {label}
+      {intl.formatMessage(
+        { id: 'admin.inbox.channel.unreachable', defaultMessage: 'Unreachable on {channel}' },
+        { channel: label }
+      )}
     </span>
   )
 }

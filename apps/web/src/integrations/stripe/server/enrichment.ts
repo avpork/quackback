@@ -20,7 +20,13 @@ export const stripeContext: NonNullable<IntegrationDefinition['context']> = asyn
         provider: 'stripe',
         name: customer.name,
         url: `https://dashboard.stripe.com/customers/${encodeURIComponent(customer.id)}`,
-        fields: [{ label: 'Customer ID', value: customer.id }],
+        fields: [
+          {
+            label: 'Customer ID',
+            labelId: 'admin.feedback.customerContext.field.customerId',
+            value: customer.id,
+          },
+        ],
       }
     : null
 }

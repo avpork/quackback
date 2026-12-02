@@ -46,6 +46,7 @@ import {
 } from '@/lib/shared/db-types'
 import { accessForPreset } from '@/lib/shared/schemas/boards'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /**
  * Per-board access form (R3 design).
@@ -217,6 +218,7 @@ const REPLY_POLICY_LABEL = 'Only the post author and team members can reply'
 // ─── Main form ────────────────────────────────────────────────────────
 
 export function BoardAccessForm({ board }: BoardAccessFormProps) {
+  const intl = useOptionalIntl()
   const mutation = useUpdateBoardAccess()
   const segmentsQuery = useSegments()
   const segments: SegmentItem[] = useMemo(
@@ -406,14 +408,22 @@ export function BoardAccessForm({ board }: BoardAccessFormProps) {
     <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
       <div className="space-y-4">
         <p className="text-[13px] text-muted-foreground">
-          Pick a preset, or change any cell to fine-tune.
+          {intl.formatMessage({
+            id: 'admin.settings.boards.access.presetHint',
+            defaultMessage: 'Pick a preset, or change any cell to fine-tune.',
+          })}
         </p>
 
         <PresetGrid active={activePreset} onSelect={handlePresetClick} />
       </div>
 
       <div className="space-y-4">
-        <span className="block text-sm font-semibold">Per-action permissions</span>
+        <span className="block text-sm font-semibold">
+          {intl.formatMessage({
+            id: 'admin.settings.boards.access.perActionPermissions',
+            defaultMessage: 'Per-action permissions',
+          })}
+        </span>
 
         <Matrix
           values={values}
@@ -431,8 +441,17 @@ export function BoardAccessForm({ board }: BoardAccessFormProps) {
           <div className="flex items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
             <GlobeAltIcon className="h-3 w-3 shrink-0" />
             <span>
-              Workspace policy disables the <span className="text-foreground">Everyone</span> tier
-              for:{' '}
+              {intl.formatMessage({
+                id: 'admin.settings.boards.access.policyDisables',
+                defaultMessage: 'Workspace policy disables the',
+              })}{' '}
+              <span className="text-foreground">
+                {intl.formatMessage({ id: 'admin.helpCenter.audience.everyone' })}
+              </span>{' '}
+              {intl.formatMessage({
+                id: 'admin.settings.boards.access.tierFor',
+                defaultMessage: 'tier for:',
+              })}{' '}
               <span className="text-foreground">
                 {wsBlockedActions.map((a) => a.label).join(', ')}
               </span>
@@ -443,7 +462,10 @@ export function BoardAccessForm({ board }: BoardAccessFormProps) {
               search={{ tab: 'portal-access' }}
               className={`${INLINE_LINK} ml-auto whitespace-nowrap`}
             >
-              Workspace access →
+              {intl.formatMessage({
+                id: 'admin.settings.boards.access.workspaceAccess',
+                defaultMessage: 'Workspace access →',
+              })}
             </Link>
           </div>
         )}
@@ -463,12 +485,18 @@ export function BoardAccessForm({ board }: BoardAccessFormProps) {
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <ShieldCheckIcon className="h-3 w-3" />
-        Team members and admins always have full access. They bypass these rules.
+        {intl.formatMessage({
+          id: 'admin.settings.boards.access.teamBypassNote',
+          defaultMessage: 'Team members and admins always have full access. They bypass these rules.',
+        })}
       </p>
 
       {segsError && (
         <p role="alert" className="text-xs text-destructive">
-          Some rules use Segments but no segments are selected.
+          {intl.formatMessage({
+            id: 'admin.settings.boards.access.segmentsMissing',
+            defaultMessage: 'Some rules use Segments but no segments are selected.',
+          })}
         </p>
       )}
     </form>
@@ -538,12 +566,16 @@ interface CustomStatusCardProps {
 }
 
 function CustomStatusCard({ active }: CustomStatusCardProps) {
+  const intl = useOptionalIntl()
   return (
     <div
       role="status"
-      aria-label="Custom"
+      aria-label={intl.formatMessage({ id: 'admin.team.roleSelect.custom' })}
       aria-pressed={active}
-      title="Tweak any cell below to enter Custom."
+      title={intl.formatMessage({
+        id: 'admin.settings.boards.access.customHint',
+        defaultMessage: 'Tweak any cell below to enter Custom.',
+      })}
       className={cn(
         'flex cursor-default flex-col items-stretch gap-1 rounded-lg border border-dashed px-3 py-2.5 text-left transition-colors',
         active ? 'border-primary bg-primary/10' : 'border-border bg-transparent opacity-60'
@@ -553,11 +585,16 @@ function CustomStatusCard({ active }: CustomStatusCardProps) {
         <span className={active ? 'text-primary' : 'text-muted-foreground'}>
           <PencilSquareIcon className="h-3 w-3" />
         </span>
-        <span className={cn('text-xs font-semibold', active && 'text-primary')}>Custom</span>
+        <span className={cn('text-xs font-semibold', active && 'text-primary')}>
+          {intl.formatMessage({ id: 'admin.team.roleSelect.custom' })}
+        </span>
         {active && <CheckIcon className="ml-auto h-3 w-3 text-primary" />}
       </div>
       <span className="text-xs leading-snug text-muted-foreground">
-        Set when any cell deviates from a preset.
+        {intl.formatMessage({
+          id: 'admin.settings.boards.access.customDerived',
+          defaultMessage: 'Set when any cell deviates from a preset.',
+        })}
       </span>
     </div>
   )
@@ -588,6 +625,7 @@ function Matrix({
   onClosePicker,
   onSegsChange,
 }: MatrixProps) {
+  const intl = useOptionalIntl()
   return (
     // Mobile: the fixed 5-col grid can't crush below ~560px, so let it scroll
     // horizontally instead. The negative margin lets the scroll area bleed to
@@ -596,13 +634,18 @@ function Matrix({
       <div
         className="min-w-[560px] overflow-hidden rounded-lg border bg-muted/20"
         role="grid"
-        aria-label="Permissions matrix"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.boards.access.permissionsMatrix',
+          defaultMessage: 'Permissions matrix',
+        })}
       >
         <div
           className="grid min-w-[560px] bg-muted/40 border-b text-xs text-muted-foreground"
           style={{ gridTemplateColumns: '1.5fr repeat(4, 1fr)' }}
         >
-          <div className="px-4 py-2.5 font-medium">Action</div>
+          <div className="px-4 py-2.5 font-medium">
+            {intl.formatMessage({ id: 'admin.automation.inspector.action' })}
+          </div>
           {TIERS.map((t) => (
             <div
               key={t.id}
@@ -797,11 +840,15 @@ interface SegmentCellPreviewProps {
 }
 
 function SegmentCellPreview({ empty, selected, reach }: SegmentCellPreviewProps) {
+  const intl = useOptionalIntl()
   if (empty) {
     return (
       <span className="flex flex-col items-center gap-0.5 text-xs font-medium text-destructive">
         <InformationCircleIcon className="h-3 w-3" />
-        Pick segments
+        {intl.formatMessage({
+          id: 'admin.settings.boards.access.pickSegments',
+          defaultMessage: 'Pick segments',
+        })}
       </span>
     )
   }
@@ -845,6 +892,7 @@ function SegmentPicker({
   onChange,
   onClose,
 }: SegmentPickerProps) {
+  const intl = useOptionalIntl()
   const [search, setSearch] = useState('')
   const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null)
   const popRef = useRef<HTMLDivElement | null>(null)
@@ -897,7 +945,10 @@ function SegmentPicker({
     <div
       ref={popRef}
       role="dialog"
-      aria-label="Pick segments"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.boards.access.pickSegments',
+        defaultMessage: 'Pick segments',
+      })}
       style={{
         position: 'fixed',
         top: pos.top,
@@ -914,8 +965,11 @@ function SegmentPicker({
           ref={inputRef}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search or create…"
-          aria-label="Search segments"
+          placeholder={intl.formatMessage({ id: 'admin.users.companyControl.searchPlaceholder' })}
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.boards.access.searchSegments',
+            defaultMessage: 'Search segments',
+          })}
           className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
         {selected.length > 0 && (
@@ -924,14 +978,16 @@ function SegmentPicker({
             onClick={() => onChange([])}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
-            Clear
+            {intl.formatMessage({ id: 'admin.users.bulk.clear' })}
           </button>
         )}
       </div>
 
       <div className="max-h-[280px] overflow-y-auto p-1">
         {loading && (
-          <div className="px-3 py-4 text-xs text-muted-foreground">Loading segments…</div>
+          <div className="px-3 py-4 text-xs text-muted-foreground">
+            {intl.formatMessage({ id: 'admin.settings.security.allowedSegments.loading' })}
+          </div>
         )}
         {!loading &&
           filtered.map((s) => {
@@ -967,7 +1023,7 @@ function SegmentPicker({
           >
             <PlusIcon className="h-3 w-3" />
             <span>
-              Create segment{' '}
+              {intl.formatMessage({ id: 'admin.segments.createSegment' })}{' '}
               <span className="font-medium text-primary">&quot;{search || 'new'}&quot;</span>
             </span>
           </Link>
@@ -977,15 +1033,24 @@ function SegmentPicker({
       <div className="flex items-center justify-between border-t bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <UsersIcon className="h-2.5 w-2.5" />
-          <span>Reach:</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.boards.access.reach',
+              defaultMessage: 'Reach:',
+            })}
+          </span>
           <span className="font-mono font-medium text-foreground">≈ {totalReach}</span>
           <span className="opacity-50">·</span>
           <span>
-            {selected.length}/{allSegments.length} selected
+            {selected.length}/{allSegments.length}{' '}
+            {intl.formatMessage({ id: 'admin.team.roleEditor.wordSelected' })}
           </span>
         </span>
         <Link to="/admin/users" className={INLINE_LINK}>
-          Manage →
+          {intl.formatMessage({
+            id: 'admin.settings.boards.access.manage',
+            defaultMessage: 'Manage →',
+          })}
         </Link>
       </div>
     </div>,

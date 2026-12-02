@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { connectAzureDevOpsFn } from '@/integrations/azure-devops/server/functions'
 import { useDeleteIntegration } from '@/lib/client/mutations'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface AzureDevOpsConnectionActionsProps {
   integrationId?: string
@@ -18,6 +19,7 @@ export function AzureDevOpsConnectionActions({
   isConnected,
 }: AzureDevOpsConnectionActionsProps) {
   const deleteMutation = useDeleteIntegration()
+  const intl = useOptionalIntl()
   const [organizationUrl, setOrganizationUrl] = useState('')
   const [pat, setPat] = useState('')
   const [saving, setSaving] = useState(false)
@@ -65,7 +67,10 @@ export function AzureDevOpsConnectionActions({
           {disconnecting ? (
             <>
               <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-              Disconnecting...
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.azureDevOps.disconnecting',
+                defaultMessage: 'Disconnecting...',
+              })}
             </>
           ) : (
             'Disconnect'
@@ -74,7 +79,10 @@ export function AzureDevOpsConnectionActions({
         <ConfirmDialog
           open={disconnectDialogOpen}
           onOpenChange={setDisconnectDialogOpen}
-          title="Disconnect Azure DevOps?"
+          title={intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.disconnectTitle',
+            defaultMessage: 'Disconnect Azure DevOps?',
+          })}
           description="This will remove the Azure DevOps integration and stop creating work items from feedback. You can reconnect at any time."
           confirmLabel="Disconnect"
           isPending={disconnecting}
@@ -89,7 +97,12 @@ export function AzureDevOpsConnectionActions({
       {showSuccess && (
         <div className="flex items-center gap-2 rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircleIcon className="h-4 w-4" />
-          <span>Connected to Azure DevOps!</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.connected',
+              defaultMessage: 'Connected to Azure DevOps!',
+            })}
+          </span>
         </div>
       )}
 
@@ -103,12 +116,18 @@ export function AzureDevOpsConnectionActions({
       <div className="flex w-full max-w-md flex-col gap-3">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="org-url" className="text-sm">
-            Organization URL
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.organizationUrl',
+              defaultMessage: 'Organization URL',
+            })}
           </Label>
           <Input
             id="org-url"
             type="url"
-            placeholder="https://dev.azure.com/your-org"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.organizationUrlPlaceholder',
+              defaultMessage: 'https://dev.azure.com/your-org',
+            })}
             value={organizationUrl}
             onChange={(e) => setOrganizationUrl(e.target.value)}
             disabled={saving}
@@ -116,12 +135,18 @@ export function AzureDevOpsConnectionActions({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="pat" className="text-sm">
-            Personal Access Token
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.pat',
+              defaultMessage: 'Personal Access Token',
+            })}
           </Label>
           <Input
             id="pat"
             type="password"
-            placeholder="Enter your PAT"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.patPlaceholder',
+              defaultMessage: 'Enter your PAT',
+            })}
             value={pat}
             onChange={(e) => setPat(e.target.value)}
             disabled={saving}
@@ -135,7 +160,10 @@ export function AzureDevOpsConnectionActions({
           {saving ? (
             <>
               <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-              Connecting...
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.azureDevOps.connecting',
+                defaultMessage: 'Connecting...',
+              })}
             </>
           ) : (
             'Connect'

@@ -34,6 +34,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { cn } from '@/lib/shared/utils/cn'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface CreateBoardDialogProps {
   open?: boolean
@@ -50,6 +51,7 @@ export function CreateBoardDialog({
   redirectOnCreate = true,
   onCreated,
 }: CreateBoardDialogProps = {}) {
+  const intl = useOptionalIntl()
   const [internalOpen, setInternalOpen] = useState(false)
   const isControlled = controlledOpen !== undefined
   const isOpen = controlledOpen ?? internalOpen
@@ -111,9 +113,18 @@ export function CreateBoardDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <DialogHeader>
-              <DialogTitle>New board</DialogTitle>
+              <DialogTitle>
+                {intl.formatMessage({
+                  id: 'admin.settings.boards.create.newBoard',
+                  defaultMessage: 'New board',
+                })}
+              </DialogTitle>
               <DialogDescription>
-                Create a new feedback board to collect ideas from your users.
+                {intl.formatMessage({
+                  id: 'admin.settings.boards.create.description',
+                  defaultMessage:
+                    'Create a new feedback board to collect ideas from your users.',
+                })}
               </DialogDescription>
             </DialogHeader>
 
@@ -127,9 +138,20 @@ export function CreateBoardDialog({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Board name</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage({
+                        id: 'admin.settings.boards.create.boardName',
+                        defaultMessage: 'Board name',
+                      })}
+                    </FormLabel>
                     <FormControl>
-                      <Input placeholder="Feature Requests" {...field} />
+                      <Input
+                        placeholder={intl.formatMessage({
+                          id: 'admin.settings.boards.create.namePlaceholder',
+                          defaultMessage: 'Feature Requests',
+                        })}
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -141,10 +163,15 @@ export function CreateBoardDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>
+                      {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription' })}
+                    </FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Share your ideas and vote on features"
+                        placeholder={intl.formatMessage({
+                          id: 'admin.settings.boards.create.descriptionPlaceholder',
+                          defaultMessage: 'Share your ideas and vote on features',
+                        })}
                         rows={3}
                         {...field}
                       />
@@ -159,19 +186,26 @@ export function CreateBoardDialog({
                 name="preset"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Access</FormLabel>
+                    <FormLabel>{intl.formatMessage({ id: 'apiKeys.form.access' })}</FormLabel>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <PresetTile
                         active={field.value === 'public'}
-                        label="Everyone"
-                        description="Anyone can view. Sign-in for vote, comment, submit."
+                        label={intl.formatMessage({ id: 'admin.helpCenter.audience.everyone' })}
+                        description={intl.formatMessage({
+                          id: 'admin.settings.boards.create.everyoneDescription',
+                          defaultMessage: 'Anyone can view. Sign-in for vote, comment, submit.',
+                        })}
                         icon={<GlobeAltIcon className="h-3.5 w-3.5" />}
                         onClick={() => field.onChange('public')}
                       />
                       <PresetTile
                         active={field.value === 'private'}
-                        label="Team only"
-                        description="Workspace members only. Hidden from the portal."
+                        label={intl.formatMessage({ id: 'portal.profile.teamStrip.label' })}
+                        description={intl.formatMessage({
+                          id: 'admin.settings.boards.create.teamDescription',
+                          defaultMessage:
+                            'Workspace members only. Hidden from the portal.',
+                        })}
                         icon={<LockClosedIcon className="h-3.5 w-3.5" />}
                         onClick={() => field.onChange('private')}
                       />
@@ -186,21 +220,32 @@ export function CreateBoardDialog({
                   id="customize-access"
                   checked={customize}
                   onCheckedChange={(v) => setCustomize(v === true)}
-                  aria-label="Customize access after create"
+                  aria-label={intl.formatMessage({
+                    id: 'admin.settings.boards.create.customizeAria',
+                    defaultMessage: 'Customize access after create',
+                  })}
                 />
                 <Label
                   htmlFor="customize-access"
                   className="cursor-pointer text-xs font-normal text-muted-foreground"
                 >
-                  Customize access after create
-                  <span className="ml-1">open the Access tab to fine-tune.</span>
+                  {intl.formatMessage({
+                    id: 'admin.settings.boards.create.customizeAria',
+                    defaultMessage: 'Customize access after create',
+                  })}
+                  <span className="ml-1">
+                    {intl.formatMessage({
+                      id: 'admin.settings.boards.create.customizeHint',
+                      defaultMessage: 'open the Access tab to fine-tune.',
+                    })}
+                  </span>
                 </Label>
               </div>
             </div>
 
             <DialogFooter>
               <Button type="button" size="sm" variant="ghost" onClick={() => setIsOpen(false)}>
-                Cancel
+                {intl.formatMessage({ id: 'common.cancel' })}
               </Button>
               <Button type="submit" size="sm" disabled={mutation.isPending}>
                 {mutation.isPending ? 'Creating...' : 'Create board'}

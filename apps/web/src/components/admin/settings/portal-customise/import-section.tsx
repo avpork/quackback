@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from 'react'
 import { ArrowUturnLeftIcon } from '@heroicons/react/20/solid'
+import type { IntlShape } from 'react-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { importBrandFn } from '@/lib/server/functions/portal-customise'
 import { track } from '@/lib/client/analytics'
@@ -284,17 +286,27 @@ interface ImportSectionProps {
   initialSite?: string
 }
 
-const STATE_NAME: Record<ImportRow['state'], string> = {
-  matched: 'Matched',
-  nearest: 'Nearest',
-  missing: 'Not found',
-  skipped: 'Left as it is',
+/** The words a row's state is announced with, beside its English. */
+const STATE_NAME: Record<ImportRow['state'], { labelId: string; label: string }> = {
+  matched: { labelId: 'admin.settings.portalCustomise.state.matched', label: 'Matched' },
+  nearest: { labelId: 'admin.settings.portalCustomise.state.nearest', label: 'Nearest' },
+  missing: {
+    labelId: 'admin.settings.portalCustomise.importOverlay.notFound',
+    label: 'Not found',
+  },
+  skipped: { labelId: 'admin.settings.portalCustomise.state.skipped', label: 'Left as it is' },
 }
 
 /** What each Use button is called, for someone who hears only the button. */
-const USE_LABEL: Record<SuggestionKey, string> = {
-  name: 'Use the suggested name',
-  welcome: 'Use the suggested welcome line',
+const USE_LABEL: Record<SuggestionKey, { labelId: string; label: string }> = {
+  name: {
+    labelId: 'admin.settings.portalCustomise.use.suggestedName',
+    label: 'Use the suggested name',
+  },
+  welcome: {
+    labelId: 'admin.settings.portalCustomise.use.suggestedWelcomeLine',
+    label: 'Use the suggested welcome line',
+  },
 }
 
 const fontValueOf = (id: string | null | undefined) =>
@@ -312,6 +324,7 @@ export function ImportSection({
   onUseSuggestion,
   initialSite = '',
 }: ImportSectionProps) {
+  const intl = useOptionalIntl()
   const [value, setValue] = useState(initialSite)
   // A status region that arrives already holding its words is not announced.
   // An import started from the chat opens this section mid-read, so the
@@ -363,29 +376,41 @@ export function ImportSection({
 
   const rowUndo = (row: ImportRow) =>
     row.applied && !isUndone(row) ? (
-      <QuietUndo label={row.label} onClick={() => onUndoRow(row.key)} />
+      <QuietUndo
+        label={intl.formatMessage({ id: row.labelId, defaultMessage: row.label })}
+        onClick={() => onUndoRow(row.key)}
+      />
     ) : null
 
   return (
     <div className="flex flex-col gap-3">
       {state.status === 'idle' ? (
         <p className="text-xs text-muted-foreground">
-          Your logo, colours, font and shape, from your website.
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.import.intro',
+            defaultMessage: 'Your logo, colours, font and shape, from your website.',
+          })}
         </p>
       ) : null}
       {showForm ? (
         <form className="flex gap-2" onSubmit={submit}>
           <Input
             ref={field}
-            aria-label="Your website"
-            placeholder="Your website, like example.com"
+            aria-label={intl.formatMessage({
+              id: 'onboarding.branding.website',
+              defaultMessage: 'Your website',
+            })}
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.portalCustomise.import.websitePlaceholder',
+              defaultMessage: 'Your website, like example.com',
+            })}
             value={value}
             maxLength={2048}
             onChange={(event) => setValue(event.target.value)}
             className="h-8 flex-1"
           />
           <Button type="submit" size="sm" disabled={reading || !value.trim()}>
-            Import
+            {intl.formatMessage({ id: 'onboarding.branding.import', defaultMessage: 'Import' })}
           </Button>
         </form>
       ) : null}
@@ -407,11 +432,20 @@ export function ImportSection({
                 aria-hidden="true"
                 className="size-3.5 shrink-0 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground motion-reduce:animate-none"
               />
-              Reading {state.host}…
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.import.reading',
+                defaultMessage: 'Reading',
+              })}{' '}
+              {state.host}…
             </>
           ) : done ? (
             <>
-              <span className="sr-only">Found. </span>
+              <span className="sr-only">
+                {intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.import.found',
+                  defaultMessage: 'Found.',
+                })}{' '}
+              </span>
               {importStatusLine(done)}
             </>
           ) : null}
@@ -423,7 +457,10 @@ export function ImportSection({
             className="h-7 shrink-0 px-2 text-xs text-muted-foreground"
             onClick={onUndoAll}
           >
-            Undo import
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.import.undoImport',
+              defaultMessage: 'Undo import',
+            })}
           </Button>
         ) : null}
       </div>
@@ -459,7 +496,10 @@ export function ImportSection({
                   className="h-6 px-2 text-xs"
                   onClick={onUploadWide}
                 >
-                  Upload
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.upload',
+                    defaultMessage: 'Upload',
+                  })}
                 </Button>
               ) : (
                 rowUndo(logoRow)
@@ -479,7 +519,7 @@ export function ImportSection({
         <ul className="divide-y divide-border rounded-lg border border-border">
           {listRows.map((row) => (
             <li key={row.key} className="group flex items-center gap-2.5 px-2.5 py-2">
-              <RowVisual row={row} brand={done.brand} />
+              <RowVisual row={row} brand={done.brand} intl={intl} />
               <div
                 className={cn(
                   'min-w-0 flex-1',
@@ -487,14 +527,25 @@ export function ImportSection({
                 )}
               >
                 <p className="text-xs font-medium">
-                  {row.label}
-                  <span className="sr-only">: {STATE_NAME[row.state]}</span>
+                  {intl.formatMessage({ id: row.labelId, defaultMessage: row.label })}
+                  <span className="sr-only">
+                    :{' '}
+                    {intl.formatMessage({
+                      id: STATE_NAME[row.state].labelId,
+                      defaultMessage: STATE_NAME[row.state].label,
+                    })}
+                  </span>
                 </p>
                 <p
                   className="line-clamp-2 text-xs text-muted-foreground"
                   style={{ fontFamily: rowFont(row, done.brand) }}
                 >
-                  {isUndone(row) ? 'Undone' : row.text}
+                  {isUndone(row)
+                    ? intl.formatMessage({
+                        id: 'admin.settings.portalCustomise.import.undone',
+                        defaultMessage: 'Undone',
+                      })
+                    : row.text}
                 </p>
                 {row.uploadFont ? (
                   <Button
@@ -503,7 +554,13 @@ export function ImportSection({
                     className="mt-1.5 h-6 px-2 text-xs"
                     onClick={() => onUploadFont(row.uploadFont!)}
                   >
-                    Upload {row.uploadFont}
+                    {intl.formatMessage(
+                      {
+                        id: 'admin.settings.portalCustomise.import.uploadFont',
+                        defaultMessage: 'Upload {family}',
+                      },
+                      { family: row.uploadFont }
+                    )}
                   </Button>
                 ) : null}
               </div>
@@ -516,28 +573,49 @@ export function ImportSection({
       {done && suggestions.length > 0 ? (
         <div
           role="group"
-          aria-label="Suggestions"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.import.suggestions',
+            defaultMessage: 'Suggestions',
+          })}
           className="divide-y divide-border rounded-lg border border-border"
         >
           {suggestions.map((suggestion) => (
             <div key={suggestion.key} className="flex items-center gap-2 px-2.5 py-2">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium">{suggestion.label}</p>
+                <p className="text-xs font-medium">
+                  {suggestion.labelId
+                    ? intl.formatMessage({
+                        id: suggestion.labelId,
+                        defaultMessage: suggestion.label,
+                      })
+                    : suggestion.label}
+                </p>
                 <p className="text-xs text-muted-foreground [overflow-wrap:anywhere]">
                   {suggestion.text}
                 </p>
               </div>
               {suggestion.used ? (
-                <span className="shrink-0 px-1 text-xs text-muted-foreground">Used</span>
+                <span className="shrink-0 px-1 text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.import.used',
+                    defaultMessage: 'Used',
+                  })}
+                </span>
               ) : (
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-6 shrink-0 px-2 text-xs"
-                  aria-label={USE_LABEL[suggestion.key]}
+                  aria-label={intl.formatMessage({
+                    id: USE_LABEL[suggestion.key].labelId,
+                    defaultMessage: USE_LABEL[suggestion.key].label,
+                  })}
                   onClick={() => onUseSuggestion?.(suggestion.key)}
                 >
-                  Use
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.import.use',
+                    defaultMessage: 'Use',
+                  })}
                 </Button>
               )}
             </div>
@@ -557,7 +635,10 @@ export function ImportSection({
             requestAnimationFrame(() => field.current?.focus())
           }}
         >
-          Import another website
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.import.importAnother',
+            defaultMessage: 'Import another website',
+          })}
         </Button>
       ) : null}
     </div>
@@ -588,7 +669,7 @@ function Swatch({ colour, className }: { colour: string; className?: string }) {
 }
 
 /** Each row's picture: its colours, its font, its card or its corners. One slot wide for all. */
-function RowVisual({ row, brand }: { row: ImportRow; brand: BrandImport }) {
+function RowVisual({ row, brand, intl }: { row: ImportRow; brand: BrandImport; intl: IntlShape }) {
   const slot = (child: ReactNode) => (
     <span aria-hidden="true" className="flex h-6 w-9 shrink-0 items-center justify-center">
       {child}
@@ -620,7 +701,10 @@ function RowVisual({ row, brand }: { row: ImportRow; brand: BrandImport }) {
           className="text-[15px] leading-none font-medium text-foreground"
           style={{ fontFamily: rowFont(row, brand) }}
         >
-          Aa
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.asset.fontSample',
+            defaultMessage: 'Aa',
+          })}
         </span>
       )
     case 'cards':
@@ -665,6 +749,7 @@ function AssetTile({
   undone: boolean
   action?: ReactNode
 }) {
+  const intl = useOptionalIntl()
   const found = row.state !== 'missing' && url
   return (
     <div className="group flex min-w-0 flex-col gap-1.5 rounded-lg border border-border p-2">
@@ -685,12 +770,23 @@ function AssetTile({
       <div className="flex min-h-6 items-center gap-1.5">
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium">
-            {row.label}
-            <span className="sr-only">: {STATE_NAME[row.state]}</span>
+            {intl.formatMessage({ id: row.labelId, defaultMessage: row.label })}
+            <span className="sr-only">
+              :{' '}
+              {intl.formatMessage({
+                id: STATE_NAME[row.state].labelId,
+                defaultMessage: STATE_NAME[row.state].label,
+              })}
+            </span>
           </p>
           {row.state === 'missing' || undone ? (
             <p className="text-[11px] leading-tight text-muted-foreground">
-              {undone ? 'Undone' : row.text}
+              {undone
+                ? intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.import.undone',
+                    defaultMessage: 'Undone',
+                  })
+                : row.text}
             </p>
           ) : null}
         </div>
@@ -702,12 +798,19 @@ function AssetTile({
 
 /** A row's own Undo: there for the hand that looks for it, quiet otherwise. */
 function QuietUndo({ label, onClick }: { label: string; onClick: () => void }) {
+  const intl = useOptionalIntl()
   return (
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={`Undo ${label}`}
-      title="Undo"
+      aria-label={intl.formatMessage(
+        {
+          id: 'admin.settings.portalCustomise.import.undoRow',
+          defaultMessage: 'Undo {label}',
+        },
+        { label }
+      )}
+      title={intl.formatMessage({ id: 'admin.team.addPeople.undo', defaultMessage: 'Undo' })}
       onClick={onClick}
       className="size-7 shrink-0 text-muted-foreground md:opacity-0 md:group-focus-within:opacity-100 md:group-hover:opacity-100"
     >
@@ -717,14 +820,35 @@ function QuietUndo({ label, onClick }: { label: string; onClick: () => void }) {
 }
 
 /** What each kind of page said in the site's place, in the editor's words. */
-const NOT_READ_WORDS: Record<SiteNotRead['reason'], { said: string; next: string }> = {
-  error: { said: 'showed an error page', next: 'Try again in a few minutes.' },
-  bot: { said: 'asked us to prove we’re human', next: 'If it’s your site, allow our reader:' },
-  picker: { said: 'opened a country picker', next: 'Pick your site to import it.' },
+const NOT_READ_WORDS: Record<
+  SiteNotRead['reason'],
+  { saidId: string; said: string; nextId: string; next: string }
+> = {
+  error: {
+    saidId: 'admin.settings.portalCustomise.notRead.errorSaid',
+    said: 'showed an error page',
+    nextId: 'admin.settings.portalCustomise.notRead.errorNext',
+    next: 'Try again in a few minutes.',
+  },
+  bot: {
+    saidId: 'admin.settings.portalCustomise.notRead.botSaid',
+    said: 'asked us to prove we’re human',
+    nextId: 'admin.settings.portalCustomise.notRead.botNext',
+    next: 'If it’s your site, allow our reader:',
+  },
+  picker: {
+    saidId: 'admin.settings.portalCustomise.notRead.pickerSaid',
+    said: 'opened a country picker',
+    nextId: 'admin.settings.portalCustomise.notRead.pickerNext',
+    next: 'Pick your site to import it.',
+  },
 }
 
 /** A picker whose choices are not addresses we could read: the person types their own. */
-const PICKER_NO_ADDRESSES = 'Enter the address of your country’s site.'
+const PICKER_NO_ADDRESSES = {
+  id: 'admin.settings.portalCustomise.notRead.pickerNoAddresses',
+  defaultMessage: 'Enter the address of your country’s site.',
+}
 
 /** An address as a person types it: no scheme, no `www.`, no trailing slash. */
 const shortAddress = (address: string) =>
@@ -749,6 +873,7 @@ function NotReadNotice({
   onPick: (address: string) => void
   picked: string | null
 }) {
+  const intl = useOptionalIntl()
   const [copied, setCopied] = useState(false)
   const words = NOT_READ_WORDS[notRead.reason]
   async function copyName() {
@@ -762,15 +887,19 @@ function NotReadNotice({
   return (
     <div role="alert" className="rounded-lg border border-border bg-muted/40 px-2.5 py-2.5 text-xs">
       <p className="font-medium text-foreground">
-        {notRead.host} {words.said}
+        {notRead.host} {intl.formatMessage({ id: words.saidId, defaultMessage: words.said })}
       </p>
       <p className="mt-0.5 text-muted-foreground">
-        Nothing changed.{' '}
+        {intl.formatMessage({
+          id: 'admin.settings.portalCustomise.notRead.nothingChanged',
+          defaultMessage: 'Nothing changed.',
+        })}{' '}
         {notRead.reason === 'picker' && notRead.candidates.length === 0
-          ? PICKER_NO_ADDRESSES
-          : words.next}
+          ? intl.formatMessage(PICKER_NO_ADDRESSES)
+          : intl.formatMessage({ id: words.nextId, defaultMessage: words.next })}
         {notRead.reason === 'bot' ? (
           <>
+            {' '}
             <code className="rounded bg-muted px-1 py-0.5 text-[11px] text-foreground">
               {BRAND_READER_NAME}
             </code>
@@ -780,12 +909,23 @@ function NotReadNotice({
       <div className="mt-2 flex flex-wrap gap-1.5">
         {notRead.reason === 'error' ? (
           <Button type="button" variant="outline" size="sm" className="h-7" onClick={onRetry}>
-            Try again
+            {intl.formatMessage({
+              id: 'widget.tickets.blockCard.retry',
+              defaultMessage: 'Try again',
+            })}
           </Button>
         ) : null}
         {notRead.reason === 'bot' ? (
           <Button type="button" variant="outline" size="sm" className="h-7" onClick={copyName}>
-            {copied ? 'Copied' : 'Copy name'}
+            {copied
+              ? intl.formatMessage({
+                  id: 'ui.dnsRecord.copied',
+                  defaultMessage: 'Copied',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.notRead.copyName',
+                  defaultMessage: 'Copy name',
+                })}
           </Button>
         ) : null}
         {notRead.reason === 'picker'
@@ -807,7 +947,15 @@ function NotReadNotice({
       {notRead.reason === 'picker' &&
       picked &&
       notRead.candidates.some((address) => shortAddress(address) === picked) ? (
-        <p className="mt-1.5 text-muted-foreground">Ready to import {picked}.</p>
+        <p className="mt-1.5 text-muted-foreground">
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.notRead.readyToImport',
+              defaultMessage: 'Ready to import {address}.',
+            },
+            { address: picked }
+          )}
+        </p>
       ) : null}
     </div>
   )

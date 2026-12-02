@@ -13,6 +13,7 @@ import {
 import type { PlanCapInfo, PlanDowngradeIssue } from '@/lib/shared/billing/plan-downgrade'
 import { errorText } from '@/lib/client/error-text'
 import { infoRowNote } from '@/lib/shared/billing/plan-limits-copy'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PlanLimitIssues, type PlanLimitRow } from './plan-limit-issues'
 
 export type PlanDowngradeCheckout = {
@@ -29,6 +30,7 @@ export function PlanDowngradeDialog(props: {
   /** The way out: Cancel, or back to the plans after an ended trial. */
   cancelLabel?: string
 }) {
+  const intl = useOptionalIntl()
   const [issues, setIssues] = useState<PlanDowngradeIssue[]>([])
   const [info, setInfo] = useState<PlanCapInfo[]>([])
   const [features, setFeatures] = useState<string[]>([])
@@ -63,23 +65,47 @@ export function PlanDowngradeDialog(props: {
   }, [props.open, props.planId])
 
   const planName = resolvedName || props.planName
-  const confirmLabel = `Downgrade to ${planName}`
+  const confirmLabel = intl.formatMessage(
+    {
+      id: 'admin.settings.billing.freeDowngrade.downgradeTo',
+      defaultMessage: 'Downgrade to {plan}',
+    },
+    { plan: planName }
+  )
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Downgrade to {planName}</DialogTitle>
+          <DialogTitle>{confirmLabel}</DialogTitle>
           <DialogDescription>
             {blocked
-              ? `${planName} includes less than you use today.`
-              : `Check what changes on ${planName}, then confirm.`}
+              ? intl.formatMessage(
+                  {
+                    id: 'admin.settings.billing.freeDowngrade.includesLess',
+                    defaultMessage: '{plan} includes less than you use today.',
+                  },
+                  { plan: planName }
+                )
+              : intl.formatMessage(
+                  {
+                    id: 'admin.settings.billing.freeDowngrade.checkChanges',
+                    defaultMessage: 'Check what changes on {plan}, then confirm.',
+                  },
+                  { plan: planName }
+                )}
           </DialogDescription>
         </DialogHeader>
 
         {loading ? (
           <p className="text-sm text-muted-foreground">
-            Checking this workspace against {planName}…
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.billing.freeDowngrade.checkingAgainst',
+                defaultMessage: 'Checking this workspace against {plan}…',
+              },
+              { plan: planName }
+            )}
           </p>
         ) : error ? (
           <p role="alert" className="text-sm text-destructive">
@@ -112,17 +138,39 @@ export function PlanDowngradeDialog(props: {
 
         {!loading && !error && blocked ? (
           <p className="text-[13px] text-muted-foreground">
-            Fix these issues to downgrade to {planName}.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.billing.freeDowngrade.fixToDowngrade',
+                defaultMessage: 'Fix these issues to downgrade to {plan}.',
+              },
+              { plan: planName }
+            )}
           </p>
         ) : null}
 
         {!loading && !error && !blocked ? (
-          <p className="text-sm text-muted-foreground">This workspace fits the {planName} plan.</p>
+          <p className="text-sm text-muted-foreground">
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.billing.freeDowngrade.fitsThePlan',
+                defaultMessage: 'This workspace fits the {plan} plan.',
+              },
+              { plan: planName }
+            )}
+          </p>
         ) : null}
 
         {features.length > 0 ? (
           <div className="space-y-2">
-            <p className="text-sm font-medium">What pauses on {planName}</p>
+            <p className="text-sm font-medium">
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.billing.freeDowngrade.whatPausesOn',
+                  defaultMessage: 'What pauses on {plan}',
+                },
+                { plan: planName }
+              )}
+            </p>
             <ul className="space-y-1 rounded-xl border border-border px-4 py-3">
               {features.map((line) => (
                 <li key={line} className="flex gap-2 text-[13px] text-muted-foreground">
@@ -132,7 +180,10 @@ export function PlanDowngradeDialog(props: {
               ))}
             </ul>
             <p className="text-[13px] text-muted-foreground">
-              Nothing is deleted. It comes back when you upgrade.
+              {intl.formatMessage({
+                id: 'admin.settings.billing.freeDowngrade.nothingDeleted',
+                defaultMessage: 'Nothing is deleted. It comes back when you upgrade.',
+              })}
             </p>
           </div>
         ) : null}
@@ -144,11 +195,17 @@ export function PlanDowngradeDialog(props: {
             variant={blocked && !loading && !error ? 'default' : 'outline'}
             onClick={() => props.onOpenChange(false)}
           >
-            {props.cancelLabel ?? 'Cancel'}
+            {props.cancelLabel ??
+              intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           {blocked && !loading && !error ? null : loading || error ? (
             <Button type="button" variant="outline" disabled>
-              {loading ? 'Checking…' : confirmLabel}
+              {loading
+                ? intl.formatMessage({
+                    id: 'admin.settings.billing.freeDowngrade.checking',
+                    defaultMessage: 'Checking…',
+                  })
+                : confirmLabel}
             </Button>
           ) : props.planId === 'free' ? (
             <form method="post" action="/api/billing/session">

@@ -10,6 +10,7 @@ import { memo } from 'react'
 import {
   INBOX_ACTIONS,
   INBOX_ACTION_GROUP_ORDER,
+  INBOX_ACTION_GROUP_LABEL_IDS,
   isInboxActionEnabled,
   type InboxActionId,
 } from '@/lib/shared/conversation/inbox-actions'
@@ -23,6 +24,7 @@ import {
   CommandList,
 } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface InboxCommandBarProps {
   open: boolean
@@ -56,6 +58,7 @@ export const InboxCommandBar = memo(function InboxCommandBar({
   linkedTicketNumber,
   copilotAvailable,
 }: InboxCommandBarProps) {
+  const intl = useOptionalIntl()
   function run(id: InboxActionId) {
     onAction(id)
     onOpenChange(false)
@@ -64,20 +67,41 @@ export const InboxCommandBar = memo(function InboxCommandBar({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="max-w-lg overflow-hidden p-0">
-        <DialogTitle className="sr-only">Inbox commands</DialogTitle>
+        <DialogTitle className="sr-only">
+          {intl.formatMessage({
+            id: 'admin.inbox.commandBar.title',
+            defaultMessage: 'Inbox commands',
+          })}
+        </DialogTitle>
         <Command
           // cmdk defaults to filtering by an item's `value`; we set that to the
           // label so search matches what the user reads.
           className="[&_[cmdk-group-heading]]:px-3"
         >
-          <CommandInput placeholder="Type a command…" />
+          <CommandInput
+            placeholder={intl.formatMessage({
+              id: 'admin.inbox.commandBar.placeholder',
+              defaultMessage: 'Type a command…',
+            })}
+          />
           <CommandList>
-            <CommandEmpty>No commands found.</CommandEmpty>
+            <CommandEmpty>
+              {intl.formatMessage({
+                id: 'admin.inbox.commandBar.noResults',
+                defaultMessage: 'No commands found.',
+              })}
+            </CommandEmpty>
             {INBOX_ACTION_GROUP_ORDER.map((group) => {
               const items = INBOX_ACTIONS.filter((a) => a.group === group)
               if (items.length === 0) return null
               return (
-                <CommandGroup key={group} heading={group}>
+                <CommandGroup
+                  key={group}
+                  heading={intl.formatMessage({
+                    id: INBOX_ACTION_GROUP_LABEL_IDS[group],
+                    defaultMessage: group,
+                  })}
+                >
                   {items.map((action) => {
                     const disabled = !isInboxActionEnabled(action, {
                       hasActiveConversation,
@@ -86,10 +110,20 @@ export const InboxCommandBar = memo(function InboxCommandBar({
                       hasLinkedTicket,
                       copilotAvailable,
                     })
+                    const actionLabel = intl.formatMessage({
+                      id: action.labelId,
+                      defaultMessage: action.label,
+                    })
                     const label =
                       action.id === 'open_ticket' && linkedTicketNumber != null
-                        ? `Open ticket ${formatTicketNumber(linkedTicketNumber)}`
-                        : action.label
+                        ? intl.formatMessage(
+                            {
+                              id: 'inbox.action.openTicketNumber',
+                              defaultMessage: 'Open ticket {number}',
+                            },
+                            { number: formatTicketNumber(linkedTicketNumber) }
+                          )
+                        : actionLabel
                     return (
                       <CommandItem
                         key={action.id}

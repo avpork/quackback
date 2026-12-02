@@ -9,6 +9,7 @@ import { SettingsPage } from '@/components/admin/settings/settings-page'
 import { DomainView } from '@/components/admin/settings/domain-view'
 import { domainRows } from '@/components/admin/settings/domains-overview'
 import { listedSections } from '@/components/admin/settings/section-domains-card'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 // The trailing underscore on "domains_" escapes nesting under the Domains
 // list, which has no Outlet. The URL is still /admin/settings/domains/:domain.
@@ -25,6 +26,7 @@ export const Route = createFileRoute('/admin/settings/domains_/$domain')({
 const DOMAIN_ROUTES = new Set<string>([Route.id, '/admin/settings/domains'])
 
 function DomainPage() {
+  const intl = useOptionalIntl()
   const { sending, signIn, sectionDomains, webAddresses, added, domain } = Route.useLoaderData()
   const params = Route.useParams()
   const context = Route.useRouteContext()
@@ -50,7 +52,18 @@ function DomainPage() {
   })
 
   return (
-    <SettingsPage title={row.name} crumbs={[{ label: 'Domains', to: '/admin/settings/domains' }]}>
+    <SettingsPage
+      title={row.name}
+      crumbs={[
+        {
+          label: intl.formatMessage({
+            id: 'ask.destination.settings_domains',
+            defaultMessage: 'Domains',
+          }),
+          to: '/admin/settings/domains',
+        },
+      ]}
+    >
       <DomainView
         row={row}
         links={domainUseLinks({ permissions })}

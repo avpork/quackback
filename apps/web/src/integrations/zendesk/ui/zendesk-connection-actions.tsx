@@ -10,6 +10,7 @@ import { getZendeskConnectUrl } from '@/integrations/zendesk/server/functions'
 import { useDeleteIntegration } from '@/lib/client/mutations'
 import { toastError } from '@/lib/client/error-notice'
 import { useOAuthResult } from '@/components/admin/settings/integrations/oauth-connection-actions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface ZendeskConnectionActionsProps {
   integrationId?: string
@@ -23,6 +24,7 @@ export function ZendeskConnectionActions({
   isConnected,
 }: ZendeskConnectionActionsProps) {
   const deleteMutation = useDeleteIntegration()
+  const intl = useOptionalIntl()
   const showSuccess = useOAuthResult('zendesk', 'Zendesk')
   const [connecting, setConnecting] = useState(false)
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false)
@@ -63,18 +65,31 @@ export function ZendeskConnectionActions({
       {showSuccess && (
         <div className="flex items-center gap-2 rounded-lg border border-green-500/30 bg-green-500/10 px-3 py-2 text-sm text-green-600 dark:text-green-400">
           <CheckCircleIcon className="h-4 w-4" />
-          <span>Connected successfully!</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.zendesk.connected',
+              defaultMessage: 'Connected successfully!',
+            })}
+          </span>
         </div>
       )}
 
       {!isConnected && (
         <div className="flex w-full flex-col gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="zendesk-subdomain">Zendesk Subdomain</Label>
+            <Label htmlFor="zendesk-subdomain">
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.zendesk.subdomain',
+                defaultMessage: 'Zendesk Subdomain',
+              })}
+            </Label>
             <div className="flex items-center gap-2">
               <Input
                 id="zendesk-subdomain"
-                placeholder="your-company"
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.integrations.zendesk.subdomainPlaceholder',
+                  defaultMessage: 'your-company',
+                })}
                 value={subdomain}
                 onChange={(e) => {
                   setSubdomain(e.target.value)
@@ -92,7 +107,10 @@ export function ZendeskConnectionActions({
               {connecting ? (
                 <>
                   <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-                  Connecting...
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.zendesk.connecting',
+                    defaultMessage: 'Connecting...',
+                  })}
                 </>
               ) : (
                 'Connect'
@@ -113,7 +131,10 @@ export function ZendeskConnectionActions({
             {disconnecting ? (
               <>
                 <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-                Disconnecting...
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.zendesk.disconnecting',
+                  defaultMessage: 'Disconnecting...',
+                })}
               </>
             ) : (
               'Disconnect'
@@ -122,7 +143,10 @@ export function ZendeskConnectionActions({
           <ConfirmDialog
             open={disconnectDialogOpen}
             onOpenChange={setDisconnectDialogOpen}
-            title="Disconnect Zendesk?"
+            title={intl.formatMessage({
+              id: 'admin.settings.integrations.zendesk.disconnectTitle',
+              defaultMessage: 'Disconnect Zendesk?',
+            })}
             description="This will remove the Zendesk integration and stop syncing support data. You can reconnect at any time."
             confirmLabel="Disconnect"
             isPending={disconnecting}

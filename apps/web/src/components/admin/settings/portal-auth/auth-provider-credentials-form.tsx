@@ -10,6 +10,7 @@ import {
 } from '@/lib/client/mutations'
 import { useCopyToClipboard } from '@/lib/client/hooks/use-copy-to-clipboard'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -39,6 +40,7 @@ interface AuthProviderCredentialsFormProps {
 const ADVANCED_FIELD_KEYS = new Set(['authorizationUrl', 'tokenUrl', 'scopes'])
 
 function CopyableField({ label, value }: { label: string; value: string }) {
+  const intl = useOptionalIntl()
   const { copied, copy } = useCopyToClipboard()
 
   const handleCopy = async () => {
@@ -56,7 +58,10 @@ function CopyableField({ label, value }: { label: string; value: string }) {
           type="button"
           onClick={handleCopy}
           className="flex-shrink-0 rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          title="Copy to clipboard"
+          title={intl.formatMessage({
+            id: 'ui.copyButton.copyToClipboard',
+            defaultMessage: 'Copy to clipboard',
+          })}
         >
           {copied ? (
             <CheckIcon className="h-3.5 w-3.5 text-success" />
@@ -76,6 +81,7 @@ export function AuthProviderCredentialsForm({
   fields,
   onSaved,
 }: AuthProviderCredentialsFormProps) {
+  const intl = useOptionalIntl()
   const credentialsQuery = useSuspenseQuery(adminQueries.authProviderCredentials(credentialType))
   const isConfigured = credentialsQuery.data.configured
   const maskedFields = credentialsQuery.data.fields
@@ -154,10 +160,28 @@ export function AuthProviderCredentialsForm({
   const guidanceSection = (
     <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-2">
       <p className="text-xs font-medium text-muted-foreground">
-        Use these values when creating your {providerName} OAuth app:
+        {intl.formatMessage(
+          {
+            id: 'admin.settings.portalAuth.useTheseValues',
+            defaultMessage: 'Use these values when creating your {providerName} OAuth app:',
+          },
+          { providerName }
+        )}
       </p>
-      <CopyableField label="Redirect / Callback URI" value={redirectUri} />
-      <CopyableField label="Homepage URL" value={baseUrl} />
+      <CopyableField
+        label={intl.formatMessage({
+          id: 'admin.settings.portalAuth.redirectUri',
+          defaultMessage: 'Redirect / Callback URI',
+        })}
+        value={redirectUri}
+      />
+      <CopyableField
+        label={intl.formatMessage({
+          id: 'admin.settings.portalAuth.homepageUrl',
+          defaultMessage: 'Homepage URL',
+        })}
+        value={baseUrl}
+      />
     </div>
   )
 
@@ -178,7 +202,10 @@ export function AuthProviderCredentialsForm({
         </div>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleStartEdit}>
-            Update
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.credentials.update',
+              defaultMessage: 'Update',
+            })}
           </Button>
           <Button
             variant="outline"
@@ -187,7 +214,12 @@ export function AuthProviderCredentialsForm({
             disabled={deleteMutation.isPending}
             className="text-destructive hover:text-destructive"
           >
-            {deleteMutation.isPending ? 'Removing…' : 'Remove'}
+            {deleteMutation.isPending
+              ? intl.formatMessage({
+                  id: 'admin.team.member.removing',
+                  defaultMessage: 'Removing…',
+                })
+              : intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
           </Button>
         </div>
         <ConfirmDialog
@@ -225,7 +257,12 @@ export function AuthProviderCredentialsForm({
             }}
           >
             <SelectTrigger size="sm" className="w-48">
-              <SelectValue placeholder="Pick a preset…" />
+              <SelectValue
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.portalAuth.pickPreset',
+                  defaultMessage: 'Pick a preset…',
+                })}
+              />
             </SelectTrigger>
             <SelectContent>
               {OIDC_PRESETS.map((p) => (
@@ -244,7 +281,11 @@ export function AuthProviderCredentialsForm({
           />
           {detected && (
             <p className="text-xs text-muted-foreground">
-              Detected: <span className="font-medium text-foreground">{detected.label}</span>
+              {intl.formatMessage({
+                id: 'admin.settings.portalAuth.detected',
+                defaultMessage: 'Detected:',
+              })}{' '}
+              <span className="font-medium text-foreground">{detected.label}</span>
             </p>
           )}
           {!detected && field.helpText && (
@@ -284,18 +325,26 @@ export function AuthProviderCredentialsForm({
           className="rounded-md border border-border/40 bg-muted/10"
         >
           <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-muted-foreground hover:text-foreground">
-            Advanced: manual endpoints &amp; scopes
+            {intl.formatMessage({
+              id: 'admin.settings.portalAuth.advancedEndpoints',
+              defaultMessage: 'Advanced: manual endpoints & scopes',
+            })}
           </summary>
           <div className="space-y-3 px-3 pt-1 pb-3">{advancedFields.map(renderField)}</div>
         </details>
       )}
       <div className="flex gap-2">
         <Button size="sm" onClick={handleSave} disabled={!requiredFilled || saveMutation.isPending}>
-          {saveMutation.isPending ? 'Saving…' : 'Save'}
+          {saveMutation.isPending
+            ? intl.formatMessage({
+                id: 'admin.settings.integrations.credentials.saving',
+                defaultMessage: 'Saving…',
+              })
+            : intl.formatMessage({ id: 'apiKeys.form.save', defaultMessage: 'Save' })}
         </Button>
         {isEditing && (
           <Button variant="outline" size="sm" onClick={handleCancel}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
         )}
       </div>

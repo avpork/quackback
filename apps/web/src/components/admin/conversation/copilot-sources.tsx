@@ -19,6 +19,7 @@ import { cn } from '@/lib/shared/utils'
 import { CitationFreshness } from '@/components/shared/conversation/assistant-turn'
 import { useCopyToClipboard } from '@/lib/client/hooks/use-copy-to-clipboard'
 import type { CopilotCitation } from '@/lib/shared/assistant/copilot-contract'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export type SourceType = CopilotCitation['type']
 
@@ -26,9 +27,12 @@ export interface SourceOption {
   type: SourceType
   /** Plural — the Answer-sources popover's filter row. */
   label: string
+  labelId: string
   /** Singular — the per-citation source row's hovercard meta line. */
   rowLabel: string
+  rowLabelId: string
   subtitle?: string
+  subtitleId?: string
   icon: typeof BookOpenIcon
 }
 
@@ -39,47 +43,66 @@ export const SOURCE_OPTIONS: SourceOption[] = [
   {
     type: 'article',
     label: 'Help center articles',
+    labelId: 'admin.inbox.copilot.source.articles',
     rowLabel: 'Help center article',
+    rowLabelId: 'admin.inbox.copilot.source.article',
     icon: BookOpenIcon,
   },
   {
     type: 'snippet',
     label: 'Snippets',
+    labelId: 'admin.inbox.copilot.source.snippets',
     rowLabel: 'Snippet',
+    rowLabelId: 'admin.inbox.copilot.source.snippet',
     icon: DocumentTextIcon,
   },
   {
     type: 'post',
     label: 'Roadmap posts',
+    labelId: 'admin.inbox.copilot.source.roadmapPosts',
     rowLabel: 'Roadmap post',
+    rowLabelId: 'admin.inbox.copilot.source.roadmapPost',
     icon: MapIcon,
   },
   {
     type: 'summary',
     label: 'Past conversations',
+    labelId: 'admin.inbox.copilot.source.pastConversations',
     rowLabel: 'Past conversation',
+    rowLabelId: 'admin.inbox.copilot.source.pastConversation',
     subtitle: "This customer's closed conversations",
+    subtitleId: 'admin.inbox.copilot.source.pastConversationsHint',
     icon: ChatBubbleLeftRightIcon,
   },
   {
     type: 'ticket',
     label: 'Tickets',
+    labelId: 'admin.inbox.copilot.source.tickets',
     rowLabel: 'Ticket',
+    rowLabelId: 'admin.inbox.copilot.source.ticket',
     subtitle: 'Closed-ticket resolution summaries',
+    subtitleId: 'admin.inbox.copilot.source.ticketsHint',
     icon: LifebuoyIcon,
   },
   {
     type: 'changelog',
     label: 'Changelog',
+    labelId: 'admin.inbox.copilot.source.changelog',
     rowLabel: 'Changelog entry',
+    rowLabelId: 'admin.inbox.copilot.source.changelogEntry',
     icon: MegaphoneIcon,
   },
 ]
 
-const SOURCE_TYPE_META: Record<SourceType, { icon: typeof BookOpenIcon; label: string }> =
-  Object.fromEntries(
-    SOURCE_OPTIONS.map((opt) => [opt.type, { icon: opt.icon, label: opt.rowLabel }])
-  ) as Record<SourceType, { icon: typeof BookOpenIcon; label: string }>
+const SOURCE_TYPE_META: Record<
+  SourceType,
+  { icon: typeof BookOpenIcon; label: string; labelId: string }
+> = Object.fromEntries(
+  SOURCE_OPTIONS.map((opt) => [
+    opt.type,
+    { icon: opt.icon, label: opt.rowLabel, labelId: opt.rowLabelId },
+  ])
+) as Record<SourceType, { icon: typeof BookOpenIcon; label: string; labelId: string }>
 
 /**
  * The Answer-sources the Copilot picker offers — every citation source type.
@@ -96,10 +119,18 @@ export function visibleSourceOptions(): SourceOption[] {
 }
 
 export function CopilotSourcesList({ citations }: { citations: CopilotCitation[] }) {
+  const intl = useOptionalIntl()
   return (
     <div className="ps-1">
       <p className="mb-1 text-[11px] text-muted-foreground/70">
-        {citations.length} relevant {citations.length === 1 ? 'source' : 'sources'}
+        {intl.formatMessage(
+          {
+            id: 'admin.inbox.copilot.relevantSources',
+            defaultMessage:
+              '{count, plural, one {# relevant source} other {# relevant sources}}',
+          },
+          { count: citations.length }
+        )}
       </p>
       <div className="flex flex-col gap-0.5">
         {citations.map((c) => (
@@ -111,6 +142,7 @@ export function CopilotSourcesList({ citations }: { citations: CopilotCitation[]
 }
 
 function CopilotSourceRow({ citation }: { citation: CopilotCitation }) {
+  const intl = useOptionalIntl()
   const meta = SOURCE_TYPE_META[citation.type]
   const Icon = meta.icon
   const isInternal = citation.internal === true
@@ -134,8 +166,13 @@ function CopilotSourceRow({ citation }: { citation: CopilotCitation }) {
           {citation.title}
         </span>
         <span className="mb-1 block text-[11px] text-muted-foreground">
-          {meta.label}
-          {isInternal ? ' · Internal' : ''}
+          {intl.formatMessage({ id: meta.labelId, defaultMessage: meta.label })}
+          {isInternal
+            ? intl.formatMessage({
+                id: 'admin.inbox.copilot.source.internalSuffix',
+                defaultMessage: ' · Internal',
+              })
+            : ''}
         </span>
         <CitationFreshness updatedAt={citation.updatedAt} className="mb-1" />
         {hasUrl ? (
@@ -146,11 +183,24 @@ function CopilotSourceRow({ citation }: { citation: CopilotCitation }) {
               onClick={copyLink}
               className="pointer-events-auto shrink-0 text-[11px] text-primary hover:underline"
             >
-              {copied ? 'Copied' : 'Copy link'}
+              {copied
+                ? intl.formatMessage({
+                    id: 'admin.inbox.copilot.copied',
+                    defaultMessage: 'Copied',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.inbox.copilot.copyLink',
+                    defaultMessage: 'Copy link',
+                  })}
             </button>
           </span>
         ) : (
-          <span className="text-[11px] text-warning">Internal · not linkable</span>
+          <span className="text-[11px] text-warning">
+            {intl.formatMessage({
+              id: 'admin.inbox.copilot.internalNotLinkable',
+              defaultMessage: 'Internal · not linkable',
+            })}
+          </span>
         )}
       </span>
     </span>

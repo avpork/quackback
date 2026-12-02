@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { XMarkIcon } from '@heroicons/react/20/solid'
 import { Button, NewTabHint } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { lazyWithPreload } from '@/lib/client/lazy-with-preload'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
 
@@ -25,14 +26,26 @@ export function AdvancedCssSection({
   onOpenEditor: () => void
   onReset: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-muted-foreground">
-        The whole theme as CSS. Theme colours can be edited here on any plan. Your own rules, like a
-        gradient header, need the Business plan.
+        {intl.formatMessage({
+          id: 'admin.settings.portalCustomise.advancedCss.intro',
+          defaultMessage:
+            'The whole theme as CSS. Theme colours can be edited here on any plan. Your own rules, like a gradient header, need the Business plan.',
+        })}
       </p>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        Links use <code>--primary-ink</code>, kept readable for you.
+        {intl.formatMessage(
+          {
+            id: 'admin.settings.portalCustomise.advancedCss.linksUse',
+            defaultMessage: 'Links use <code>--primary-ink</code>, kept readable for you.',
+          },
+          {
+            code: (chunks) => <code>{chunks}</code>,
+          }
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <Button
@@ -42,10 +55,16 @@ export function AdvancedCssSection({
           onFocus={preload}
           onClick={onOpenEditor}
         >
-          Open the CSS editor
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.advancedCss.openEditor',
+            defaultMessage: 'Open the CSS editor',
+          })}
         </Button>
         <Button variant="ghost" size="sm" onClick={onReset}>
-          Reset to the default theme
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.advancedCss.reset',
+            defaultMessage: 'Reset to the default theme',
+          })}
         </Button>
       </div>
     </div>
@@ -71,6 +90,7 @@ export function AdvancedCssDrawer({
   onChange: (css: string) => void
   onClose: () => void
 }) {
+  const intl = useOptionalIntl()
   // Typing goes to the editor at once and to the draft (and the preview) once it rests.
   const [text, setText] = useState(value)
   const pushed = useRef(value)
@@ -91,27 +111,49 @@ export function AdvancedCssDrawer({
 
   return (
     <aside
-      aria-label="CSS editor"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.advancedCss.editorLabel',
+        defaultMessage: 'CSS editor',
+      })}
       className="flex h-full w-[440px] shrink-0 flex-col border-e border-border bg-background"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
-        <span className="text-[13px] font-medium">Advanced CSS</span>
+        <span className="text-[13px] font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.advancedCss.title',
+            defaultMessage: 'Advanced CSS',
+          })}
+        </span>
         <a
           href="https://tweakcn.com"
           target="_blank"
           rel="noopener noreferrer"
           className={`${INLINE_LINK} ms-auto text-xs`}
         >
-          Design at tweakcn.com
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.advancedCss.designAt',
+            defaultMessage: 'Design at tweakcn.com',
+          })}
           <NewTabHint />
         </a>
-        <Button variant="ghost" size="icon-sm" aria-label="Close the CSS editor" onClick={onClose}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.advancedCss.closeEditor',
+            defaultMessage: 'Close the CSS editor',
+          })}
+          onClick={onClose}
+        >
           <XMarkIcon className="size-4" aria-hidden="true" />
         </Button>
       </div>
       {ownRules ? (
         <p className="border-b border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-          Anything beyond theme variables needs the Business plan to go live.
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.advancedCss.businessPlanNote',
+            defaultMessage: 'Anything beyond theme variables needs the Business plan to go live.',
+          })}
         </p>
       ) : null}
       <div className="min-h-0 flex-1 p-3">

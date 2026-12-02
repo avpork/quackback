@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { AuthProviderCredentialsForm } from './auth-provider-credentials-form'
 import type { PlatformCredentialField } from '@/lib/shared/integration-types'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
@@ -49,6 +50,7 @@ export function AuthProviderCredentialsDialog({
   open,
   onOpenChange,
 }: AuthProviderCredentialsDialogProps) {
+  const intl = useOptionalIntl()
   return (
     // DialogContent's default `grid gap-4 p-6` is overridden so the
     // body scrolls independently of the header — Custom OIDC's seven
@@ -58,13 +60,35 @@ export function AuthProviderCredentialsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-lg">
         <DialogHeader className="shrink-0 px-6 pt-6 pb-2">
-          <DialogTitle>Configure {providerName}</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.portalAuth.configureProvider',
+                defaultMessage: 'Configure {providerName}',
+              },
+              { providerName }
+            )}
+          </DialogTitle>
           <DialogDescription>
-            Enter your {providerName} OAuth app credentials to enable sign-in.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.portalAuth.enterCredentials',
+                defaultMessage:
+                  'Enter your {providerName} OAuth app credentials to enable sign-in.',
+              },
+              { providerName }
+            )}
             {helpUrl && (
               <>
+                {' '}
                 <a href={helpUrl} target="_blank" rel="noopener noreferrer" className={INLINE_LINK}>
-                  Open {providerName} developer console &rarr;
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.settings.portalAuth.openDeveloperConsole',
+                      defaultMessage: 'Open {providerName} developer console →',
+                    },
+                    { providerName }
+                  )}
                   <NewTabHint />
                 </a>
               </>

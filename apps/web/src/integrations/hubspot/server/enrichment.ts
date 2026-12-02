@@ -11,12 +11,25 @@ export async function hubspotContext(params: {
   if (!contact) return null
 
   const fields = []
-  if (contact.lifecycleStage) fields.push({ label: 'Lifecycle', value: contact.lifecycleStage })
+  if (contact.lifecycleStage)
+    fields.push({
+      label: 'Lifecycle',
+      labelId: 'admin.feedback.customerContext.field.lifecycle',
+      value: contact.lifecycleStage,
+    })
   if (contact.totalDealValue != null) {
-    fields.push({ label: 'Deal value', value: `$${contact.totalDealValue.toLocaleString()}` })
+    fields.push({
+      label: 'Deal value',
+      labelId: 'admin.feedback.customerContext.field.dealValue',
+      value: `$${contact.totalDealValue.toLocaleString()}`,
+    })
   }
   if (contact.deals?.length) {
-    fields.push({ label: 'Open deals', value: String(contact.deals.length) })
+    fields.push({
+      label: 'Open deals',
+      labelId: 'admin.feedback.customerContext.field.openDeals',
+      value: String(contact.deals.length),
+    })
   }
 
   const name = [contact.firstName, contact.lastName].filter(Boolean).join(' ') || undefined

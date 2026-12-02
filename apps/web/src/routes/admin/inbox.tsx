@@ -141,7 +141,7 @@ import {
 import { PERMISSIONS, type PermissionKey } from '@/lib/shared/permissions'
 import { QuinnViewHeader } from '@/components/admin/conversation/quinn-view-header'
 import { TestViewHeader } from '@/components/admin/conversation/test-view-header'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 // URL is the source of truth for open item + filters (refresh-safe, shareable).
 // `?c=` is the legacy alias for `?i=`, accepted forever.
@@ -435,7 +435,7 @@ const THREAD_ECHO_HOLD_MS = 5_000
 const SCOPE_REFETCH_JITTER_MS = 2_000
 
 function InboxPage() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const navigate = Route.useNavigate()
   const {
@@ -1110,10 +1110,15 @@ function InboxPage() {
         if (res.failed.length === 0) clearSelection()
         else setBulkMenu(null)
       } catch {
-        toast.error('Bulk action failed')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.routes.inbox.bulkActionFailed',
+            defaultMessage: 'Bulk action failed',
+          })
+        )
       }
     },
-    [selectedIds, bulk, summarize, clearSelection]
+    [selectedIds, bulk, summarize, clearSelection, intl]
   )
 
   /** Apply a bulk action to a mixed selection: conversation ids via the shared
@@ -1339,7 +1344,12 @@ function InboxPage() {
     if (hasSelection) {
       const { ticketIds } = splitByKind(selectedIds)
       if (ticketIds.length > 0 && !closedStatusId) {
-        toast.error('No closed ticket status is configured')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.routes.inbox.noClosedStatus',
+            defaultMessage: 'No closed ticket status is configured',
+          })
+        )
       }
       try {
         // `runMixedBulk` already does the succeeded/failed merge, the summary
@@ -1374,14 +1384,24 @@ function InboxPage() {
           ])
         }
       } catch {
-        toast.error('Bulk action failed')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.routes.inbox.bulkActionFailed',
+            defaultMessage: 'Bulk action failed',
+          })
+        )
       }
       return
     }
     if (!selectedRef) return
     if (selectedRef.kind === 'ticket') {
       if (!closedStatusId) {
-        toast.error('No closed ticket status is configured')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.routes.inbox.noClosedStatus',
+            defaultMessage: 'No closed ticket status is configured',
+          })
+        )
         return
       }
       return runSolo(
@@ -1397,11 +1417,23 @@ function InboxPage() {
     try {
       await setConversationStatusFn({ data: { conversationId: selectedRef.id, status: 'closed' } })
       refreshInbox()
-      toast.success('Conversation closed')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.routes.inbox.conversationClosed',
+          defaultMessage: 'Conversation closed',
+        })
+      )
     } catch (error) {
       const message = error instanceof Error ? error.message : null
       if (message && isMissingRequiredAttributesMessage(message)) setCloseBlocked([message])
-      else toast.error('Failed to close conversation')
+      else {
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.routes.inbox.closeFailed',
+            defaultMessage: 'Failed to close conversation',
+          })
+        )
+      }
     }
   }, [
     hasSelection,
@@ -1412,6 +1444,7 @@ function InboxPage() {
     statusTicketMutation,
     runSolo,
     refreshInbox,
+    intl,
   ])
 
   // Reopen stays conversation-only for M2 — the ticket capability matrix (§2.5)

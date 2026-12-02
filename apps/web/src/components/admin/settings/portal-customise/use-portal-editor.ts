@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import { toast } from 'sonner'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { track } from '@/lib/client/analytics'
 import { usePublishPortalCustomisation } from '@/lib/client/mutations/settings'
 import {
@@ -158,6 +159,7 @@ function loadedFromValues(values: PortalCustomiseValues, hasHelpCenter: boolean)
  * lacks a part, someone else's change) answered in place.
  */
 export function usePortalEditor(loaded: LoadedPortal) {
+  const intl = useOptionalIntl()
   const publishMutation = usePublishPortalCustomisation()
   const [history, setHistory] = useState(() => startHistory(draftFromLoaded(loaded)))
   const [baseline, setBaseline] = useState(history.present)
@@ -232,7 +234,13 @@ export function usePortalEditor(loaded: LoadedPortal) {
     ): Promise<boolean> => {
       const sent = options.draft ?? draft
       if (brokenNavLink(sent)) {
-        toast.error('Fix the tab link before publishing. Links need a full https:// address.')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.settings.portalCustomise.toast.brokenTabLink',
+            defaultMessage:
+              'Fix the tab link before publishing. Links need a full https:// address.',
+          })
+        )
         return false
       }
       const parkCss = options.parkCss || (parkedCss !== null && parkedCss === remainder)
@@ -287,7 +295,13 @@ export function usePortalEditor(loaded: LoadedPortal) {
             refusedKeys.current.add(key)
           }
           if (brand) setAssetCheck({ brand, assets: refusal.assets, parkCss })
-          else toast.error('Confirm the imported logo, icon or fonts, then publish.')
+          else
+            toast.error(
+              intl.formatMessage({
+                id: 'admin.settings.portalCustomise.toast.confirmAssets',
+                defaultMessage: 'Confirm the imported logo, icon or fonts, then publish.',
+              })
+            )
         } else if (refusal) {
           setConflict(refusal)
         } else if (isPlanRefusal(error)) {

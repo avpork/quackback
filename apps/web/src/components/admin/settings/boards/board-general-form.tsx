@@ -16,6 +16,7 @@ import {
 import { useNavigate } from '@tanstack/react-router'
 import { useUpdateBoard } from '@/lib/client/mutations'
 import type { BoardId } from '@quackback/ids'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface Board {
   id: BoardId
@@ -30,6 +31,7 @@ interface BoardGeneralFormProps {
 }
 
 export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
+  const intl = useOptionalIntl()
   const mutation = useUpdateBoard()
   const navigate = useNavigate()
 
@@ -79,7 +81,7 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{intl.formatMessage({ id: 'files.archive.columnName' })}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
@@ -93,7 +95,9 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Description</FormLabel>
+              <FormLabel>
+                {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription' })}
+              </FormLabel>
               <FormControl>
                 <Textarea rows={3} {...field} />
               </FormControl>
@@ -103,7 +107,10 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
         />
       </form>
       <SettingRow
-        label="Read-only"
+        label={intl.formatMessage({
+          id: 'admin.settings.boards.general.readOnly',
+          defaultMessage: 'Read-only',
+        })}
         description="Posts stay visible. Nobody can post, vote or comment."
         htmlFor="board-read-only"
         control={

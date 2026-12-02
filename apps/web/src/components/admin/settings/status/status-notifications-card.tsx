@@ -3,6 +3,7 @@ import { Switch } from '@/components/ui/switch'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
 import type { StatusSettings } from '@/lib/shared/status-settings'
 import { SurfaceSenderRow } from '@/components/admin/channels/surface-sender-row'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface StatusNotificationsCardProps {
   settings: StatusSettings
@@ -15,12 +16,25 @@ export function StatusNotificationsCard({
   onChange,
   disabled,
 }: StatusNotificationsCardProps) {
+  const intl = useOptionalIntl()
   return (
-    <SettingsCard title="Notifications">
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'admin.settings.status.notifications.title',
+        defaultMessage: 'Notifications',
+      })}
+    >
       <SettingRows>
         <SettingRow
-          label="Email notifications"
-          description="Email subscribers when an incident is published or maintenance is scheduled"
+          label={intl.formatMessage({
+            id: 'admin.settings.status.notifications.emailLabel',
+            defaultMessage: 'Email notifications',
+          })}
+          description={intl.formatMessage({
+            id: 'admin.settings.status.notifications.emailDescription',
+            defaultMessage:
+              'Email subscribers when an incident is published or maintenance is scheduled',
+          })}
           htmlFor="status-emails"
           control={
             <Switch

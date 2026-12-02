@@ -12,8 +12,18 @@ export async function intercomContext(params: {
 
   const fields = []
   const plan = contact.customAttributes?.plan
-  if (plan != null) fields.push({ label: 'Plan', value: String(plan) })
-  if (contact.tags?.length) fields.push({ label: 'Tags', value: contact.tags.join(', ') })
+  if (plan != null)
+    fields.push({
+      label: 'Plan',
+      labelId: 'admin.feedback.customerContext.field.plan',
+      value: String(plan),
+    })
+  if (contact.tags?.length)
+    fields.push({
+      label: 'Tags',
+      labelId: 'admin.feedback.customerContext.field.tags',
+      value: contact.tags.join(', '),
+    })
 
   return {
     provider: 'intercom',

@@ -11,6 +11,7 @@ import { conversationKeys } from '@/lib/client/queries/conversation-keys'
 import {
   TERMLESS_CONVERSATION_SORTS,
   CONVERSATION_SORT_LABELS,
+  CONVERSATION_SORT_LABEL_IDS,
   CONVERSATION_VIEW_RULE_FIELDS,
   TICKET_VIEW_RULE_FIELDS,
   VALUELESS_ATTRIBUTE_OPERATORS,
@@ -100,19 +101,31 @@ const ATTRIBUTE_OPERATORS_BY_TYPE: Record<
   date: ['is_set', 'is_empty'],
 }
 
-const ATTRIBUTE_OPERATOR_LABELS: Record<ConversationAttributeOperator, string> = {
-  eq: 'is',
-  neq: 'is not',
-  contains: 'contains',
-  not_contains: "doesn't contain",
-  gt: 'is more than',
-  gte: 'is at least',
-  lt: 'is less than',
-  lte: 'is at most',
-  includes_any: 'includes any of',
-  excludes_all: 'includes none of',
-  is_set: 'is set',
-  is_empty: 'is empty',
+const ATTRIBUTE_OPERATOR_LABELS: Record<
+  ConversationAttributeOperator,
+  { id: string; defaultMessage: string }
+> = {
+  eq: { id: 'admin.users.filters.op.is', defaultMessage: 'is' },
+  neq: { id: 'admin.inbox.viewRules.op.isNot', defaultMessage: 'is not' },
+  contains: { id: 'admin.users.filters.op.contains', defaultMessage: 'contains' },
+  not_contains: {
+    id: 'admin.inbox.viewRules.op.doesNotContain',
+    defaultMessage: "doesn't contain",
+  },
+  gt: { id: 'admin.inbox.viewRules.op.moreThan', defaultMessage: 'is more than' },
+  gte: { id: 'admin.inbox.viewRules.op.atLeast', defaultMessage: 'is at least' },
+  lt: { id: 'admin.inbox.viewRules.op.lessThan', defaultMessage: 'is less than' },
+  lte: { id: 'admin.inbox.viewRules.op.atMost', defaultMessage: 'is at most' },
+  includes_any: {
+    id: 'admin.inbox.viewRules.op.includesAnyOf',
+    defaultMessage: 'includes any of',
+  },
+  excludes_all: {
+    id: 'admin.inbox.viewRules.op.includesNoneOf',
+    defaultMessage: 'includes none of',
+  },
+  is_set: { id: 'admin.users.filters.op.isSet', defaultMessage: 'is set' },
+  is_empty: { id: 'admin.inbox.viewRules.op.isEmpty', defaultMessage: 'is empty' },
 }
 
 /** The default draft for a freshly-picked attribute — first operator for its
@@ -131,30 +144,54 @@ function defaultAttributeRule(key: string, def?: ConversationAttributeItem): Att
   return { field: 'attribute', key, operator, value }
 }
 
-const FIELD_LABELS: Record<ConversationViewRuleField, string> = {
-  status: 'Status',
-  priority: 'Priority',
-  assignee: 'Assignee',
-  team: 'Team',
-  tag: 'Tag',
-  source: 'Channel',
-  waiting: 'Waiting',
-  kind: 'Item kind',
-  ticket_type: 'Ticket type',
-  ticket_status_category: 'Ticket status',
-  ticket_stage: 'Ticket stage',
+const FIELD_LABELS: Record<ConversationViewRuleField, { id: string; defaultMessage: string }> = {
+  status: { id: 'inbox.filter.status', defaultMessage: 'Status' },
+  priority: { id: 'inbox.filter.priority', defaultMessage: 'Priority' },
+  assignee: { id: 'admin.inbox.properties.assignee', defaultMessage: 'Assignee' },
+  team: { id: 'admin.inbox.ticketControls.team', defaultMessage: 'Team' },
+  tag: { id: 'admin.feedback.filters.tag', defaultMessage: 'Tag' },
+  source: { id: 'inbox.filter.channel', defaultMessage: 'Channel' },
+  waiting: { id: 'inbox.status.waiting', defaultMessage: 'Waiting' },
+  kind: { id: 'admin.inbox.viewRules.field.itemKind', defaultMessage: 'Item kind' },
+  ticket_type: { id: 'admin.automation.inspector.ticketType', defaultMessage: 'Ticket type' },
+  ticket_status_category: {
+    id: 'admin.automation.inspector.ticketStatus',
+    defaultMessage: 'Ticket status',
+  },
+  ticket_stage: { id: 'admin.inbox.viewRules.field.ticketStage', defaultMessage: 'Ticket stage' },
 }
 
-const STATUS_OPTIONS = ['open', 'snoozed', 'closed']
-const PRIORITY_OPTIONS = ['none', 'low', 'medium', 'high', 'urgent']
-const ASSIGNEE_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'me', label: 'Me' },
-  { value: 'unassigned', label: 'Unassigned' },
+const STATUS_OPTIONS: Array<{ value: string; labelId: string; label: string }> = [
+  { value: 'open', labelId: 'inbox.status.open', label: 'Open' },
+  { value: 'snoozed', labelId: 'admin.inbox.viewRules.status.snoozed', label: 'Snoozed' },
+  { value: 'closed', labelId: 'inbox.status.closed', label: 'Closed' },
 ]
-const SOURCE_OPTIONS = ['widget', 'email']
-const KIND_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'conversation', label: 'Conversation' },
-  { value: 'ticket', label: 'Ticket' },
+const PRIORITY_OPTIONS: Array<{ value: string; labelId: string; label: string }> = [
+  { value: 'none', labelId: 'inbox.priority.none', label: 'None' },
+  { value: 'low', labelId: 'inbox.priority.low', label: 'Low' },
+  { value: 'medium', labelId: 'inbox.priority.medium', label: 'Medium' },
+  { value: 'high', labelId: 'inbox.priority.high', label: 'High' },
+  { value: 'urgent', labelId: 'inbox.priority.urgent', label: 'Urgent' },
+]
+const ASSIGNEE_OPTIONS: Array<{ value: string; labelId: string; label: string }> = [
+  { value: 'me', labelId: 'admin.inbox.viewRules.assignee.me', label: 'Me' },
+  {
+    value: 'unassigned',
+    labelId: 'admin.inbox.viewRules.assignee.unassigned',
+    label: 'Unassigned',
+  },
+]
+const SOURCE_OPTIONS: Array<{ value: string; labelId: string; label: string }> = [
+  { value: 'widget', labelId: 'admin.analytics.widget', label: 'Widget' },
+  { value: 'email', labelId: 'automation.test.channel.email', label: 'Email' },
+]
+const KIND_OPTIONS: Array<{ value: string; labelId: string; label: string }> = [
+  {
+    value: 'conversation',
+    labelId: 'admin.inbox.viewRules.kind.conversation',
+    label: 'Conversation',
+  },
+  { value: 'ticket', labelId: 'admin.inbox.viewRules.kind.ticket', label: 'Ticket' },
 ]
 /**
  * Ticket-type options. A function of intl rather than a module constant: the type
@@ -254,6 +291,7 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
   onSaved,
 }: Props) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const { data: tags } = useConversationTagsWithCounts()
   const { data: teams } = useInboxTeams()
   const supportTickets = useSupportTicketsEnabled()
@@ -321,12 +359,28 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
     },
     onSuccess: (viewId) => {
       invalidate()
-      toast.success(editing ? 'View updated' : 'View created')
+      toast.success(
+        editing
+          ? intl.formatMessage({
+              id: 'admin.inbox.viewRules.updated',
+              defaultMessage: 'View updated',
+            })
+          : intl.formatMessage({
+              id: 'admin.inbox.viewRules.created',
+              defaultMessage: 'View created',
+            })
+      )
       onOpenChange(false)
       onSaved?.(viewId)
     },
     onError: (error) => {
-      toastError(error, 'Failed to save view')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.inbox.viewRules.saveFailed',
+          defaultMessage: 'Failed to save view',
+        })
+      )
     },
   })
 
@@ -361,27 +415,48 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{editing ? 'Edit view' : 'New view'}</DialogTitle>
+          <DialogTitle>
+            {editing
+              ? intl.formatMessage({
+                  id: 'admin.inbox.viewRules.editTitle',
+                  defaultMessage: 'Edit view',
+                })
+              : intl.formatMessage({
+                  id: 'admin.inbox.viewRules.newTitle',
+                  defaultMessage: 'New view',
+                })}
+          </DialogTitle>
           <DialogDescription>
-            A saved set of filters over the inbox. Shared views are visible to the whole team.
+            {intl.formatMessage({
+              id: 'admin.inbox.viewRules.description',
+              defaultMessage:
+                'A saved set of filters over the inbox. Shared views are visible to the whole team.',
+            })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="view-name">Name</Label>
+            <Label htmlFor="view-name">
+              {intl.formatMessage({ id: 'admin.inbox.viewRules.name', defaultMessage: 'Name' })}
+            </Label>
             <Input
               id="view-name"
               autoFocus
               value={name}
               maxLength={80}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Urgent & unassigned"
+              placeholder={intl.formatMessage({
+                id: 'admin.inbox.viewRules.namePlaceholder',
+                defaultMessage: 'e.g. Urgent & unassigned',
+              })}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Rules</Label>
+            <Label>
+              {intl.formatMessage({ id: 'admin.inbox.viewRules.rules', defaultMessage: 'Rules' })}
+            </Label>
             <div className="space-y-2">
               {rules.map((rule, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -396,13 +471,18 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
                       <SelectGroup>
                         {visibleFields.map((f) => (
                           <SelectItem key={f} value={f}>
-                            {FIELD_LABELS[f]}
+                            {intl.formatMessage(FIELD_LABELS[f])}
                           </SelectItem>
                         ))}
                       </SelectGroup>
                       {attributes.length > 0 && (
                         <SelectGroup>
-                          <SelectLabel>Conversation attribute</SelectLabel>
+                          <SelectLabel>
+                            {intl.formatMessage({
+                              id: 'admin.automation.inspector.conversationAttribute',
+                              defaultMessage: 'Conversation attribute',
+                            })}
+                          </SelectLabel>
                           {attributes.map((d) => (
                             <SelectItem key={d.key} value={attrFieldValue(d.key)}>
                               {d.label}
@@ -437,7 +517,10 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
                   <button
                     type="button"
                     onClick={() => removeRule(i)}
-                    aria-label="Remove rule"
+                    aria-label={intl.formatMessage({
+                      id: 'admin.automation.inspector.removeRule',
+                      defaultMessage: 'Remove rule',
+                    })}
                     className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
                   >
                     <TrashIcon className="size-4" />
@@ -451,14 +534,18 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
                 onClick={addRule}
                 className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
-                <PlusIcon className="size-3.5" /> Add rule
+                <PlusIcon className="size-3.5" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.rolesCard.addRule',
+                  defaultMessage: 'Add rule',
+                })}
               </button>
             )}
           </div>
 
           <div className="flex items-center gap-3">
             <Label htmlFor="view-sort" className="shrink-0">
-              Sort
+              {intl.formatMessage({ id: 'admin.inbox.viewRules.sort', defaultMessage: 'Sort' })}
             </Label>
             <Select
               value={sort || 'recent'}
@@ -470,7 +557,10 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
               <SelectContent>
                 {TERMLESS_CONVERSATION_SORTS.map((s) => (
                   <SelectItem key={s} value={s}>
-                    {CONVERSATION_SORT_LABELS[s]}
+                    {intl.formatMessage({
+                      id: CONVERSATION_SORT_LABEL_IDS[s],
+                      defaultMessage: CONVERSATION_SORT_LABELS[s],
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -479,9 +569,17 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
 
           <div className="flex items-center justify-between">
             <div>
-              <Label htmlFor="view-shared">Shared with the team</Label>
+              <Label htmlFor="view-shared">
+                {intl.formatMessage({
+                  id: 'admin.inbox.viewRules.sharedWithTeam',
+                  defaultMessage: 'Shared with the team',
+                })}
+              </Label>
               <p className="text-xs text-muted-foreground">
-                Off keeps the view visible only to you.
+                {intl.formatMessage({
+                  id: 'admin.inbox.viewRules.sharedHint',
+                  defaultMessage: 'Off keeps the view visible only to you.',
+                })}
               </p>
             </div>
             <Switch id="view-shared" checked={isShared} onCheckedChange={setIsShared} />
@@ -490,10 +588,23 @@ export const ConversationViewDialog = memo(function ConversationViewDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button onClick={() => save.mutate()} disabled={!canSave}>
-            {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Create view'}
+            {save.isPending
+              ? intl.formatMessage({
+                  id: 'admin.inbox.viewRules.saving',
+                  defaultMessage: 'Saving…',
+                })
+              : editing
+                ? intl.formatMessage({
+                    id: 'admin.inbox.viewRules.saveChanges',
+                    defaultMessage: 'Save changes',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.inbox.viewRules.createView',
+                    defaultMessage: 'Create view',
+                  })}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -525,15 +636,15 @@ function RuleValue({
       </span>
     )
   }
-  const options: Array<{ value: string; label: string }> =
+  const options: Array<{ value: string; labelId?: string; label: string }> =
     rule.field === 'status'
-      ? STATUS_OPTIONS.map((v) => ({ value: v, label: v }))
+      ? STATUS_OPTIONS
       : rule.field === 'priority'
-        ? PRIORITY_OPTIONS.map((v) => ({ value: v, label: v }))
+        ? PRIORITY_OPTIONS
         : rule.field === 'assignee'
           ? ASSIGNEE_OPTIONS
           : rule.field === 'source'
-            ? SOURCE_OPTIONS.map((v) => ({ value: v, label: v }))
+            ? SOURCE_OPTIONS
             : rule.field === 'tag'
               ? tags.map((t) => ({ value: t.id, label: t.name }))
               : rule.field === 'kind'
@@ -550,12 +661,26 @@ function RuleValue({
   return (
     <Select value={rule.value} onValueChange={onChange} disabled={empty}>
       <SelectTrigger className="min-w-0 flex-1 capitalize">
-        <SelectValue placeholder={empty ? 'None available' : 'Choose…'} />
+        <SelectValue
+          placeholder={
+            empty
+              ? intl.formatMessage({
+                  id: 'admin.inbox.viewRules.noneAvailable',
+                  defaultMessage: 'None available',
+                })
+              : intl.formatMessage({
+                  id: 'admin.inbox.viewRules.choose',
+                  defaultMessage: 'Choose…',
+                })
+          }
+        />
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} className="capitalize">
-            {o.label}
+            {o.labelId
+              ? intl.formatMessage({ id: o.labelId, defaultMessage: o.label })
+              : o.label}
           </SelectItem>
         ))}
       </SelectContent>
@@ -579,6 +704,7 @@ function AttributeRuleControls({
   attributes: ConversationAttributeItem[]
   onChange: (rule: AttributeDraftRule) => void
 }) {
+  const intl = useOptionalIntl()
   const def = attributes.find((d) => d.key === rule.key)
   const operators = def
     ? ATTRIBUTE_OPERATORS_BY_TYPE[def.fieldType]
@@ -604,7 +730,7 @@ function AttributeRuleControls({
         <SelectContent>
           {operators.map((op) => (
             <SelectItem key={op} value={op}>
-              {ATTRIBUTE_OPERATOR_LABELS[op]}
+              {intl.formatMessage(ATTRIBUTE_OPERATOR_LABELS[op])}
             </SelectItem>
           ))}
         </SelectContent>
@@ -621,7 +747,10 @@ function AttributeRuleControls({
           <Input
             value={typeof rule.value === 'string' ? rule.value : ''}
             onChange={(e) => onChange({ ...rule, value: e.target.value })}
-            placeholder="Value"
+            placeholder={intl.formatMessage({
+              id: 'admin.inbox.viewRules.value',
+              defaultMessage: 'Value',
+            })}
             className="h-8 min-w-0 flex-1 text-sm"
           />
         ))}

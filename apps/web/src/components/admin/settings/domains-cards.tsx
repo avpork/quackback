@@ -12,6 +12,8 @@ import {
   type DnsRecordRow,
 } from '@/components/shared/dns-record-table'
 import type { CustomDomainInstruction } from '@/lib/server/control-plane/client'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import { createIntl, type IntlShape } from 'react-intl'
 import { pendingProvenLabel, type ShownProofSource } from '@/lib/shared/domain-proof'
 import { CUSTOM_DOMAINS_UNREADABLE } from '@/lib/shared/custom-domains'
 
@@ -26,8 +28,18 @@ export function QuackbackUrlCard(props: {
   onPlatformLabelChange: (value: string) => void
   onSubmit: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
-    <SettingsCard title="Workspace URL" description="The address customers use for this workspace.">
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'onboarding.workspace.cloud.urlLabel',
+        defaultMessage: 'Workspace URL',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.domains.workspaceUrlDescription',
+        defaultMessage: 'The address customers use for this workspace.',
+      })}
+    >
       <form
         className="max-w-xl space-y-5"
         onSubmit={(event) => {
@@ -37,7 +49,10 @@ export function QuackbackUrlCard(props: {
       >
         <div className="space-y-1.5">
           <Label htmlFor="platform-label" className="text-xs text-muted-foreground">
-            Workspace URL
+            {intl.formatMessage({
+              id: 'onboarding.workspace.cloud.urlLabel',
+              defaultMessage: 'Workspace URL',
+            })}
           </Label>
           <div className="flex h-9 items-center border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px] dark:bg-input/30 [border-radius:calc(var(--radius)*0.8)]">
             <Input
@@ -62,7 +77,7 @@ export function QuackbackUrlCard(props: {
         )}
         <Button type="submit" disabled={props.pending || !props.platformLabel.trim()}>
           {props.pending && <ArrowPathIcon className="h-4 w-4 animate-spin" />}
-          Save
+          {intl.formatMessage({ id: 'apiKeys.form.save', defaultMessage: 'Save' })}
         </Button>
       </form>
     </SettingsCard>
@@ -88,11 +103,20 @@ const READINESS_STATE = {
  * its own state when the operator reports one, else the hostname's overall
  * readiness. A failure is explained once, under the last record not yet found.
  */
-export function hostnameRecords(domain: HostnameRow): DnsRecordRow[] {
+/**
+ * Formats the default messages when a caller has no intl to hand (the tests
+ * that read the records without mounting a provider).
+ */
+const fallbackIntl = createIntl({ locale: 'en', messages: {}, onError: () => {} })
+
+export function hostnameRecords(domain: HostnameRow, intl: IntlShape = fallbackIntl): DnsRecordRow[] {
   const failed = domain.readiness === 'failed'
   const records: DnsRecordRow[] = [
     {
-      label: 'Routing',
+      label: intl.formatMessage({
+        id: 'automation.templates.cat.routing',
+        defaultMessage: 'Routing',
+      }),
       type: 'CNAME',
       name: domain.hostname,
       value: domain.cnameTarget,
@@ -105,7 +129,10 @@ export function hostnameRecords(domain: HostnameRow): DnsRecordRow[] {
   const provenZone = !reportsOwnership && domain.ownership === 'proven-zone'
   if (!provenZone && isTxtRecord(domain.ownershipProof)) {
     records.push({
-      label: 'Verification',
+      label: intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.domains.verification',
+        defaultMessage: 'Verification',
+      }),
       type: 'TXT',
       name: domain.ownershipProof.name,
       value: domain.ownershipProof.value,
@@ -120,8 +147,10 @@ export function hostnameRecords(domain: HostnameRow): DnsRecordRow[] {
   }
   const unresolved = records.filter((record) => record.state !== 'found').at(-1)
   if (unresolved) {
-    unresolved.problem =
-      "We couldn't confirm these records. Check each name and value, then verify."
+    unresolved.problem = intl.formatMessage({
+      id: 'admin.settings.domains.recordsUnconfirmed',
+      defaultMessage: "We couldn't confirm these records. Check each name and value, then verify.",
+    })
   }
   return records
 }
@@ -150,11 +179,19 @@ export function DomainsCard(props: {
   /** The page's plan limits notice already offers the upgrade: no box of its own. */
   pausedNoticeShown?: boolean
 }) {
+  const intl = useOptionalIntl()
   return (
     <SettingsCard
       id={DOMAIN_VERIFICATION_ANCHOR}
-      title="Domain verification"
-      description="Add a domain here, then choose what it is used for under Custom domains."
+      title={intl.formatMessage({
+        id: 'admin.settings.domains.verificationCard',
+        defaultMessage: 'Domain verification',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.domains.addThenChooseUse',
+        defaultMessage:
+          'Add a domain here, then choose what it is used for under Custom domains.',
+      })}
     >
       {!props.entitled ? (
         props.pausedNoticeShown ? null : (
@@ -170,7 +207,10 @@ export function DomainsCard(props: {
         >
           <div className="space-y-1.5">
             <Label htmlFor="custom-hostname" className="text-xs text-muted-foreground">
-              Domain
+              {intl.formatMessage({
+                id: 'admin.settings.domains.domainLabel',
+                defaultMessage: 'Domain',
+              })}
             </Label>
             <Input
               id="custom-hostname"
@@ -187,7 +227,10 @@ export function DomainsCard(props: {
             size="sm"
             disabled={props.pending || props.domainsUnavailable || !props.hostname.trim()}
           >
-            Add domain
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.domains.add',
+              defaultMessage: 'Add domain',
+            })}
           </Button>
         </form>
       )}
@@ -215,7 +258,12 @@ export function DomainsCard(props: {
                     <ReadinessBadge readiness={domain.readiness} />
                   </div>
                   {domain.isPrimary && (
-                    <p className="mt-px text-[13px] text-muted-foreground">Primary</p>
+                    <p className="mt-px text-[13px] text-muted-foreground">
+                      {intl.formatMessage({
+                        id: 'admin.settings.domains.primary',
+                        defaultMessage: 'Primary',
+                      })}
+                    </p>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -226,7 +274,10 @@ export function DomainsCard(props: {
                     disabled={props.pending}
                     onClick={() => props.onRefresh(domain.hostname)}
                   >
-                    Verify
+                    {intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.domains.verify',
+                      defaultMessage: 'Verify',
+                    })}
                   </Button>
                   {domain.readiness === 'ready' &&
                     !domain.isPrimary &&
@@ -238,7 +289,10 @@ export function DomainsCard(props: {
                         disabled={props.pending}
                         onClick={() => props.onMakePrimary(domain.hostname)}
                       >
-                        Make primary
+                        {intl.formatMessage({
+                          id: 'admin.settings.domains.makePrimary',
+                          defaultMessage: 'Make primary',
+                        })}
                       </Button>
                     )}
                   <Button
@@ -248,13 +302,13 @@ export function DomainsCard(props: {
                     disabled={props.pending}
                     onClick={() => props.onRemove(domain.hostname)}
                   >
-                    Remove
+                    {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
                   </Button>
                 </div>
               </div>
               {domain.readiness !== 'ready' && (
                 <div className="space-y-1">
-                  <DnsRecordTable records={hostnameRecords(domain)} />
+                  <DnsRecordTable records={hostnameRecords(domain, intl)} />
                   {domain.provenBy && (
                     <p className="text-xs text-muted-foreground">
                       {pendingProvenLabel(domain.provenBy)}

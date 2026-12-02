@@ -39,6 +39,8 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { DnsRecordTable } from '@/components/shared/dns-record-table'
 import { StateBadge } from '@/components/shared/state-badge'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import { useRestartSendingDomainChecks } from '@/lib/client/mutations/channel-accounts'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import { addedDomainsQuery, verifiedDomainNames } from '@/lib/client/queries/channel-accounts'
@@ -68,10 +70,21 @@ const SectionDomainDialog = lazy(() =>
 )
 
 /** The name of the page a use is set up on, as its link reads. */
-function pageName(use: DomainUse): string {
-  if (use === 'email') return 'Email settings'
-  if (use === 'signIn') return 'Sign-in settings'
-  return 'Custom domains'
+function pageName(use: DomainUse, intl: IntlShape): string {
+  if (use === 'email')
+    return intl.formatMessage({
+      id: 'admin.settings.email.pageName',
+      defaultMessage: 'Email settings',
+    })
+  if (use === 'signIn')
+    return intl.formatMessage({
+      id: 'admin.settings.domains.signInSettings',
+      defaultMessage: 'Sign-in settings',
+    })
+    return intl.formatMessage({
+      id: 'ask.destination.settings_portal_custom-domains',
+      defaultMessage: 'Custom domains',
+    })
 }
 
 function LinkButton({ link, children }: { link: UseLink; children: string }) {
@@ -145,6 +158,7 @@ function OwnershipCard({
   onChanged: () => void
   onRemoved: () => void
 }) {
+  const intl = useOptionalIntl()
   const { busy, error, setError, run } = useDomainAction(onChanged)
   const [confirmRemove, setConfirmRemove] = useState(false)
   const verified = domain.status === 'verified' || domain.provenBy !== null
@@ -169,7 +183,10 @@ function OwnershipCard({
 
   return (
     <SettingsCard
-      title="Domain verification"
+      title={intl.formatMessage({
+        id: 'admin.settings.domains.verificationCard',
+        defaultMessage: 'Domain verification',
+      })}
       action={verified ? null : <StateBadge state="pending" />}
       flush
     >
@@ -182,7 +199,10 @@ function OwnershipCard({
           <DnsRecordTable
             records={[
               {
-                label: 'Verification',
+                label: intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.domains.verification',
+                  defaultMessage: 'Verification',
+                }),
                 type: 'TXT',
                 name: domain.record.host,
                 value: domain.record.value,
@@ -191,18 +211,26 @@ function OwnershipCard({
             ]}
           />
         ) : (
-          <p className="text-[13px] text-muted-foreground">Not verified yet.</p>
+          <p className="text-[13px] text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.domains.notVerified',
+              defaultMessage: 'Not verified yet.',
+            })}
+          </p>
         )}
         {canManage && (!verified || (domain.added && !domain.inUse)) && (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {!verified &&
               (domain.record ? (
                 <Button size="sm" variant="outline" disabled={busy} onClick={check}>
-                  Check now
+                  {intl.formatMessage({ id: 'admin.channels.checkNow', defaultMessage: 'Check now' })}
                 </Button>
               ) : (
                 <Button size="sm" variant="outline" disabled={busy} onClick={addRecord}>
-                  Verify domain
+                  {intl.formatMessage({
+                    id: 'admin.channels.verifyDomain',
+                    defaultMessage: 'Verify domain',
+                  })}
                 </Button>
               ))}
             {domain.added && !domain.inUse && (
@@ -212,7 +240,10 @@ function OwnershipCard({
                 disabled={busy}
                 onClick={() => setConfirmRemove(true)}
               >
-                Remove domain
+                {intl.formatMessage({
+                  id: 'admin.settings.domains.removeDomain',
+                  defaultMessage: 'Remove domain',
+                })}
               </Button>
             )}
           </div>
@@ -222,9 +253,18 @@ function OwnershipCard({
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
-        title={`Remove ${domain.name}?`}
-        description="Its verification record can be deleted afterwards."
-        confirmLabel="Remove domain"
+        title={`${intl.formatMessage({
+          id: 'admin.settings.domains.removeDomain',
+          defaultMessage: 'Remove domain',
+        })} ${domain.name}?`}
+        description={intl.formatMessage({
+          id: 'admin.settings.domains.removeRecordNote',
+          defaultMessage: 'Its verification record can be deleted afterwards.',
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.domains.removeDomain',
+          defaultMessage: 'Remove domain',
+        })}
         variant="destructive"
         isPending={busy}
         onConfirm={() => {
@@ -277,6 +317,7 @@ function UsesCard({
   sending: ReturnType<typeof useSendingDomain>
   onChanged: () => void
 }) {
+  const intl = useOptionalIntl()
   const [domainTarget, setDomainTarget] = useState<DomainRemoval | null>(null)
   const [other, setOther] = useState<SignInRemoval | null>(null)
   const [addressDialog, setAddressDialog] = useState<SendingAddressDialogTarget | null>(null)
@@ -321,13 +362,13 @@ function UsesCard({
   const setUpControl = (use: DomainUse) =>
     links[use] ? (
       <Button variant="outline" size="sm" disabled={busy} onClick={setUp[use]}>
-        Set up
+        {intl.formatMessage({ id: 'admin.settings.domains.setUp', defaultMessage: 'Set up' })}
       </Button>
     ) : undefined
 
   const removeButton = (onClick: () => void) => (
     <Button variant="outline" size="sm" disabled={busy} onClick={onClick}>
-      Remove
+      {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
     </Button>
   )
 
@@ -348,7 +389,10 @@ function UsesCard({
 
   const meta = (status: DomainUseStatus) => {
     if (status.use === 'email' && data && domain && addresses.length === 0) {
-      return 'No address uses this domain'
+      return intl.formatMessage({
+        id: 'admin.channels.noAddressUsesDomain',
+        defaultMessage: 'No address uses this domain',
+      })
     }
     if (status.addresses?.length) {
       return status.addresses.map((a) => (
@@ -361,7 +405,10 @@ function UsesCard({
   }
 
   return (
-    <SettingsCard title="Used for" flush>
+    <SettingsCard
+      title={intl.formatMessage({ id: 'admin.settings.domains.usedFor', defaultMessage: 'Used for' })}
+      flush
+    >
       <SettingsList>
         {DOMAIN_USE_ORDER.filter((use) => visibleUses.includes(use)).map((use) => {
           const link = links[use]
@@ -370,8 +417,14 @@ function UsesCard({
             return (
               <SettingsListRow
                 key={use}
-                title={USE_COPY[use].title}
-                meta={USE_COPY[use].description}
+                title={intl.formatMessage({
+                  id: USE_COPY[use].titleId,
+                  defaultMessage: USE_COPY[use].title,
+                })}
+                meta={intl.formatMessage({
+                  id: USE_COPY[use].descriptionId,
+                  defaultMessage: USE_COPY[use].description,
+                })}
                 wrapMeta
                 trailing={setUpControl(use)}
               />
@@ -380,7 +433,10 @@ function UsesCard({
           return (
             <SettingsListRow
               key={use}
-              title={USE_COPY[use].title}
+              title={intl.formatMessage({
+                id: USE_COPY[use].titleId,
+                defaultMessage: USE_COPY[use].title,
+              })}
               meta={meta(status)}
               wrapMeta
               stackTrailing
@@ -394,10 +450,13 @@ function UsesCard({
                       disabled={busy}
                       onClick={() => addCustomDomain('')}
                     >
-                      Add custom domain
+                      {intl.formatMessage({
+                        id: 'admin.settings.domains.addCustomDomain',
+                        defaultMessage: 'Add custom domain',
+                      })}
                     </Button>
                   )}
-                  {use !== 'email' && link && <LinkButton link={link}>{pageName(use)}</LinkButton>}
+                  {use !== 'email' && link && <LinkButton link={link}>{pageName(use, intl)}</LinkButton>}
                   {removal(status)}
                 </>
               }
@@ -430,9 +489,18 @@ function UsesCard({
       <ConfirmDialog
         open={other !== null}
         onOpenChange={(open) => !open && setOther(null)}
-        title={`Stop using ${name} for sign-in?`}
-        description="People at this domain no longer sign in with SSO."
-        confirmLabel="Remove"
+        title={`${intl.formatMessage({
+          id: 'admin.settings.domains.stopUsingForSignIn',
+          defaultMessage: 'Stop using',
+        })} ${name} ${intl.formatMessage({
+          id: 'admin.settings.domains.forSignIn',
+          defaultMessage: 'for sign-in?',
+        })}`}
+        description={intl.formatMessage({
+          id: 'admin.settings.domains.signInRemovalNote',
+          defaultMessage: 'People at this domain no longer sign in with SSO.',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
         variant="destructive"
         isPending={busy}
         onConfirm={() => {
@@ -476,11 +544,18 @@ function EmailRecordsCard({
   domain: SendingDomainDTO
   onChanged: () => void
 }) {
+  const intl = useOptionalIntl()
   const restart = useRestartSendingDomainChecks()
   const [error, setError] = useState<string | null>(null)
   const phase = domainPhase(domain)
   return (
-    <SettingsCard title="Email records" flush>
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'admin.settings.domains.emailRecords',
+        defaultMessage: 'Email records',
+      })}
+      flush
+    >
       <DomainSetupPanel
         hideName
         domain={domain}
@@ -507,12 +582,19 @@ function SendingAddressesCard({
   sending: ReturnType<typeof useSendingDomain>
   onChanged: () => void
 }) {
+  const intl = useOptionalIntl()
   const [target, setTarget] = useState<AddressRemoval | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { data, domain, addresses } = sending
   if (!data || !domain || addresses.length === 0) return null
   return (
-    <SettingsCard title="Sending addresses" flush>
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'admin.channels.sendingAddresses',
+        defaultMessage: 'Sending addresses',
+      })}
+      flush
+    >
       <SettingsList>
         {addresses.map((a) => (
           <SettingsListRow
@@ -537,7 +619,7 @@ function SendingAddressesCard({
                   })
                 }
               >
-                Remove
+                {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
               </Button>
             }
           />

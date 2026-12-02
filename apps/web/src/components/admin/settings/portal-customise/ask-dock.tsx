@@ -13,6 +13,7 @@ import { ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react
 // Help Center a request each.
 import { SparklesIcon } from '@heroicons/react/24/solid'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { askPortalCustomiseFn } from '@/lib/server/functions/portal-customise'
 import { track } from '@/lib/client/analytics'
 import { cn } from '@/lib/shared/utils'
@@ -96,6 +97,7 @@ export const AskDock = memo(function AskDock({
   onChatOpenChange,
   onOpenSection,
 }: AskDockProps) {
+  const intl = useOptionalIntl()
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
@@ -219,14 +221,20 @@ export const AskDock = memo(function AskDock({
               onClick={() => setOpen(false)}
             >
               <ChevronLeftIcon className="size-4" aria-hidden="true" />
-              Sections
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.ask.sections',
+                defaultMessage: 'Sections',
+              })}
             </Button>
           </div>
           <div
             ref={log}
             role="log"
             aria-live="polite"
-            aria-label="Chat"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.portalCustomise.ask.chat',
+              defaultMessage: 'Chat',
+            })}
             className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 py-3 text-xs"
           >
             {messages.map((message) =>
@@ -275,7 +283,10 @@ export const AskDock = memo(function AskDock({
             onClick={() => setOpen(true)}
             className="flex w-full items-center gap-1 rounded-md text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
-            Show chat
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.ask.showChat',
+              defaultMessage: 'Show chat',
+            })}
             <span className="tabular-nums">· {messages.length}</span>
             <ChevronRightIcon className="ms-auto size-4" aria-hidden="true" />
           </button>
@@ -287,8 +298,14 @@ export const AskDock = memo(function AskDock({
           <SparklesIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <input
             data-bare-field
-            aria-label="Ask for a change"
-            placeholder="Ask for a change"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.portalCustomise.ask.placeholder',
+              defaultMessage: 'Ask for a change',
+            })}
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.portalCustomise.ask.placeholder',
+              defaultMessage: 'Ask for a change',
+            })}
             autoComplete="off"
             maxLength={500}
             value={value}
@@ -298,7 +315,10 @@ export const AskDock = memo(function AskDock({
           <Button
             type="submit"
             size="icon-sm"
-            aria-label="Send"
+            aria-label={intl.formatMessage({
+              id: 'widget.messenger.send',
+              defaultMessage: 'Send',
+            })}
             disabled={busy || !value.trim()}
             className="size-7"
           >
@@ -321,6 +341,7 @@ function ReplyCard({ children }: { children: React.ReactNode }) {
 
 /** While a request is worked on: three dots and the words, in the log where the reply will be. */
 function Thinking() {
+  const intl = useOptionalIntl()
   return (
     <div className="flex items-center gap-2 px-1 text-muted-foreground">
       <span aria-hidden="true" className="flex gap-1">
@@ -332,7 +353,10 @@ function Thinking() {
           />
         ))}
       </span>
-      Working on it…
+      {intl.formatMessage({
+        id: 'admin.settings.portalCustomise.ask.workingOnIt',
+        defaultMessage: 'Working on it…',
+      })}
     </div>
   )
 }
@@ -352,6 +376,7 @@ function ChangeReply({
   onUndo: () => void
   onOpenSection: (section: SectionId) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <ReplyCard>
       <ul className="-mx-1 space-y-px">
@@ -379,10 +404,15 @@ function ChangeReply({
       ))}
       {canUndo ? (
         <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={onUndo}>
-          Undo
+          {intl.formatMessage({ id: 'admin.team.addPeople.undo', defaultMessage: 'Undo' })}
         </Button>
       ) : undone ? (
-        <p className="text-muted-foreground">Undone.</p>
+        <p className="text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.ask.undone',
+            defaultMessage: 'Undone.',
+          })}
+        </p>
       ) : null}
     </ReplyCard>
   )
@@ -399,10 +429,19 @@ function ImportReply({
   brief: ImportBrief | null
   onSee: () => void
 }) {
+  const intl = useOptionalIntl()
   if (brief?.status === 'reading') {
     return (
       <ReplyCard>
-        <p className="text-muted-foreground">Reading {brief.host}…</p>
+        <p className="text-muted-foreground">
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.ask.reading',
+              defaultMessage: 'Reading {host}…',
+            },
+            { host: brief.host }
+          )}
+        </p>
       </ReplyCard>
     )
   }
@@ -412,16 +451,31 @@ function ImportReply({
       <ReplyCard>
         <p>{brief.line}</p>
         <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={onSee}>
-          Open Import
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.ask.openImport',
+            defaultMessage: 'Open Import',
+          })}
         </Button>
       </ReplyCard>
     )
   }
   return (
     <ReplyCard>
-      <p>{brief?.line ?? `Imported ${host}.`}</p>
+      <p>
+        {brief?.line ??
+          intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.ask.imported',
+              defaultMessage: 'Imported {host}.',
+            },
+            { host }
+          )}
+      </p>
       <Button variant="outline" size="sm" className="h-6 px-2 text-xs" onClick={onSee}>
-        See what was imported
+        {intl.formatMessage({
+          id: 'admin.settings.portalCustomise.ask.seeImported',
+          defaultMessage: 'See what was imported',
+        })}
       </Button>
     </ReplyCard>
   )

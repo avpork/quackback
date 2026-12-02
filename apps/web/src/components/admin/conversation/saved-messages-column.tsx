@@ -7,6 +7,7 @@ import { Spinner } from '@/components/shared/spinner'
 import { TimeAgo } from '@/components/ui/time-ago'
 import { cn } from '@/lib/shared/utils'
 import { ViaApiBadge } from './via-api-badge'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** A flagged-message row's navigation target, discriminated by which parent it
  *  belongs to (exactly one of `conversationId`/`ticketId` is ever set on the
@@ -37,6 +38,7 @@ export function SavedMessagesColumn({
     queryFn: () => listFlaggedMessagesFn(),
     staleTime: 30_000,
   })
+  const intl = useOptionalIntl()
   const messages = data ?? []
 
   return (
@@ -49,7 +51,7 @@ export function SavedMessagesColumn({
       <div className="border-b border-border/50 px-4 py-[1.1rem]">
         <h2 className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
           <BookmarkIcon className="h-3.5 w-3.5 shrink-0 text-warning" />
-          Saved messages
+          {intl.formatMessage({ id: 'inbox.nav.saved', defaultMessage: 'Saved messages' })}
         </h2>
       </div>
       <ScrollArea className="min-h-0 flex-1">
@@ -59,7 +61,10 @@ export function SavedMessagesColumn({
           </div>
         ) : messages.length === 0 ? (
           <div className="px-4 py-10 text-center text-sm text-muted-foreground">
-            Nothing saved yet. Flag a message to find it here.
+            {intl.formatMessage({
+              id: 'admin.inbox.savedMessages.empty',
+              defaultMessage: 'Nothing saved yet. Flag a message to find it here.',
+            })}
           </div>
         ) : (
           messages.map((m) => (
@@ -91,7 +96,22 @@ export function SavedMessagesColumn({
               </div>
               <p className="truncate text-xs text-muted-foreground">{m.preview}</p>
               <p className="truncate text-xs text-muted-foreground/60">
-                in {m.conversationLabel ?? (m.ticketId ? 'ticket' : 'conversation')}
+                {intl.formatMessage(
+                  { id: 'admin.inbox.savedMessages.inParent', defaultMessage: 'in {parent}' },
+                  {
+                    parent:
+                      m.conversationLabel ??
+                      (m.ticketId
+                        ? intl.formatMessage({
+                            id: 'admin.inbox.savedMessages.ticket',
+                            defaultMessage: 'ticket',
+                          })
+                        : intl.formatMessage({
+                            id: 'admin.inbox.savedMessages.conversation',
+                            defaultMessage: 'conversation',
+                          })),
+                  }
+                )}
               </p>
             </button>
           ))

@@ -1,5 +1,6 @@
 import type { PlanLimitsPage } from '@/lib/server/domains/plan-limits/plan-limits.page'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PLAN_LIMITS_PATH } from '@/lib/shared/billing/plan-limits-path'
 import { PlanLimitIssues } from './plan-limit-issues'
 
@@ -8,12 +9,23 @@ import { PlanLimitIssues } from './plan-limit-issues'
  * a workspace that is over, so the billing page never ships it otherwise.
  */
 export default function PlanLimitsOverList(props: { limits: PlanLimitsPage }) {
+  const intl = useOptionalIntl()
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">Over your limits</h2>
+        <h2 className="text-base font-semibold">
+          {intl.formatMessage({
+            id: 'admin.settings.billing.planLimits.overTitle',
+            defaultMessage: 'Over your limits',
+          })}
+        </h2>
         <Button size="sm" variant="outline" asChild>
-          <a href={PLAN_LIMITS_PATH}>See plan limits</a>
+          <a href={PLAN_LIMITS_PATH}>
+            {intl.formatMessage({
+              id: 'admin.settings.billing.planLimits.seePlanLimits',
+              defaultMessage: 'See plan limits',
+            })}
+          </a>
         </Button>
       </div>
       <PlanLimitIssues

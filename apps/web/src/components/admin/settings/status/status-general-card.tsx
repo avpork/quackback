@@ -2,6 +2,7 @@ import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import type { StatusSettings } from '@/lib/shared/status-settings'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface StatusGeneralCardProps {
   settings: StatusSettings
@@ -11,11 +12,20 @@ interface StatusGeneralCardProps {
 }
 
 export function StatusGeneralCard({ settings, onChange, onFlushText }: StatusGeneralCardProps) {
+  const intl = useOptionalIntl()
   return (
-    <SettingsCard title="Page">
+    <SettingsCard
+      title={intl.formatMessage({
+        id: 'admin.settings.status.general.title',
+        defaultMessage: 'Page',
+      })}
+    >
       <div className="space-y-2">
         <Label htmlFor="status-description" className="text-sm font-medium">
-          Page description
+          {intl.formatMessage({
+            id: 'admin.settings.status.general.pageDescription',
+            defaultMessage: 'Page description',
+          })}
         </Label>
         {/* Not disabled while a save is pending: debounced saves fire mid-typing
             and a disabled input would drop keystrokes. */}
@@ -24,7 +34,11 @@ export function StatusGeneralCard({ settings, onChange, onFlushText }: StatusGen
           value={settings.pageDescription ?? ''}
           onChange={(e) => onChange({ pageDescription: e.target.value || null })}
           onBlur={onFlushText}
-          placeholder="Live status for our services. Subscribe to get notified about incidents."
+          placeholder={intl.formatMessage({
+            id: 'admin.settings.status.general.pageDescriptionPlaceholder',
+            defaultMessage:
+              'Live status for our services. Subscribe to get notified about incidents.',
+          })}
           maxLength={500}
         />
       </div>

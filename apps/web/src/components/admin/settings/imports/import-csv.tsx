@@ -24,6 +24,8 @@ import {
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import { adminQueries } from '@/lib/client/queries/admin'
 import { CSV_TEMPLATE } from '@/lib/shared/schemas/import'
 import type { ImportRunListItem } from '@/lib/server/functions/data-runs'
@@ -57,19 +59,31 @@ const IMPORT_SOURCES = [
   {
     value: 'feedback_portal',
     label: 'Feedback portal CSV',
+    labelId: 'admin.settings.imports.source.feedbackPortal.label',
     hint: 'Boards, posts, votes and comments from a feedback portal CSV export.',
+    hintId: 'admin.settings.imports.source.feedbackPortal.hint',
   },
   {
     value: 'support_suite',
     label: 'Support suite CSV',
+    labelId: 'admin.settings.imports.source.supportSuite.label',
     hint: 'Help articles and conversation history from a support suite CSV export.',
+    hintId: 'admin.settings.imports.source.supportSuite.hint',
   },
   {
     value: 'help_center',
     label: 'Help center CSV',
+    labelId: 'admin.settings.imports.source.helpCenter.label',
     hint: 'Categories and articles from a help center CSV export.',
+    hintId: 'admin.settings.imports.source.helpCenter.hint',
   },
 ] as const
+
+/** The selected source's mapping hint, shown under the picker. */
+function sourceHint(intl: IntlShape, source: string): string | undefined {
+  const found = IMPORT_SOURCES.find((s) => s.value === source)
+  return found ? intl.formatMessage({ id: found.hintId, defaultMessage: found.hint }) : undefined
+}
 
 const IN_FLIGHT_RUN_STATUSES = new Set(['pending', 'dry_run', 'running'])
 
@@ -89,6 +103,7 @@ function downloadTemplate() {
  * server contract is the template itself, with no column-mapping step.
  */
 export function ImportCsv() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [step, setStep] = useState<Step>('idle')
@@ -153,7 +168,13 @@ export function ImportCsv() {
       })
       const body = await res.json()
       if (!res.ok) {
-        toast.error(body.error ?? 'Could not read that CSV')
+        toast.error(
+          body.error ??
+            intl.formatMessage({
+              id: 'admin.settings.imports.csvReadError',
+              defaultMessage: 'Could not read that CSV',
+            })
+        )
         if (fileInputRef.current) fileInputRef.current.value = ''
         return
       }
@@ -161,7 +182,12 @@ export function ImportCsv() {
       setPreview(body as PreviewResponse)
       setStep('reviewing')
     } catch {
-      toast.error('Could not read that CSV')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.imports.csvReadError',
+          defaultMessage: 'Could not read that CSV',
+        })
+      )
     } finally {
       setIsSubmitting(false)
     }
@@ -173,27 +199,43 @@ export function ImportCsv() {
       const res = await fetch('/api/import', { method: 'POST', body: buildFormData('commit') })
       const body = await res.json()
       if (res.status !== 202) {
-        toast.error(body.error ?? 'Could not start the import')
+        toast.error(
+          body.error ??
+            intl.formatMessage({
+              id: 'admin.settings.imports.startError',
+              defaultMessage: 'Could not start the import',
+            })
+        )
         return
       }
       setRunId(body.runId as string)
       setStep('committing')
     } catch {
-      toast.error('Could not start the import')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.imports.startError',
+          defaultMessage: 'Could not start the import',
+        })
+      )
     } finally {
       setIsSubmitting(false)
     }
   }
 
   if (step === 'committing' || step === 'done' || step === 'failed') {
-    return <ImportProgress step={step} run={run} onReset={reset} />
+    return <ImportProgress intl={intl} step={step} run={run} onReset={reset} />
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <label>
-          <span className="sr-only">Source</span>
+          <span className="sr-only">
+            {intl.formatMessage({
+              id: 'admin.settings.imports.source.label',
+              defaultMessage: 'Source',
+            })}
+          </span>
           <Select value={source} onValueChange={setSource}>
             <SelectTrigger className="w-[200px]">
               <SelectValue />
@@ -201,7 +243,7 @@ export function ImportCsv() {
             <SelectContent>
               {IMPORT_SOURCES.map((s) => (
                 <SelectItem key={s.value} value={s.value}>
-                  {s.label}
+                  {intl.formatMessage({ id: s.labelId, defaultMessage: s.label })}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -209,7 +251,12 @@ export function ImportCsv() {
         </label>
         <Select value={boardId} onValueChange={setBoardId}>
           <SelectTrigger className="w-[240px]">
-            <SelectValue placeholder="Default board (optional)" />
+            <SelectValue
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.imports.defaultBoard.placeholder',
+                defaultMessage: 'Default board (optional)',
+              })}
+            />
           </SelectTrigger>
           <SelectContent>
             {boards.map((b) => (
@@ -221,14 +268,15 @@ export function ImportCsv() {
         </Select>
         <Button variant="outline" size="sm" onClick={downloadTemplate}>
           <ArrowDownTrayIcon className="size-4" />
-          Download template
+          {intl.formatMessage({
+            id: 'admin.settings.imports.downloadTemplate',
+            defaultMessage: 'Download template',
+          })}
         </Button>
       </div>
 
       {step === 'idle' && (
-        <p className="text-[13px] text-muted-foreground">
-          {IMPORT_SOURCES.find((s) => s.value === source)?.hint}
-        </p>
+        <p className="text-[13px] text-muted-foreground">{sourceHint(intl, source)}</p>
       )}
 
       {step === 'idle' && (
@@ -236,14 +284,23 @@ export function ImportCsv() {
           <ArrowUpTrayIcon className="size-6 text-muted-foreground" />
           <span className="text-sm font-medium">
             {isSubmitting
-              ? 'Reading CSV…'
+              ? intl.formatMessage({
+                  id: 'admin.settings.imports.dropZone.reading',
+                  defaultMessage: 'Reading CSV…',
+                })
               : file
                 ? file.name
-                : 'Drop your CSV here, or click to browse'}
+                : intl.formatMessage({
+                    id: 'admin.settings.imports.dropZone.prompt',
+                    defaultMessage: 'Drop your CSV here, or click to browse',
+                  })}
           </span>
           <span className="text-xs text-muted-foreground">
-            Needs title and content columns, up to 10MB and 10,000 rows. Each row needs author_email
-            or author_name. Keep source_id filled to re-run without duplicates.
+            {intl.formatMessage({
+              id: 'admin.settings.imports.dropZone.hint',
+              defaultMessage:
+                'Needs title and content columns, up to 10MB and 10,000 rows. Each row needs author_email or author_name. Keep source_id filled to re-run without duplicates.',
+            })}
           </span>
           <input
             ref={fileInputRef}
@@ -261,6 +318,7 @@ export function ImportCsv() {
 
       {step === 'reviewing' && preview && (
         <ImportReview
+          intl={intl}
           preview={preview}
           fileName={file?.name ?? ''}
           isSubmitting={isSubmitting}
@@ -281,12 +339,14 @@ function buildFormDataFor(file: File, boardId: string, mode: 'dry_run' | 'commit
 }
 
 function ImportReview({
+  intl,
   preview,
   fileName,
   isSubmitting,
   onCommit,
   onReset,
 }: {
+  intl: IntlShape
   preview: PreviewResponse
   fileName: string
   isSubmitting: boolean
@@ -305,13 +365,30 @@ function ImportReview({
       <div className="rounded-lg border border-border p-4">
         <p className="text-sm font-medium">{fileName}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {preview.totalRows} rows: {willCreate} new posts, {preview.updatedCount} updates,{' '}
-          {preview.errors.length} skipped with errors.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.imports.review.summary',
+              defaultMessage:
+                '{rows} rows: {newPosts} new posts, {updates} updates, {errors} skipped with errors.',
+            },
+            {
+              rows: preview.totalRows,
+              newPosts: willCreate,
+              updates: preview.updatedCount,
+              errors: preview.errors.length,
+            }
+          )}
         </p>
         {creations.length > 0 && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Will create: {creations.join(', ')}. Anything not already in your workspace is created
-            on import.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.imports.review.willCreate',
+                defaultMessage:
+                  'Will create: {items}. Anything not already in your workspace is created on import.',
+              },
+              { items: creations.join(', ') }
+            )}
           </p>
         )}
       </div>
@@ -320,13 +397,25 @@ function ImportReview({
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-xs">
           {preview.errors.slice(0, 5).map((err) => (
             <p key={err.row} className="text-destructive">
-              Row {err.row}: {err.message}
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.imports.review.errorRow',
+                  defaultMessage: 'Row {row}: {message}',
+                },
+                { row: err.row, message: err.message }
+              )}
             </p>
           ))}
           {preview.errors.length > 5 && (
             <p className="mt-1 text-muted-foreground">
-              …and {preview.errors.length - 5} more (full list available in import history after the
-              run).
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.imports.review.moreErrors',
+                  defaultMessage:
+                    '…and {count} more (full list available in import history after the run).',
+                },
+                { count: preview.errors.length - 5 }
+              )}
             </p>
           )}
         </div>
@@ -337,12 +426,42 @@ function ImportReview({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Row</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Board</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Author</TableHead>
-                <TableHead className="text-right">Action</TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.settings.imports.table.row',
+                    defaultMessage: 'Row',
+                  })}
+                </TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.settings.imports.table.title',
+                    defaultMessage: 'Title',
+                  })}
+                </TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.settings.imports.table.board',
+                    defaultMessage: 'Board',
+                  })}
+                </TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.settings.imports.table.status',
+                    defaultMessage: 'Status',
+                  })}
+                </TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.settings.imports.table.author',
+                    defaultMessage: 'Author',
+                  })}
+                </TableHead>
+                <TableHead className="text-right">
+                  {intl.formatMessage({
+                    id: 'admin.settings.imports.table.action',
+                    defaultMessage: 'Action',
+                  })}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -352,19 +471,38 @@ function ImportReview({
                   <TableCell className="max-w-[220px] truncate" title={row.title}>
                     {row.title}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">{row.board ?? 'default'}</TableCell>
-                  <TableCell className="text-muted-foreground">{row.status ?? 'default'}</TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {row.board ??
+                      intl.formatMessage({
+                        id: 'admin.settings.imports.row.defaultValue',
+                        defaultMessage: 'default',
+                      })}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {row.status ??
+                      intl.formatMessage({
+                        id: 'admin.settings.imports.row.defaultValue',
+                        defaultMessage: 'default',
+                      })}
+                  </TableCell>
                   <TableCell className="text-muted-foreground">
                     {row.author}
                     {row.isNewAuthor && (
                       <Badge variant="secondary" className="ml-1.5">
-                        new
+                        {intl.formatMessage({
+                          id: 'admin.settings.imports.badge.new',
+                          defaultMessage: 'new',
+                        })}
                       </Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
                     <Badge variant={row.action === 'update' ? 'default' : 'outline'}>
-                      {row.action === 'update' ? 'Update' : 'Create'}
+                      {intl.formatMessage(
+                        row.action === 'update'
+                          ? { id: 'admin.settings.imports.badge.update', defaultMessage: 'Update' }
+                          : { id: 'admin.settings.imports.badge.create', defaultMessage: 'Create' }
+                      )}
                     </Badge>
                   </TableCell>
                 </TableRow>
@@ -376,10 +514,24 @@ function ImportReview({
 
       <div className="flex items-center gap-3">
         <Button onClick={onCommit} disabled={isSubmitting}>
-          {isSubmitting ? 'Starting…' : `Import ${willCreate} posts`}
+          {isSubmitting
+            ? intl.formatMessage({
+                id: 'admin.settings.imports.action.starting',
+                defaultMessage: 'Starting…',
+              })
+            : intl.formatMessage(
+                {
+                  id: 'admin.settings.imports.action.importPosts',
+                  defaultMessage: 'Import {count} posts',
+                },
+                { count: willCreate }
+              )}
         </Button>
         <Button variant="ghost" onClick={onReset} disabled={isSubmitting}>
-          Choose a different file
+          {intl.formatMessage({
+            id: 'admin.settings.imports.action.chooseAnotherFile',
+            defaultMessage: 'Choose a different file',
+          })}
         </Button>
       </div>
     </div>
@@ -387,10 +539,12 @@ function ImportReview({
 }
 
 function ImportProgress({
+  intl,
   step,
   run,
   onReset,
 }: {
+  intl: IntlShape
   step: Step
   run: ImportRunListItem | undefined
   onReset: () => void
@@ -400,7 +554,10 @@ function ImportProgress({
       <div className="flex items-center gap-3 rounded-lg border border-border p-4">
         <ArrowDownTrayIcon className="size-5 animate-pulse text-muted-foreground" />
         <p className="text-sm text-muted-foreground">
-          Importing… this usually takes a few seconds.
+          {intl.formatMessage({
+            id: 'admin.settings.imports.progress.importing',
+            defaultMessage: 'Importing… this usually takes a few seconds.',
+          })}
         </p>
       </div>
     )
@@ -411,16 +568,33 @@ function ImportProgress({
       <div className="space-y-3 rounded-lg border border-border p-4">
         <div className="flex items-center gap-2">
           <CheckCircleIcon className="size-5 text-success" />
-          <p className="text-sm font-medium">Import complete</p>
+          <p className="text-sm font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.imports.progress.complete',
+              defaultMessage: 'Import complete',
+            })}
+          </p>
         </div>
         <p className="text-sm text-muted-foreground">
-          {run.totals.created} created
-          {run.totals.updated > 0 && `, ${run.totals.updated} updated`}
-          {run.totals.skipped > 0 && `, ${run.totals.skipped} skipped`}
-          {run.totals.errors > 0 && ` (${run.totals.errors} row errors, see import history)`}.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.imports.progress.totals',
+              defaultMessage:
+                '{created} created{updated, select, 0 {} other {, {updated} updated}}{skipped, select, 0 {} other {, {skipped} skipped}}{errors, select, 0 {} other { ({errors} row errors, see import history)}}.',
+            },
+            {
+              created: run.totals.created,
+              updated: run.totals.updated,
+              skipped: run.totals.skipped,
+              errors: run.totals.errors,
+            }
+          )}
         </p>
         <Button variant="outline" size="sm" onClick={onReset}>
-          Import another file
+          {intl.formatMessage({
+            id: 'admin.settings.imports.progress.importAnother',
+            defaultMessage: 'Import another file',
+          })}
         </Button>
       </div>
     )
@@ -430,13 +604,25 @@ function ImportProgress({
     <div className="space-y-3 rounded-lg border border-destructive/30 p-4">
       <div className="flex items-center gap-2">
         <ExclamationCircleIcon className="size-5 text-destructive" />
-        <p className="text-sm font-medium">Import failed</p>
+        <p className="text-sm font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.imports.progress.failed',
+            defaultMessage: 'Import failed',
+          })}
+        </p>
       </div>
       <p className="text-sm text-muted-foreground">
-        {run?.errorReport?.[0]?.message ?? 'Something went wrong while importing.'}
+        {run?.errorReport?.[0]?.message ??
+          intl.formatMessage({
+            id: 'admin.settings.imports.progress.failedFallback',
+            defaultMessage: 'Something went wrong while importing.',
+          })}
       </p>
       <Button variant="outline" size="sm" onClick={onReset}>
-        Try again
+        {intl.formatMessage({
+          id: 'admin.settings.imports.progress.tryAgain',
+          defaultMessage: 'Try again',
+        })}
       </Button>
     </div>
   )

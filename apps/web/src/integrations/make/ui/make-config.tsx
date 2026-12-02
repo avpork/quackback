@@ -3,6 +3,7 @@ import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { useUpdateIntegration } from '@/lib/client/mutations'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface EventMapping {
   id: string
@@ -20,22 +21,29 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New feedback submitted',
+    labelId: 'admin.settings.integrations.make.eventPostCreated',
     description: 'When a user submits new feedback',
+    descriptionId: 'admin.settings.integrations.make.eventPostCreatedHint',
   },
   {
     id: 'post.status_changed' as const,
     label: 'Feedback status changed',
+    labelId: 'admin.settings.integrations.make.eventPostStatus',
     description: 'When the status of a feedback post is updated',
+    descriptionId: 'admin.settings.integrations.make.eventPostStatusHint',
   },
   {
     id: 'comment.created' as const,
     label: 'New comment on feedback',
+    labelId: 'admin.settings.integrations.make.eventComment',
     description: 'When someone comments on a feedback post',
+    descriptionId: 'admin.settings.integrations.make.eventCommentHint',
   },
 ]
 
 export function MakeConfig({ integrationId, initialEventMappings, enabled }: MakeConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [integrationEnabled, setIntegrationEnabled] = useState(enabled)
   const [eventSettings, setEventSettings] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
@@ -70,10 +78,16 @@ export function MakeConfig({ integrationId, initialEventMappings, enabled }: Mak
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Webhook enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.make.enabled',
+              defaultMessage: 'Webhook enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all Make webhook notifications
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.make.enabledHint',
+              defaultMessage: 'Turn off to pause all Make webhook notifications',
+            })}
           </p>
         </div>
         <Switch
@@ -85,9 +99,17 @@ export function MakeConfig({ integrationId, initialEventMappings, enabled }: Mak
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.make.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
         <p className="text-xs text-muted-foreground">
-          Choose which events trigger your Make scenario
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.make.eventsHint',
+            defaultMessage: 'Choose which events trigger your Make scenario',
+          })}
         </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
@@ -96,8 +118,15 @@ export function MakeConfig({ integrationId, initialEventMappings, enabled }: Mak
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -112,7 +141,12 @@ export function MakeConfig({ integrationId, initialEventMappings, enabled }: Mak
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.make.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

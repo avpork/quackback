@@ -9,16 +9,26 @@ import { StateBadge, type BadgeState } from '@/components/shared/state-badge'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { RowIcon, SettingsList, SettingsListRow } from '@/components/admin/settings/settings-list'
 import { UpgradeModal } from '@/components/admin/upgrade'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { CreateWebhookDialog } from './create-webhook-dialog'
 import { EditWebhookDialog } from './edit-webhook-dialog'
 import { DeleteWebhookDialog } from './delete-webhook-dialog'
 import type { Webhook } from '@/lib/shared/types'
 
-const EVENT_LABELS: Record<string, string> = {
-  'post.created': 'New post',
-  'post.status_changed': 'Status changed',
-  'comment.created': 'New comment',
-  'changelog.published': 'Changelog published',
+const EVENT_LABELS: Record<string, { labelId: string; label: string }> = {
+  'post.created': { labelId: 'admin.settings.webhooks.event.postCreated', label: 'New post' },
+  'post.status_changed': {
+    labelId: 'admin.settings.webhooks.event.statusChanged',
+    label: 'Status changed',
+  },
+  'comment.created': {
+    labelId: 'admin.settings.webhooks.event.commentCreated',
+    label: 'New comment',
+  },
+  'changelog.published': {
+    labelId: 'admin.settings.webhooks.event.changelogPublished',
+    label: 'Changelog published',
+  },
 }
 
 const WEBHOOK_LIMIT = 25
@@ -29,6 +39,7 @@ interface WebhooksSettingsProps {
 }
 
 export function WebhooksSettings({ webhooks, entitled }: WebhooksSettingsProps) {
+  const intl = useOptionalIntl()
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [editWebhook, setEditWebhook] = useState<Webhook | null>(null)
@@ -66,7 +77,13 @@ export function WebhooksSettings({ webhooks, entitled }: WebhooksSettingsProps) 
     <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
       {atLimit && (
         <span className="text-[13px] text-muted-foreground">
-          Limit of {WEBHOOK_LIMIT} webhooks reached
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.webhooks.limitReached',
+              defaultMessage: 'Limit of {limit} webhooks reached',
+            },
+            { limit: WEBHOOK_LIMIT }
+          )}
         </span>
       )}
       <NewButton noun="webhook" onClick={requestCreate} disabled={atLimit} />
@@ -76,7 +93,10 @@ export function WebhooksSettings({ webhooks, entitled }: WebhooksSettingsProps) 
   return (
     <>
       <SettingsCard
-        title="Webhooks"
+        title={intl.formatMessage({
+          id: 'admin.settings.integrations.make.setup.step1.webhooks',
+          defaultMessage: 'Webhooks',
+        })}
         description="Receive an HTTP POST when events happen in your workspace."
         action={newWebhookButton}
         flush
@@ -85,7 +105,10 @@ export function WebhooksSettings({ webhooks, entitled }: WebhooksSettingsProps) 
           <EmptyState
             size="compact"
             icon={BoltIcon}
-            title="No webhooks yet"
+            title={intl.formatMessage({
+              id: 'admin.settings.webhooks.emptyTitle',
+              defaultMessage: 'No webhooks yet',
+            })}
             description="Get notified when posts are created, statuses change or comments arrive."
           />
         ) : (
@@ -104,11 +127,25 @@ export function WebhooksSettings({ webhooks, entitled }: WebhooksSettingsProps) 
                     {getFailureNote(webhook) && ' · '}
                     {webhook.lastError && webhook.failureCount > 0 ? (
                       <span className="text-destructive" title={webhook.lastError}>
-                        Error: {webhook.lastError}
+                        {intl.formatMessage({
+                          id: 'admin.settings.webhooks.errorPrefix',
+                          defaultMessage: 'Error:',
+                        })}{' '}
+                        {webhook.lastError}
                       </span>
                     ) : (
                       <>
-                        {webhook.events.map((e) => EVENT_LABELS[e] || e).join(', ')}
+                        {webhook.events
+                          .map((e) => {
+                            const entry = EVENT_LABELS[e]
+                            return entry
+                              ? intl.formatMessage({
+                                  id: entry.labelId,
+                                  defaultMessage: entry.label,
+                                })
+                              : e
+                          })
+                          .join(', ')}
                         {webhook.lastTriggeredAt &&
                           ` · Last fired ${formatDistanceToNow(webhook.lastTriggeredAt, { addSuffix: true })}`}
                       </>
@@ -116,8 +153,21 @@ export function WebhooksSettings({ webhooks, entitled }: WebhooksSettingsProps) 
                   </>
                 }
                 actions={[
-                  { label: 'Edit', onSelect: () => setEditWebhook(webhook) },
-                  { label: 'Delete', destructive: true, onSelect: () => setDeleteWebhook(webhook) },
+                  {
+                    label: intl.formatMessage({
+                      id: 'portal.postDetail.postActions.edit',
+                      defaultMessage: 'Edit',
+                    }),
+                    onSelect: () => setEditWebhook(webhook),
+                  },
+                  {
+                    label: intl.formatMessage({
+                      id: 'portal.postDetail.postActions.delete',
+                      defaultMessage: 'Delete',
+                    }),
+                    destructive: true,
+                    onSelect: () => setDeleteWebhook(webhook),
+                  },
                 ]}
               />
             ))}

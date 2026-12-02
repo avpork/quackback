@@ -16,6 +16,7 @@ import { settingsQueries } from '@/lib/client/queries/settings'
 import { useUpdateHelpCenterConfig } from '@/lib/client/mutations/settings'
 import { useDebouncedSave } from '@/lib/client/hooks/use-debounced-save'
 import { isProductEnabled, type HelpCenterConfig } from '@/lib/shared/types/settings'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 /**
@@ -51,6 +52,7 @@ function HelpCenterSettingsRoute() {
 }
 
 function HelpCenterSettingsPage() {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const navigate = useNavigate()
   const search = Route.useSearch()
@@ -109,34 +111,65 @@ function HelpCenterSettingsPage() {
         className="space-y-6"
       >
         <TabsList>
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="domains-languages">Domains & languages</TabsTrigger>
+          <TabsTrigger value="general">
+            {intl.formatMessage({
+              id: 'ask.destination.settings_general',
+              defaultMessage: 'General',
+            })}
+          </TabsTrigger>
+          <TabsTrigger value="domains-languages">
+            {intl.formatMessage({
+              id: 'admin.routes.helpCenter.domainsLanguages',
+              defaultMessage: 'Domains & languages',
+            })}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="space-y-6">
-          <SettingsCard title="Homepage" description="Customize the help center landing page.">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'admin.routes.helpCenter.homepage',
+              defaultMessage: 'Homepage',
+            })}
+            description={intl.formatMessage({
+              id: 'admin.routes.helpCenter.homepageHint',
+              defaultMessage: 'Customize the help center landing page.',
+            })}
+          >
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="homepage-title" className="text-sm font-medium">
-                  Title
+                  {intl.formatMessage({
+                    id: 'portal.postDetail.edit.titlePlaceholder',
+                    defaultMessage: 'Title',
+                  })}
                 </Label>
                 <Input
                   id="homepage-title"
                   value={homepageTitle}
                   onChange={(e) => handleTitleChange(e.target.value)}
-                  placeholder="How can we help?"
+                  placeholder={intl.formatMessage({
+                    id: 'widget.launcher.subtitle',
+                    defaultMessage: 'How can we help?',
+                  })}
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="homepage-description" className="text-sm font-medium">
-                  Description
+                  {intl.formatMessage({
+                    id: 'admin.inbox.createTicket.fieldDescription',
+                    defaultMessage: 'Description',
+                  })}
                 </Label>
                 <Input
                   id="homepage-description"
                   value={homepageDescription}
                   onChange={(e) => handleDescriptionChange(e.target.value)}
-                  placeholder="Search our knowledge base or browse by category"
+                  placeholder={intl.formatMessage({
+                    id: 'portal.hc.home.localeDescription',
+                    defaultMessage: 'Search our knowledge base or browse by category',
+                  })}
                 />
               </div>
             </div>

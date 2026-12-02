@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { CheckCircleIcon, InformationCircleIcon } from '@heroicons/react/24/solid'
 import { Progress } from '@/components/ui/progress'
 import { PLAN_CAP_LABELS } from '@/lib/shared/billing/plan-limits-copy'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 
 /**
@@ -44,8 +45,16 @@ export function PlanLimitIssues(props: { rows: PlanLimitRow[]; className?: strin
 }
 
 function PlanLimitIssueRow({ row }: { row: PlanLimitRow }) {
+  const intl = useOptionalIntl()
   const label = PLAN_CAP_LABELS[row.key]
   const over = row.status === 'over'
+  const countLabel = intl.formatMessage(
+    {
+      id: 'admin.settings.billing.planLimits.usedOfCap',
+      defaultMessage: '{used} of {cap}',
+    },
+    { used: row.used, cap: row.cap }
+  )
   return (
     <li
       data-plan-limit-row={row.key}
@@ -70,7 +79,7 @@ function PlanLimitIssueRow({ row }: { row: PlanLimitRow }) {
             over ? 'text-destructive' : 'text-muted-foreground'
           )}
         >
-          {row.used} of {row.cap}
+          {countLabel}
         </span>
       </div>
       {over ? (
@@ -79,11 +88,22 @@ function PlanLimitIssueRow({ row }: { row: PlanLimitRow }) {
           tone="over"
           value={row.used}
           max={Math.max(row.cap, 1)}
-          aria-label={`${label}: ${row.used} of ${row.cap}`}
+          aria-label={intl.formatMessage(
+            {
+              id: 'admin.settings.billing.planLimits.rowAria',
+              defaultMessage: '{label}: {used} of {cap}',
+            },
+            { label, used: row.used, cap: row.cap }
+          )}
         />
       ) : null}
       {row.status === 'fixed' ? (
-        <p className="text-[12px] text-muted-foreground">Fixed.</p>
+        <p className="text-[12px] text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.billing.planLimits.fixed',
+            defaultMessage: 'Fixed.',
+          })}
+        </p>
       ) : row.note ? (
         <p className="text-[12px] text-muted-foreground">{row.note}</p>
       ) : null}

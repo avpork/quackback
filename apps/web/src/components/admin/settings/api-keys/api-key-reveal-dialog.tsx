@@ -1,7 +1,7 @@
 'use client'
 
-import { useIntl } from 'react-intl'
 import { SecretRevealDialog } from '@/components/shared/secret-reveal-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ADMIN_KEY_MESSAGES, type KeyDialogMessages } from './key-messages'
 
 interface ApiKeyRevealDialogProps {
@@ -21,7 +21,7 @@ export function ApiKeyRevealDialog({
   onClose,
   messages = ADMIN_KEY_MESSAGES,
 }: ApiKeyRevealDialogProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
       onClose?.()

@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 const DAY_LABELS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -88,6 +89,7 @@ function isScheduleValid(schedule: OfficeHoursSchedule): boolean {
 }
 
 function OfficeHoursPage() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const { data } = useSuspenseQuery(officeHoursQuery)
   const [schedule, setSchedule] = useState<OfficeHoursSchedule>(
@@ -212,12 +214,27 @@ function OfficeHoursPage() {
 
   return (
     <SettingsPage page="/admin/settings/office-hours">
-      <SettingsCard title="Availability" description="Off means available 24/7.">
+      <SettingsCard
+        title={intl.formatMessage({
+          id: 'admin.routes.officeHours.availability',
+          defaultMessage: 'Availability',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.routes.officeHours.availabilityHint',
+          defaultMessage: 'Off means available 24/7.',
+        })}
+      >
         <div className="space-y-5">
           <SettingRows>
             <SettingRow
-              label="Set office hours"
-              description="Customers see when you'll be back."
+              label={intl.formatMessage({
+                id: 'admin.routes.officeHours.setOfficeHours',
+                defaultMessage: 'Set office hours',
+              })}
+              description={intl.formatMessage({
+                id: 'admin.routes.officeHours.setOfficeHoursHint',
+                defaultMessage: "Customers see when you'll be back.",
+              })}
               htmlFor="office-hours-enabled"
               control={
                 <Switch
@@ -235,18 +252,29 @@ function OfficeHoursPage() {
               <OfficeHoursPreview schedule={schedule} />
 
               <div className="space-y-1.5">
-                <Label>Timezone</Label>
+                <Label>
+                  {intl.formatMessage({
+                    id: 'admin.routes.officeHours.timezone',
+                    defaultMessage: 'Timezone',
+                  })}
+                </Label>
                 <Combobox
                   value={schedule.timezone}
                   onValueChange={(tz) => apply({ ...schedule, timezone: tz })}
                   options={tzOptions}
-                  ariaLabel="Timezone"
+                  ariaLabel={intl.formatMessage({
+                    id: 'admin.routes.officeHours.timezone',
+                    defaultMessage: 'Timezone',
+                  })}
                   searchPlaceholder="Search timezones…"
                   className="w-full max-w-sm"
                   disabled={isBusy}
                 />
                 <p className="text-xs text-muted-foreground">
-                  All the times below are interpreted in this timezone.
+                  {intl.formatMessage({
+                    id: 'admin.routes.officeHours.timezoneHint',
+                    defaultMessage: 'All the times below are interpreted in this timezone.',
+                  })}
                 </p>
               </div>
 
@@ -272,7 +300,10 @@ function OfficeHoursPage() {
                               onClick={() => copyDayToAll(day)}
                               className="text-xs text-muted-foreground"
                             >
-                              Copy to all days
+                              {intl.formatMessage({
+                                id: 'admin.routes.officeHours.copyToAllDays',
+                                defaultMessage: 'Copy to all days',
+                              })}
                             </Button>
                           )}
                           <Button
@@ -282,13 +313,22 @@ function OfficeHoursPage() {
                             disabled={isBusy}
                             onClick={() => addInterval(day)}
                           >
-                            <PlusIcon className="h-4 w-4" /> Add hours
+                            <PlusIcon className="h-4 w-4" />{' '}
+                            {intl.formatMessage({
+                              id: 'admin.routes.officeHours.addHours',
+                              defaultMessage: 'Add hours',
+                            })}
                           </Button>
                         </div>
                       </div>
 
                       {rows.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">Closed</p>
+                        <p className="text-xs text-muted-foreground">
+                          {intl.formatMessage({
+                            id: 'inbox.status.closed',
+                            defaultMessage: 'Closed',
+                          })}
+                        </p>
                       ) : (
                         rows.map(({ iv, index }) => (
                           <div key={index} className="flex items-center gap-3">
@@ -301,7 +341,12 @@ function OfficeHoursPage() {
                               className="w-32"
                               aria-label={`${label} start`}
                             />
-                            <span className="text-xs text-muted-foreground">to</span>
+                            <span className="text-xs text-muted-foreground">
+                              {intl.formatMessage({
+                                id: 'admin.routes.officeHours.to',
+                                defaultMessage: 'to',
+                              })}
+                            </span>
                             <Input
                               type="time"
                               value={iv.end}
@@ -329,21 +374,34 @@ function OfficeHoursPage() {
               </div>
 
               <p className="text-xs text-muted-foreground">
-                A window whose end is earlier than its start runs overnight into the next day (for
-                example 22:00 to 06:00).
+                {intl.formatMessage({
+                  id: 'admin.routes.officeHours.overnightHint',
+                  defaultMessage:
+                    'A window whose end is earlier than its start runs overnight into the next day (for example 22:00 to 06:00).',
+                })}
               </p>
 
               <div className="space-y-3 border-t border-border/40 pt-4">
                 <div className="space-y-1">
-                  <Label>Holidays</Label>
+                  <Label>
+                    {intl.formatMessage({
+                      id: 'admin.routes.officeHours.holidays',
+                      defaultMessage: 'Holidays',
+                    })}
+                  </Label>
                   <p className="text-xs text-muted-foreground">
-                    Days you&apos;re closed on top of the weekly windows. SLA clocks pause and reply
-                    expectations don&apos;t fire. Dates are read in the schedule timezone.
+                    {intl.formatMessage({
+                      id: 'admin.routes.officeHours.holidaysHint',
+                      defaultMessage:
+                        "Days you're closed on top of the weekly windows. SLA clocks pause and reply expectations don't fire. Dates are read in the schedule timezone.",
+                    })}
                   </p>
                 </div>
 
                 {(schedule.holidays ?? []).length === 0 ? (
-                  <p className="text-xs text-muted-foreground">None</p>
+                  <p className="text-xs text-muted-foreground">
+                    {intl.formatMessage({ id: 'common.none', defaultMessage: 'None' })}
+                  </p>
                 ) : (
                   <div className="space-y-2">
                     {(schedule.holidays ?? []).map((h, index) => (
@@ -365,7 +423,10 @@ function OfficeHoursPage() {
                           }
                           onBlur={() => save(schedule)}
                           disabled={isBusy}
-                          placeholder="Name (optional)"
+                          placeholder={intl.formatMessage({
+                            id: 'admin.routes.officeHours.holidayNamePlaceholder',
+                            defaultMessage: 'Name (optional)',
+                          })}
                           className="flex-1"
                           aria-label={`Holiday ${index + 1} name`}
                         />
@@ -379,7 +440,10 @@ function OfficeHoursPage() {
                             aria-label={`Holiday ${index + 1} repeats every year`}
                             data-in-label
                           />
-                          Every year
+                          {intl.formatMessage({
+                            id: 'admin.routes.officeHours.everyYear',
+                            defaultMessage: 'Every year',
+                          })}
                         </label>
                         <button
                           type="button"
@@ -403,7 +467,11 @@ function OfficeHoursPage() {
                     disabled={isBusy}
                     onClick={addHoliday}
                   >
-                    <PlusIcon className="h-4 w-4" /> Add holiday
+                    <PlusIcon className="h-4 w-4" />{' '}
+                    {intl.formatMessage({
+                      id: 'admin.routes.officeHours.addHoliday',
+                      defaultMessage: 'Add holiday',
+                    })}
                   </Button>
                 </div>
               </div>
@@ -436,6 +504,7 @@ function OfficeHoursPage() {
 
 /** "Open now" / "Opens <when>" line, computed with the shared resolver. */
 function OfficeHoursPreview({ schedule }: { schedule: OfficeHoursSchedule }) {
+  const intl = useOptionalIntl()
   // Compute after mount only, so the SSR pass and the first client render match.
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => {
@@ -469,13 +538,29 @@ function OfficeHoursPreview({ schedule }: { schedule: OfficeHoursSchedule }) {
         aria-hidden
       />
       {open ? (
-        <span className="font-medium text-foreground">Open now</span>
+        <span className="font-medium text-foreground">
+          {intl.formatMessage({
+            id: 'admin.routes.officeHours.openNow',
+            defaultMessage: 'Open now',
+          })}
+        </span>
       ) : opensLabel ? (
         <span className="text-muted-foreground">
-          Closed &middot; opens <span className="font-medium text-foreground">{opensLabel}</span>
+          {intl.formatMessage(
+            {
+              id: 'admin.routes.officeHours.closedOpens',
+              defaultMessage: 'Closed · opens <time>{opensLabel}</time>',
+            },
+            {
+              time: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+              opensLabel,
+            }
+          )}
         </span>
       ) : (
-        <span className="text-muted-foreground">Closed</span>
+        <span className="text-muted-foreground">
+          {intl.formatMessage({ id: 'inbox.status.closed', defaultMessage: 'Closed' })}
+        </span>
       )}
     </div>
   )

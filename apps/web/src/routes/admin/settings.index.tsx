@@ -14,12 +14,14 @@ import {
   buildNavSections,
   firstSettingsPath,
 } from '@/components/admin/settings/settings-nav-sections'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export const Route = createFileRoute('/admin/settings/')({
   component: SettingsIndexPage,
 })
 
 function SettingsIndexPage() {
+  const intl = useOptionalIntl()
   const navigate = useNavigate()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const flags = useFeatureFlags()
@@ -37,7 +39,10 @@ function SettingsIndexPage() {
 
   return (
     <div className="lg:hidden">
-      <SettingsPage title="Settings" backLink={false}>
+      <SettingsPage
+        title={intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}
+        backLink={false}
+      >
         <SettingsNav />
       </SettingsPage>
     </div>

@@ -14,6 +14,8 @@ import Link from '@tiptap/extension-link'
 import { ResizableImage } from 'tiptap-extension-resizable-image'
 import 'tiptap-extension-resizable-image/styles.css'
 import './rich-text-editor.css'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import { CodeBlockHighlight, lowlight } from './code-block-highlight'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
@@ -126,6 +128,8 @@ export function buildExtensions(
   features: EditorFeatures,
   options: {
     placeholder: string
+    /** The caller's intl: the slash-menu registry is built here, not rendered. */
+    intl: IntlShape
     onImageUpload?: (file: File) => Promise<string>
     onVideoUpload?: (file: File) => Promise<string>
     /** When set, Enter submits (chat-send) instead of splitting the block. */
@@ -134,7 +138,7 @@ export function buildExtensions(
     mentionExtension?: typeof MentionExtension
   }
 ) {
-  const { placeholder, onImageUpload, onVideoUpload, onSubmit, mentionExtension } = options
+  const { placeholder, intl, onImageUpload, onVideoUpload, onSubmit, mentionExtension } = options
   return [
     StarterKit.configure({
       heading: features.headings ? { levels: [1, 2, 3] } : false,
@@ -249,7 +253,7 @@ export function buildExtensions(
         ]
       : []),
     ...(features.slashMenu !== false
-      ? [createSlashCommands(features, onImageUpload, onVideoUpload)]
+      ? [createSlashCommands(features, intl, onImageUpload, onVideoUpload)]
       : []),
     ...(features.emojiPicker !== false ? [createEmojiExtension()] : []),
     // Enter-key bindings, highest precedence first. createSubmitOnEnter registers
@@ -557,14 +561,18 @@ interface SlashMenuItem {
 
 function getSlashMenuItems(
   features: EditorFeatures,
+  intl: IntlShape,
   onImageUpload?: (file: File) => Promise<string>,
   onVideoUpload?: (file: File) => Promise<string>
 ): SlashMenuItem[] {
   const items: SlashMenuItem[] = [
     // Text group - always available
     {
-      title: 'Text',
-      description: 'Plain paragraph text',
+      title: intl.formatMessage({ id: 'ui.richText.slash.text', defaultMessage: 'Text' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.textHint',
+        defaultMessage: 'Plain paragraph text',
+      }),
       icon: <Type className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).setParagraph().run()
@@ -578,8 +586,11 @@ function getSlashMenuItems(
   if (features.headings) {
     items.push(
       {
-        title: 'Heading 1',
-        description: 'Large section heading',
+        title: intl.formatMessage({ id: 'ui.richText.heading1', defaultMessage: 'Heading 1' }),
+        description: intl.formatMessage({
+          id: 'ui.richText.slash.heading1Hint',
+          defaultMessage: 'Large section heading',
+        }),
         icon: <Heading1 className="size-4" />,
         command: ({ editor, range }) => {
           editor.chain().focus().deleteRange(range).setHeading({ level: 1 }).run()
@@ -588,8 +599,11 @@ function getSlashMenuItems(
         group: 'text',
       },
       {
-        title: 'Heading 2',
-        description: 'Medium section heading',
+        title: intl.formatMessage({ id: 'ui.richText.heading2', defaultMessage: 'Heading 2' }),
+        description: intl.formatMessage({
+          id: 'ui.richText.slash.heading2Hint',
+          defaultMessage: 'Medium section heading',
+        }),
         icon: <Heading2 className="size-4" />,
         command: ({ editor, range }) => {
           editor.chain().focus().deleteRange(range).setHeading({ level: 2 }).run()
@@ -598,8 +612,11 @@ function getSlashMenuItems(
         group: 'text',
       },
       {
-        title: 'Heading 3',
-        description: 'Small section heading',
+        title: intl.formatMessage({ id: 'ui.richText.heading3', defaultMessage: 'Heading 3' }),
+        description: intl.formatMessage({
+          id: 'ui.richText.slash.heading3Hint',
+          defaultMessage: 'Small section heading',
+        }),
         icon: <Heading3 className="size-4" />,
         command: ({ editor, range }) => {
           editor.chain().focus().deleteRange(range).setHeading({ level: 3 }).run()
@@ -613,8 +630,11 @@ function getSlashMenuItems(
   // Lists - always available (part of StarterKit)
   items.push(
     {
-      title: 'Bullet List',
-      description: 'Unordered list',
+      title: intl.formatMessage({ id: 'ui.richText.bulletList', defaultMessage: 'Bullet List' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.bulletListHint',
+        defaultMessage: 'Unordered list',
+      }),
       icon: <ListBulletIcon className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).toggleBulletList().run()
@@ -623,8 +643,14 @@ function getSlashMenuItems(
       group: 'lists',
     },
     {
-      title: 'Numbered List',
-      description: 'Ordered list',
+      title: intl.formatMessage({
+        id: 'ui.richText.numberedList',
+        defaultMessage: 'Numbered List',
+      }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.numberedListHint',
+        defaultMessage: 'Ordered list',
+      }),
       icon: <ListOrdered className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).toggleOrderedList().run()
@@ -637,8 +663,11 @@ function getSlashMenuItems(
   // Task list - conditional
   if (features.taskLists) {
     items.push({
-      title: 'Checklist',
-      description: 'Task list with checkboxes',
+      title: intl.formatMessage({ id: 'ui.richText.checklist', defaultMessage: 'Checklist' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.checklistHint',
+        defaultMessage: 'Task list with checkboxes',
+      }),
       icon: <CheckSquare className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).toggleTaskList().run()
@@ -651,8 +680,11 @@ function getSlashMenuItems(
   // Blockquote - conditional
   if (features.blockquotes) {
     items.push({
-      title: 'Quote',
-      description: 'Blockquote for citations',
+      title: intl.formatMessage({ id: 'ui.richText.quote', defaultMessage: 'Quote' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.quoteHint',
+        defaultMessage: 'Blockquote for citations',
+      }),
       icon: <Quote className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).toggleBlockquote().run()
@@ -665,8 +697,11 @@ function getSlashMenuItems(
   // Horizontal divider - conditional
   if (features.dividers) {
     items.push({
-      title: 'Divider',
-      description: 'Horizontal line separator',
+      title: intl.formatMessage({ id: 'ui.richText.divider', defaultMessage: 'Divider' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.dividerHint',
+        defaultMessage: 'Horizontal line separator',
+      }),
       icon: <Minus className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).setHorizontalRule().run()
@@ -679,8 +714,11 @@ function getSlashMenuItems(
   // Code blocks - conditional
   if (features.codeBlocks) {
     items.push({
-      title: 'Code Block',
-      description: 'Syntax highlighted code',
+      title: intl.formatMessage({ id: 'ui.richText.codeBlock', defaultMessage: 'Code Block' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.codeBlockHint',
+        defaultMessage: 'Syntax highlighted code',
+      }),
       icon: <Code2 className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).toggleCodeBlock().run()
@@ -693,8 +731,11 @@ function getSlashMenuItems(
   // Images - conditional
   if (features.images && onImageUpload) {
     items.push({
-      title: 'Image',
-      description: 'Upload an image',
+      title: intl.formatMessage({ id: 'ui.richText.image', defaultMessage: 'Image' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.imageHint',
+        defaultMessage: 'Upload an image',
+      }),
       icon: <ImagePlus className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run()
@@ -711,7 +752,12 @@ function getSlashMenuItems(
           } catch (error) {
             console.error('Failed to upload image:', error)
             const { toast } = await import('sonner')
-            toast.error("Couldn't upload image. Try again.")
+            toast.error(
+              intl.formatMessage({
+                id: 'ui.richText.upload.imageFailed',
+                defaultMessage: "Couldn't upload image. Try again.",
+              })
+            )
           }
         }
         input.click()
@@ -723,8 +769,11 @@ function getSlashMenuItems(
 
   if (features.videos && onVideoUpload) {
     items.push({
-      title: 'Video',
-      description: 'Upload an MP4, WebM, MOV, or M4V video',
+      title: intl.formatMessage({ id: 'ui.richText.video', defaultMessage: 'Video' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.videoHint',
+        defaultMessage: 'Upload an MP4, WebM, MOV, or M4V video',
+      }),
       icon: <VideoIcon className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run()
@@ -751,7 +800,12 @@ function getSlashMenuItems(
           } catch (error) {
             console.error('Failed to upload video:', error)
             const { toast } = await import('sonner')
-            toast.error("Couldn't upload video. Try again.")
+            toast.error(
+              intl.formatMessage({
+                id: 'ui.richText.upload.videoFailed',
+                defaultMessage: "Couldn't upload video. Try again.",
+              })
+            )
           }
         }
         input.click()
@@ -764,8 +818,11 @@ function getSlashMenuItems(
   // Table - conditional
   if (features.tables) {
     items.push({
-      title: 'Table',
-      description: 'Insert a table',
+      title: intl.formatMessage({ id: 'ui.richText.table', defaultMessage: 'Table' }),
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.tableHint',
+        defaultMessage: 'Insert a table',
+      }),
       icon: <TableIcon className="size-4" />,
       command: ({ editor, range }) => {
         editor
@@ -784,7 +841,10 @@ function getSlashMenuItems(
   if (features.embeds) {
     items.push({
       title: 'YouTube',
-      description: 'Embed a YouTube video',
+      description: intl.formatMessage({
+        id: 'ui.richText.slash.youtubeHint',
+        defaultMessage: 'Embed a YouTube video',
+      }),
       icon: <YoutubeIcon className="size-4" />,
       command: ({ editor, range }) => {
         editor.chain().focus().deleteRange(range).run()
@@ -842,6 +902,7 @@ interface SlashMenuListProps {
 
 export const SlashMenuList = forwardRef<SlashMenuListRef, SlashMenuListProps>(
   ({ items, command, query = '' }, ref) => {
+    const intl = useOptionalIntl()
     const [selectedIndex, setSelectedIndex] = useState(0)
     const containerRef = useRef<HTMLDivElement>(null)
     const selectedRef = useRef(0)
@@ -898,18 +959,22 @@ export const SlashMenuList = forwardRef<SlashMenuListRef, SlashMenuListProps>(
       return (
         <div className="z-50 w-52 rounded-lg border bg-popover p-2 shadow-lg">
           <div className="px-2 py-3 text-center text-xs text-muted-foreground">
-            No matching commands
+            {intl.formatMessage({
+              id: 'ui.richText.noMatchingCommands',
+              defaultMessage: 'No matching commands',
+            })}
           </div>
         </div>
       )
     }
 
     const groupedItems = groupSlashItems(items)
-    const groupLabels: Record<string, string> = {
-      text: 'Text',
-      lists: 'Lists',
-      blocks: 'Blocks',
-      advanced: 'Advanced',
+    // id beside each English, so the default-messages gate can compare them.
+    const groupLabels: Record<string, { label: string; labelId: string }> = {
+      text: { label: 'Text', labelId: 'ui.richText.group.text' },
+      lists: { label: 'Lists', labelId: 'ui.richText.group.lists' },
+      blocks: { label: 'Blocks', labelId: 'ui.richText.group.blocks' },
+      advanced: { label: 'Advanced', labelId: 'ui.richText.group.advanced' },
     }
 
     // Calculate global index for selection tracking
@@ -929,7 +994,12 @@ export const SlashMenuList = forwardRef<SlashMenuListRef, SlashMenuListProps>(
             {Object.entries(groupedItems).map(([group, groupItems]) => (
               <div key={group}>
                 <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
-                  {groupLabels[group] || group}
+                  {groupLabels[group]
+                    ? intl.formatMessage({
+                        id: groupLabels[group].labelId,
+                        defaultMessage: groupLabels[group].label,
+                      })
+                    : group}
                 </div>
                 {groupItems.map((item) => {
                   globalIndex++
@@ -972,13 +1042,14 @@ SlashMenuList.displayName = 'SlashMenuList'
 // Create the slash commands extension
 function createSlashCommands(
   features: EditorFeatures,
+  intl: IntlShape,
   onImageUpload?: (file: File) => Promise<string>,
   onVideoUpload?: (file: File) => Promise<string>
 ) {
   // Compute once per extension instance. Since buildExtensions() is wrapped in
   // useMemo, this only re-runs when features or onImageUpload actually changes —
   // NOT on every keystroke.
-  const allItems = getSlashMenuItems(features, onImageUpload, onVideoUpload)
+  const allItems = getSlashMenuItems(features, intl, onImageUpload, onVideoUpload)
 
   return Extension.create({
     name: 'slashCommands',
@@ -1124,6 +1195,7 @@ function emojiSuggestionProps(props: SuggestionProps<EmojiItem>): EmojiSuggestio
 
 export const EmojiSuggestionList = forwardRef<EmojiSuggestionListRef, EmojiSuggestionListProps>(
   ({ items, command, recentCount = 0, query = '' }, ref) => {
+    const intl = useOptionalIntl()
     const [selectedIndex, setSelectedIndex] = useState(0)
     const containerRef = useRef<HTMLDivElement>(null)
     const selectedRef = useRef(0)
@@ -1188,10 +1260,20 @@ export const EmojiSuggestionList = forwardRef<EmojiSuggestionListRef, EmojiSugge
             return (
               <div key={item.name}>
                 {recentCount > 0 && index === 0 && (
-                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Recent</div>
+                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                    {intl.formatMessage({
+                      id: 'ui.richText.emoji.recent',
+                      defaultMessage: 'Recent',
+                    })}
+                  </div>
                 )}
                 {recentCount > 0 && index === recentCount && (
-                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">Popular</div>
+                  <div className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                    {intl.formatMessage({
+                      id: 'ui.richText.emoji.popular',
+                      defaultMessage: 'Popular',
+                    })}
+                  </div>
                 )}
                 <button
                   type="button"
@@ -1397,6 +1479,7 @@ function RichTextEditorBase({
     () =>
       buildExtensions(features, {
         placeholder,
+        intl,
         onImageUpload,
         onVideoUpload,
         onSubmit,
@@ -1423,6 +1506,7 @@ function RichTextEditorBase({
       onSubmit,
       placeholder,
       mentionExtension,
+      intl,
     ]
   )
 
@@ -1776,24 +1860,27 @@ const EditorChrome = memo(function EditorChrome({
         <ContextMenuContent className="min-w-[180px]">
           <ContextMenuItem onClick={contextMenuActions.viewImage}>
             <Expand className="mr-3 size-4 text-muted-foreground" />
-            View image
+            {intl.formatMessage({ id: 'ui.richText.image.view', defaultMessage: 'View image' })}
           </ContextMenuItem>
           <ContextMenuItem onClick={contextMenuActions.downloadImage}>
             <Download className="mr-3 size-4 text-muted-foreground" />
-            Download
+            {intl.formatMessage({ id: 'ui.richText.image.download', defaultMessage: 'Download' })}
           </ContextMenuItem>
           <ContextMenuItem onClick={contextMenuActions.copyImage}>
             <Copy className="mr-3 size-4 text-muted-foreground" />
-            Copy to clipboard
+            {intl.formatMessage({
+              id: 'ui.richText.image.copyToClipboard',
+              defaultMessage: 'Copy to clipboard',
+            })}
           </ContextMenuItem>
           <ContextMenuItem onClick={contextMenuActions.copyLink}>
             <Link2 className="mr-3 size-4 text-muted-foreground" />
-            Copy link
+            {intl.formatMessage({ id: 'ui.richText.image.copyLink', defaultMessage: 'Copy link' })}
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onClick={contextMenuActions.deleteImage}>
             <Trash2 className="mr-3 size-4 text-muted-foreground" />
-            Delete
+            {intl.formatMessage({ id: 'ui.richText.delete', defaultMessage: 'Delete' })}
           </ContextMenuItem>
         </ContextMenuContent>
       )}
@@ -2163,6 +2250,7 @@ function useToolbarCommands(editor: Editor) {
 }
 
 function BubbleMenuContent({ editor, disabled }: BubbleMenuContentProps) {
+  const intl = useOptionalIntl()
   // Same subscription as MenuBar: re-renders only when a mark it shows flips.
   const active = useEditorState({ editor, selector: selectBubbleMarks })
   const commands = useToolbarCommands(editor)
@@ -2173,28 +2261,40 @@ function BubbleMenuContent({ editor, disabled }: BubbleMenuContentProps) {
         onClick={commands.bold}
         disabled={disabled}
         isActive={active.bold}
-        title="Bold (Cmd+B)"
+        title={intl.formatMessage({
+          id: 'ui.richText.bubble.bold',
+          defaultMessage: 'Bold (Cmd+B)',
+        })}
       />
       <ToolbarButton
         icon={Italic}
         onClick={commands.italic}
         disabled={disabled}
         isActive={active.italic}
-        title="Italic (Cmd+I)"
+        title={intl.formatMessage({
+          id: 'ui.richText.bubble.italic',
+          defaultMessage: 'Italic (Cmd+I)',
+        })}
       />
       <ToolbarButton
         icon={UnderlineIcon}
         onClick={commands.underline}
         disabled={disabled}
         isActive={active.underline}
-        title="Underline (Cmd+U)"
+        title={intl.formatMessage({
+          id: 'ui.richText.bubble.underline',
+          defaultMessage: 'Underline (Cmd+U)',
+        })}
       />
       <ToolbarButton
         icon={Strikethrough}
         onClick={commands.strike}
         disabled={disabled}
         isActive={active.strike}
-        title="Strikethrough (Cmd+Shift+S)"
+        title={intl.formatMessage({
+          id: 'ui.richText.bubble.strikethrough',
+          defaultMessage: 'Strikethrough (Cmd+Shift+S)',
+        })}
       />
       <ToolbarDivider />
       <ToolbarButton
@@ -2202,7 +2302,10 @@ function BubbleMenuContent({ editor, disabled }: BubbleMenuContentProps) {
         onClick={commands.code}
         disabled={disabled}
         isActive={active.code}
-        title="Inline Code (Cmd+E)"
+        title={intl.formatMessage({
+          id: 'ui.richText.bubble.inlineCode',
+          defaultMessage: 'Inline Code (Cmd+E)',
+        })}
       />
       <LinkButton editor={editor} disabled={disabled} isActive={active.link} />
       <ToolbarDivider />
@@ -2220,6 +2323,7 @@ function LinkButton({
   disabled: boolean
   isActive: boolean
 }) {
+  const intl = useOptionalIntl()
   const [isOpen, setIsOpen] = useState(false)
   const [url, setUrl] = useState('')
 
@@ -2246,7 +2350,10 @@ function LinkButton({
             setUrl((editor.getAttributes('link').href as string | undefined) || '')
             setIsOpen(true)
           }}
-          title="Insert Link"
+          title={intl.formatMessage({
+            id: 'ui.richText.link.insert',
+            defaultMessage: 'Insert Link',
+          })}
         >
           <LinkIcon className="size-4" />
         </Button>
@@ -2281,7 +2388,7 @@ function LinkButton({
               setIsOpen(false)
             }}
           >
-            Remove link
+            {intl.formatMessage({ id: 'ui.richText.link.remove', defaultMessage: 'Remove link' })}
           </Button>
         )}
       </PopoverContent>
@@ -2298,13 +2405,34 @@ const selectBlockType = ({ editor: e }: { editor: Editor }) => {
 }
 
 function HeadingDropdown({ editor, disabled }: { editor: Editor; disabled: boolean }) {
+  const intl = useOptionalIntl()
   const currentType = useEditorState({ editor, selector: selectBlockType })
 
   const blockTypes = [
-    { label: 'Text', value: 'paragraph', icon: <Type className="size-4" /> },
-    { label: 'Heading 1', value: 'h1', icon: <Heading1 className="size-4" /> },
-    { label: 'Heading 2', value: 'h2', icon: <Heading2 className="size-4" /> },
-    { label: 'Heading 3', value: 'h3', icon: <Heading3 className="size-4" /> },
+    {
+      label: 'Text',
+      labelId: 'ui.richText.blockType.text',
+      value: 'paragraph',
+      icon: <Type className="size-4" />,
+    },
+    {
+      label: 'Heading 1',
+      labelId: 'ui.richText.heading1',
+      value: 'h1',
+      icon: <Heading1 className="size-4" />,
+    },
+    {
+      label: 'Heading 2',
+      labelId: 'ui.richText.heading2',
+      value: 'h2',
+      icon: <Heading2 className="size-4" />,
+    },
+    {
+      label: 'Heading 3',
+      labelId: 'ui.richText.heading3',
+      value: 'h3',
+      icon: <Heading3 className="size-4" />,
+    },
   ]
 
   const handleSelect = (value: string) => {
@@ -2352,7 +2480,7 @@ function HeadingDropdown({ editor, disabled }: { editor: Editor; disabled: boole
             className="gap-2"
           >
             {type.icon}
-            {type.label}
+            {intl.formatMessage({ id: type.labelId, defaultMessage: type.label })}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -2366,6 +2494,7 @@ interface TableToolbarProps {
 }
 
 function TableToolbar({ editor, disabled }: TableToolbarProps) {
+  const intl = useOptionalIntl()
   return (
     <div className="flex items-center gap-0.5 rounded-lg border bg-popover p-1 shadow-md">
       {/* Add row above */}
@@ -2373,14 +2502,20 @@ function TableToolbar({ editor, disabled }: TableToolbarProps) {
         icon={ArrowUp}
         onClick={() => editor.chain().focus().addRowBefore().run()}
         disabled={disabled}
-        title="Add row above"
+        title={intl.formatMessage({
+          id: 'ui.richText.table.addRowAbove',
+          defaultMessage: 'Add row above',
+        })}
       />
       {/* Add row below */}
       <ToolbarButton
         icon={ArrowDown}
         onClick={() => editor.chain().focus().addRowAfter().run()}
         disabled={disabled}
-        title="Add row below"
+        title={intl.formatMessage({
+          id: 'ui.richText.table.addRowBelow',
+          defaultMessage: 'Add row below',
+        })}
       />
       <ToolbarDivider />
       {/* Add column left */}
@@ -2388,14 +2523,20 @@ function TableToolbar({ editor, disabled }: TableToolbarProps) {
         icon={ArrowLeft}
         onClick={() => editor.chain().focus().addColumnBefore().run()}
         disabled={disabled}
-        title="Add column left"
+        title={intl.formatMessage({
+          id: 'ui.richText.table.addColumnLeft',
+          defaultMessage: 'Add column left',
+        })}
       />
       {/* Add column right */}
       <ToolbarButton
         icon={ArrowRight}
         onClick={() => editor.chain().focus().addColumnAfter().run()}
         disabled={disabled}
-        title="Add column right"
+        title={intl.formatMessage({
+          id: 'ui.richText.table.addColumnRight',
+          defaultMessage: 'Add column right',
+        })}
       />
       <ToolbarDivider />
       {/* Delete row */}
@@ -2417,19 +2558,28 @@ function TableToolbar({ editor, disabled }: TableToolbarProps) {
             onClick={() => editor.chain().focus().deleteRow().run()}
             className="gap-2"
           >
-            Delete row
+            {intl.formatMessage({
+              id: 'ui.richText.table.deleteRow',
+              defaultMessage: 'Delete row',
+            })}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => editor.chain().focus().deleteColumn().run()}
             className="gap-2"
           >
-            Delete column
+            {intl.formatMessage({
+              id: 'ui.richText.table.deleteColumn',
+              defaultMessage: 'Delete column',
+            })}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => editor.chain().focus().deleteTable().run()}
             className="gap-2 text-destructive focus:text-destructive"
           >
-            Delete table
+            {intl.formatMessage({
+              id: 'ui.richText.table.deleteTable',
+              defaultMessage: 'Delete table',
+            })}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -2515,6 +2665,7 @@ const selectImageSrc = ({ editor: e }: { editor: Editor }) =>
   e.getAttributes('resizableImage').src as string | undefined
 
 function ImageToolbar({ editor, disabled }: ImageToolbarProps) {
+  const intl = useOptionalIntl()
   const src = useEditorState({ editor, selector: selectImageSrc })
 
   const { viewImage, downloadImage, copyImage, copyLink, deleteImage } = useImageActions({
@@ -2526,43 +2677,67 @@ function ImageToolbar({ editor, disabled }: ImageToolbarProps) {
     <div
       className="flex items-center gap-0.5 rounded-lg border bg-popover p-1 shadow-md"
       role="toolbar"
-      aria-label="Image options"
+      aria-label={intl.formatMessage({
+        id: 'ui.richText.image.options',
+        defaultMessage: 'Image options',
+      })}
     >
       <ToolbarButton
         icon={Expand}
         onClick={viewImage}
         disabled={disabled}
-        title="View image"
-        aria-label="View image in new tab"
+        title={intl.formatMessage({ id: 'ui.richText.image.view', defaultMessage: 'View image' })}
+        aria-label={intl.formatMessage({
+          id: 'ui.richText.image.viewInNewTab',
+          defaultMessage: 'View image in new tab',
+        })}
       />
       <ToolbarButton
         icon={Download}
         onClick={downloadImage}
         disabled={disabled}
-        title="Download"
-        aria-label="Download image"
+        title={intl.formatMessage({ id: 'ui.richText.image.download', defaultMessage: 'Download' })}
+        aria-label={intl.formatMessage({
+          id: 'ui.richText.image.downloadImage',
+          defaultMessage: 'Download image',
+        })}
       />
       <ToolbarButton
         icon={Copy}
         onClick={copyImage}
         disabled={disabled}
-        title="Copy to clipboard"
-        aria-label="Copy image to clipboard"
+        title={intl.formatMessage({
+          id: 'ui.richText.image.copyToClipboard',
+          defaultMessage: 'Copy to clipboard',
+        })}
+        aria-label={intl.formatMessage({
+          id: 'ui.richText.image.copyImage',
+          defaultMessage: 'Copy image to clipboard',
+        })}
       />
       <ToolbarButton
         icon={Link2}
         onClick={copyLink}
         disabled={disabled}
-        title="Copy link"
-        aria-label="Copy image link"
+        title={intl.formatMessage({
+          id: 'ui.richText.image.copyLink',
+          defaultMessage: 'Copy link',
+        })}
+        aria-label={intl.formatMessage({
+          id: 'ui.richText.image.copyImageLink',
+          defaultMessage: 'Copy image link',
+        })}
       />
       <ToolbarDivider />
       <ToolbarButton
         icon={Trash2}
         onClick={deleteImage}
         disabled={disabled}
-        title="Delete"
-        aria-label="Delete image"
+        title={intl.formatMessage({ id: 'ui.richText.delete', defaultMessage: 'Delete' })}
+        aria-label={intl.formatMessage({
+          id: 'ui.richText.image.deleteImage',
+          defaultMessage: 'Delete image',
+        })}
       />
     </div>
   )
@@ -2617,6 +2792,7 @@ function MenuBar({
   variant = 'top',
   borderless = false,
 }: MenuBarProps) {
+  const intl = useOptionalIntl()
   const isBottom = variant === 'bottom'
   // Muted ghost buttons on the transparent bottom row; filled active-state on top.
   const btn = isBottom ? ('quiet' as const) : ('default' as const)
@@ -2658,7 +2834,12 @@ function MenuBar({
       } catch (error) {
         console.error('Failed to upload image:', error)
         const { toast } = await import('sonner')
-        toast.error("Couldn't upload image. Try again.")
+        toast.error(
+          intl.formatMessage({
+            id: 'ui.richText.upload.imageFailed',
+            defaultMessage: "Couldn't upload image. Try again.",
+          })
+        )
       }
     }
     input.click()
@@ -2690,7 +2871,12 @@ function MenuBar({
       } catch (error) {
         console.error('Failed to upload video:', error)
         const { toast } = await import('sonner')
-        toast.error("Couldn't upload video. Try again.")
+        toast.error(
+          intl.formatMessage({
+            id: 'ui.richText.upload.videoFailed',
+            defaultMessage: "Couldn't upload video. Try again.",
+          })
+        )
       }
     }
     input.click()
@@ -2717,7 +2903,7 @@ function MenuBar({
             onClick={commands.heading1}
             disabled={disabled}
             isActive={active.heading1}
-            title="Heading 1"
+            title={intl.formatMessage({ id: 'ui.richText.heading1', defaultMessage: 'Heading 1' })}
           />
           <ToolbarButton
             variant={btn}
@@ -2725,7 +2911,7 @@ function MenuBar({
             onClick={commands.heading2}
             disabled={disabled}
             isActive={active.heading2}
-            title="Heading 2"
+            title={intl.formatMessage({ id: 'ui.richText.heading2', defaultMessage: 'Heading 2' })}
           />
           <ToolbarButton
             variant={btn}
@@ -2733,7 +2919,7 @@ function MenuBar({
             onClick={commands.heading3}
             disabled={disabled}
             isActive={active.heading3}
-            title="Heading 3"
+            title={intl.formatMessage({ id: 'ui.richText.heading3', defaultMessage: 'Heading 3' })}
           />
           <ToolbarDivider />
         </>
@@ -2746,7 +2932,7 @@ function MenuBar({
         onClick={commands.bold}
         disabled={disabled}
         isActive={active.bold}
-        title="Bold"
+        title={intl.formatMessage({ id: 'ui.richText.toolbar.bold', defaultMessage: 'Bold' })}
       />
       <ToolbarButton
         variant={btn}
@@ -2754,7 +2940,7 @@ function MenuBar({
         onClick={commands.italic}
         disabled={disabled}
         isActive={active.italic}
-        title="Italic"
+        title={intl.formatMessage({ id: 'ui.richText.toolbar.italic', defaultMessage: 'Italic' })}
       />
       <ToolbarDivider />
 
@@ -2765,7 +2951,7 @@ function MenuBar({
         onClick={commands.bulletList}
         disabled={disabled}
         isActive={active.bulletList}
-        title="Bullet List"
+        title={intl.formatMessage({ id: 'ui.richText.bulletList', defaultMessage: 'Bullet List' })}
       />
       <ToolbarButton
         variant={btn}
@@ -2773,7 +2959,10 @@ function MenuBar({
         onClick={commands.orderedList}
         disabled={disabled}
         isActive={active.orderedList}
-        title="Ordered List"
+        title={intl.formatMessage({
+          id: 'ui.richText.toolbar.orderedList',
+          defaultMessage: 'Ordered List',
+        })}
       />
       <ToolbarDivider />
 
@@ -2784,7 +2973,10 @@ function MenuBar({
         onClick={setLink}
         disabled={disabled}
         isActive={active.link}
-        title="Insert Link"
+        title={intl.formatMessage({
+          id: 'ui.richText.toolbar.insertLink',
+          defaultMessage: 'Insert Link',
+        })}
       />
 
       {/* Code block button */}
@@ -2795,7 +2987,10 @@ function MenuBar({
           onClick={commands.codeBlock}
           disabled={disabled}
           isActive={active.codeBlock}
-          title="Code Block"
+          title={intl.formatMessage({
+            id: 'ui.richText.toolbar.codeBlock',
+            defaultMessage: 'Code Block',
+          })}
         />
       )}
 
@@ -2806,7 +3001,10 @@ function MenuBar({
           icon={ImagePlus}
           onClick={insertImage}
           disabled={disabled}
-          title="Insert Image"
+          title={intl.formatMessage({
+            id: 'ui.richText.toolbar.insertImage',
+            defaultMessage: 'Insert Image',
+          })}
         />
       )}
 
@@ -2816,7 +3014,10 @@ function MenuBar({
           icon={VideoIcon}
           onClick={insertVideo}
           disabled={disabled}
-          title="Insert Video"
+          title={intl.formatMessage({
+            id: 'ui.richText.toolbar.insertVideo',
+            defaultMessage: 'Insert Video',
+          })}
         />
       )}
 
@@ -2830,14 +3031,14 @@ function MenuBar({
         icon={ArrowUturnLeftIcon}
         onClick={commands.undo}
         disabled={disabled || !active.canUndo}
-        title="Undo"
+        title={intl.formatMessage({ id: 'ui.richText.toolbar.undo', defaultMessage: 'Undo' })}
       />
       <ToolbarButton
         variant={btn}
         icon={ArrowUturnRightIcon}
         onClick={commands.redo}
         disabled={disabled || !active.canRedo}
-        title="Redo"
+        title={intl.formatMessage({ id: 'ui.richText.toolbar.redo', defaultMessage: 'Redo' })}
       />
     </div>
   )

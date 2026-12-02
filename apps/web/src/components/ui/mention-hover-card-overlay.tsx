@@ -26,6 +26,7 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Avatar } from '@/components/ui/avatar'
 import { isTeamMember, type Role } from '@/lib/shared/roles'
 import { useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface PrincipalCard {
   principalId: string
@@ -102,6 +103,7 @@ interface MentionHoverCardOverlayProps {
 
 export function MentionHoverCardOverlay({ children, className }: MentionHoverCardOverlayProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const intl = useOptionalIntl()
   const [anchor, setAnchor] = useState<{ rect: DOMRect; principalId: string } | null>(null)
   const settings = useWorkspaceSettings()
   const branding = settings?.brandingData
@@ -279,7 +281,7 @@ export function MentionHoverCardOverlay({ children, className }: MentionHoverCar
                   )}
                 </div>
                 <div className="text-xs text-muted-foreground/70 mt-1">
-                  Joined{' '}
+                  {intl.formatMessage({ id: 'ui.mentionCard.joined', defaultMessage: 'Joined' })}{' '}
                   {new Date(card.joinedAt).toLocaleDateString(undefined, {
                     month: 'short',
                     year: 'numeric',

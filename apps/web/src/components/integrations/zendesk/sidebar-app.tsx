@@ -7,6 +7,7 @@ import { SidebarSuggestions } from './sidebar-suggestions'
 import { SidebarSearch } from './sidebar-search'
 import { SidebarCreateForm } from './sidebar-create-form'
 import type { PostRowData } from './sidebar-post-row'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function SidebarApp() {
   const zaf = useZafClient()
@@ -39,6 +40,7 @@ type View = 'main' | 'create'
 
 function SidebarContent() {
   const { appFetch, ticket } = useAppContext()
+  const intl = useOptionalIntl()
   const [view, setView] = useState<View>('main')
   const [createTitle, setCreateTitle] = useState('')
   const [linkedPosts, setLinkedPosts] = useState<LinkedPostData[]>([])
@@ -177,14 +179,27 @@ function SidebarContent() {
               linkedPostIds={linkedPostIds}
               loading={suggestionsLoading}
               onLink={handleLink}
-              label={linkedPosts.length > 0 ? 'More suggestions' : 'Suggested matches'}
+              label={
+                linkedPosts.length > 0
+                  ? intl.formatMessage({
+                      id: 'admin.zendesk.moreSuggestions',
+                      defaultMessage: 'More suggestions',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.zendesk.suggestedMatches',
+                      defaultMessage: 'Suggested matches',
+                    })
+              }
             />
 
             <button
               onClick={handleCreateNew}
               className="flex w-full items-center justify-center rounded-lg border border-dashed p-3 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground"
             >
-              + Create new post
+              {intl.formatMessage({
+                id: 'admin.zendesk.createPost',
+                defaultMessage: '+ Create new post',
+              })}
             </button>
           </>
         )}

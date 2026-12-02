@@ -36,6 +36,7 @@ import {
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/shared/utils'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 type TagRow = Awaited<ReturnType<typeof listConversationTagsForSettingsFn>>[number]
 
@@ -52,17 +53,25 @@ function EditTagDialog({
   onSave: (input: { name: string; color: string }) => Promise<void>
   isPending: boolean
 }) {
+  const intl = useOptionalIntl()
   const [name, setName] = useState(tag.name)
   const [color, setColor] = useState(tag.color)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Edit tag</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.settings.conversationData.editTag',
+              defaultMessage: 'Edit tag',
+            })}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="tag-name">Name</Label>
+            <Label htmlFor="tag-name">
+              {intl.formatMessage({ id: 'files.archive.columnName' })}
+            </Label>
             <Input
               id="tag-name"
               value={name}
@@ -70,17 +79,25 @@ function EditTagDialog({
               onChange={(e) => setName(e.target.value)}
             />
             <p className="text-[11px] text-muted-foreground">
-              Renaming updates the tag everywhere it is applied.
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.renameNote',
+                defaultMessage: 'Renaming updates the tag everywhere it is applied.',
+              })}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label>Color</Label>
+            <Label>
+              {intl.formatMessage({
+                id: 'admin.settings.conversationData.color',
+                defaultMessage: 'Color',
+              })}
+            </Label>
             <ColorPickerGrid selectedColor={color} onColorChange={setColor} />
           </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel' })}
           </Button>
           <Button
             type="button"
@@ -96,6 +113,7 @@ function EditTagDialog({
 }
 
 export function ConversationTagsManager() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const { data: tags } = useQuery({
     queryKey: TAGS_SETTINGS_KEY,
@@ -139,13 +157,26 @@ export function ConversationTagsManager() {
   const archived = (tags ?? []).filter((t) => t.archived)
 
   return (
-    <SettingsCard title="Tags" description="Agents create tags inline from the inbox." flush>
+    <SettingsCard
+      title={intl.formatMessage({ id: 'portal.postDetail.metadata.tags' })}
+      description={intl.formatMessage({
+        id: 'admin.settings.conversationData.tagsDescription',
+        defaultMessage: 'Agents create tags inline from the inbox.',
+      })}
+      flush
+    >
       {!tags || tags.length === 0 ? (
         <EmptyState
           size="compact"
           icon={TagIcon}
-          title="No tags yet"
-          description="Agents create them inline from a conversation."
+          title={intl.formatMessage({
+            id: 'admin.settings.conversationData.noTags',
+            defaultMessage: 'No tags yet',
+          })}
+          description={intl.formatMessage({
+            id: 'admin.settings.conversationData.noTagsDescription',
+            defaultMessage: 'Agents create them inline from a conversation.',
+          })}
         />
       ) : (
         <SettingsList>
@@ -159,7 +190,10 @@ export function ConversationTagsManager() {
                   badges={
                     tag.archived ? (
                       <Badge size="sm" variant="secondary">
-                        Archived
+                        {intl.formatMessage({
+                          id: 'admin.settings.conversationData.archived',
+                          defaultMessage: 'Archived',
+                        })}
                       </Badge>
                     ) : undefined
                   }
@@ -171,7 +205,10 @@ export function ConversationTagsManager() {
                         to="/admin/inbox"
                         search={{ tag: tag.id }}
                         className="hover:text-foreground hover:underline"
-                        title="Open in the inbox"
+                        title={intl.formatMessage({
+                          id: 'admin.settings.conversationData.openInInbox',
+                          defaultMessage: 'Open in the inbox',
+                        })}
                       >
                         {count}
                       </Link>
@@ -180,16 +217,28 @@ export function ConversationTagsManager() {
                   actions={
                     tag.archived
                       ? [
-                          { label: 'Restore', onSelect: () => restoreTag.mutate(tag.id) },
                           {
-                            label: 'Delete permanently',
+                            label: intl.formatMessage({ id: 'portal.commentThread.restore' }),
+                            onSelect: () => restoreTag.mutate(tag.id),
+                          },
+                          {
+                            label: intl.formatMessage({
+                              id: 'admin.settings.conversationData.deletePermanently',
+                              defaultMessage: 'Delete permanently',
+                            }),
                             destructive: true,
                             onSelect: () => setDeleteTarget(tag),
                           },
                         ]
                       : [
-                          { label: 'Edit', onSelect: () => setEditTarget(tag) },
-                          { label: 'Archive', onSelect: () => setArchiveTarget(tag) },
+                          {
+                            label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }),
+                            onSelect: () => setEditTarget(tag),
+                          },
+                          {
+                            label: intl.formatMessage({ id: 'files.family.archive' }),
+                            onSelect: () => setArchiveTarget(tag),
+                          },
                         ]
                   }
                 />
@@ -214,9 +263,19 @@ export function ConversationTagsManager() {
       <ConfirmDialog
         open={!!archiveTarget}
         onOpenChange={(open) => !open && setArchiveTarget(null)}
-        title={`Archive "${archiveTarget?.name}"?`}
-        description="The tag disappears from pickers and filters. Conversation history keeps it and the name stays reserved; you can restore it at any time. Tags used by live workflows or macros cannot be archived."
-        confirmLabel="Archive"
+        title={intl.formatMessage(
+          {
+            id: 'admin.settings.conversationData.archiveConfirmTitle',
+            defaultMessage: 'Archive "{name}"?',
+          },
+          { name: archiveTarget?.name ?? '' }
+        )}
+        description={intl.formatMessage({
+          id: 'admin.settings.conversationData.archiveConfirmDescription',
+          defaultMessage:
+            'The tag disappears from pickers and filters. Conversation history keeps it and the name stays reserved; you can restore it at any time. Tags used by live workflows or macros cannot be archived.',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'files.family.archive' })}
         isPending={archiveTag.isPending}
         onConfirm={async () => {
           if (!archiveTarget) return
@@ -228,9 +287,25 @@ export function ConversationTagsManager() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={`Delete "${deleteTarget?.name}" permanently?`}
-        description={`This removes the tag from ${deleteTarget?.count ?? 0} conversation${deleteTarget?.count === 1 ? '' : 's'} and cannot be undone.`}
-        confirmLabel="Delete permanently"
+        title={intl.formatMessage(
+          {
+            id: 'admin.settings.conversationData.deleteConfirmTitle',
+            defaultMessage: 'Delete "{name}" permanently?',
+          },
+          { name: deleteTarget?.name ?? '' }
+        )}
+        description={intl.formatMessage(
+          {
+            id: 'admin.settings.conversationData.deleteConfirmDescription',
+            defaultMessage:
+              'This removes the tag from {count} conversations and cannot be undone.',
+          },
+          { count: deleteTarget?.count ?? 0 }
+        )}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.conversationData.deletePermanently',
+          defaultMessage: 'Delete permanently',
+        })}
         variant="destructive"
         isPending={hardDeleteTag.isPending}
         onConfirm={async () => {

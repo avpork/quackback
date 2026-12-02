@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
 import type { BoardId } from '@quackback/ids'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface Board {
   id: BoardId
@@ -21,6 +22,7 @@ interface DeleteBoardFormProps {
 
 /** The danger zone row: one outline-red button, with the board name asked for in the dialog. */
 export function DeleteBoardForm({ board }: DeleteBoardFormProps) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const navigate = useNavigate()
   const mutation = useDeleteBoard()
@@ -42,7 +44,13 @@ export function DeleteBoardForm({ board }: DeleteBoardFormProps) {
           void navigate({ to: '/admin/settings/boards', search: {} })
           router.invalidate()
         },
-        onError: () => toast.error("Couldn't delete the board. Try again."),
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.settings.boards.delete.error',
+              defaultMessage: "Couldn't delete the board. Try again.",
+            })
+          ),
       }
     )
   }
@@ -51,7 +59,10 @@ export function DeleteBoardForm({ board }: DeleteBoardFormProps) {
     <>
       <SettingRows>
         <SettingRow
-          label="Delete this board"
+          label={intl.formatMessage({
+            id: 'admin.settings.boards.delete.label',
+            defaultMessage: 'Delete this board',
+          })}
           description="Removes the board and its posts, votes and comments."
           control={
             <Button
@@ -60,7 +71,10 @@ export function DeleteBoardForm({ board }: DeleteBoardFormProps) {
               size="sm"
               onClick={() => setOpen(true)}
             >
-              Delete board
+              {intl.formatMessage({
+                id: 'admin.settings.boards.delete.confirm',
+                defaultMessage: 'Delete board',
+              })}
             </Button>
           }
         />
@@ -68,8 +82,15 @@ export function DeleteBoardForm({ board }: DeleteBoardFormProps) {
       <ConfirmDialog
         open={open}
         onOpenChange={handleOpenChange}
-        title="Delete board?"
-        description="This permanently deletes the board and everything on it. It cannot be undone."
+        title={intl.formatMessage({
+          id: 'admin.settings.boards.delete.title',
+          defaultMessage: 'Delete board?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.boards.delete.description',
+          defaultMessage:
+            'This permanently deletes the board and everything on it. It cannot be undone.',
+        })}
         variant="destructive"
         confirmLabel="Delete board"
         confirmDisabled={confirmName !== board.name}
@@ -78,7 +99,13 @@ export function DeleteBoardForm({ board }: DeleteBoardFormProps) {
       >
         <div className="space-y-2">
           <Label htmlFor="confirm-board-name">
-            Type <span className="font-mono font-semibold">{board.name}</span> to confirm
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.boards.delete.typeToConfirm',
+                defaultMessage: 'Type {name} to confirm',
+              },
+              { name: board.name }
+            )}
           </Label>
           <Input
             id="confirm-board-name"

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { hexToHsv, hsvToHex } from '@/lib/shared/theme/colour-setters'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { parseColourInput, type Swatch } from './colours'
 
@@ -21,6 +22,7 @@ interface ColourPickerProps {
  * that takes the formats people paste. A drag is live in the preview.
  */
 export function ColourPicker({ value, swatches, allowAuto, isAuto, onChange }: ColourPickerProps) {
+  const intl = useOptionalIntl()
   // Hue survives a trip through grey (where hex has no hue) while dragging.
   const [hsv, setHsv] = useState(() => hexToHsv(value))
   const lastSent = useRef(value)
@@ -53,7 +55,14 @@ export function ColourPicker({ value, swatches, allowAuto, isAuto, onChange }: C
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Suggested colours">
+      <div
+        className="grid grid-cols-5 gap-1.5"
+        role="group"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.colourPicker.suggestedColours',
+          defaultMessage: 'Suggested colours',
+        })}
+      >
         {swatches.map((swatch) => (
           <button
             key={swatch.hex}
@@ -84,7 +93,10 @@ export function ColourPicker({ value, swatches, allowAuto, isAuto, onChange }: C
             aria-pressed={isAuto}
             onClick={() => pick(null)}
           >
-            Auto
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.colourPicker.auto',
+              defaultMessage: 'Auto',
+            })}
           </Button>
         ) : null}
       </div>
@@ -127,6 +139,7 @@ function ColourArea({
   hsv: Hsv
   onChange: (hsv: Hsv, dragging: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const [h, s, v] = hsv
   const drag = useDrag((x, y, done) => onChange([h, x, 1 - y], !done))
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -146,7 +159,10 @@ function ColourArea({
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Colour"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.colourPicker.colour',
+        defaultMessage: 'Colour',
+      })}
       aria-valuetext={`Saturation ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`}
       aria-valuenow={Math.round(s * 100)}
       onKeyDown={onKeyDown}
@@ -181,6 +197,7 @@ function HueSlider({
   hsv: Hsv
   onChange: (hsv: Hsv, dragging: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const [h, s, v] = hsv
   const drag = useDrag((x, _y, done) => onChange([Math.min(359, x * 360), s, v], !done))
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -194,7 +211,10 @@ function HueSlider({
     <div
       role="slider"
       tabIndex={0}
-      aria-label="Hue"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.colourPicker.hue',
+        defaultMessage: 'Hue',
+      })}
       aria-valuemin={0}
       aria-valuemax={360}
       aria-valuenow={Math.round(h)}
@@ -214,6 +234,7 @@ function HueSlider({
 
 /** The hex box: commits on Enter or leaving it; says how to write a colour it cannot read. */
 function HexBox({ value, onCommit }: { value: string; onCommit: (hex: string) => void }) {
+  const intl = useOptionalIntl()
   const [text, setText] = useState(value)
   const [error, setError] = useState(false)
   useEffect(() => {
@@ -236,7 +257,10 @@ function HexBox({ value, onCommit }: { value: string; onCommit: (hex: string) =>
     <div className="min-w-0 flex-1">
       <Input
         value={text}
-        aria-label="Hex code"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.colourPicker.hexCode',
+          defaultMessage: 'Hex code',
+        })}
         aria-invalid={error || undefined}
         aria-describedby={error ? 'colour-hex-error' : undefined}
         spellCheck={false}
@@ -252,7 +276,10 @@ function HexBox({ value, onCommit }: { value: string; onCommit: (hex: string) =>
       />
       {error ? (
         <p id="colour-hex-error" className="mt-1 text-xs text-destructive">
-          Use a hex code like #533afd.
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.colourPicker.hexHint',
+            defaultMessage: 'Use a hex code like #533afd.',
+          })}
         </p>
       ) : null}
     </div>

@@ -15,14 +15,30 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { usedForLabel, type CustomDomainUsedFor } from '@/lib/shared/custom-domains'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 
 /** Dot-separated labels of letters, numbers and inner hyphens; empty means the domain itself. */
 const PREFIX = /^([a-z0-9]([a-z0-9-]*[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/
 
-function usedForLine(usedFor: CustomDomainUsedFor): string {
-  if (usedFor === 'portal') return 'Used for your portal.'
-  if (usedFor === 'help') return 'Used for your help center.'
-  return `Used for ${usedForLabel(usedFor)}.`
+function usedForLine(usedFor: CustomDomainUsedFor, intl: IntlShape): string {
+  if (usedFor === 'portal')
+    return intl.formatMessage({
+      id: 'admin.settings.domains.usedForPortal',
+      defaultMessage: 'Used for your portal.',
+    })
+  if (usedFor === 'help')
+    return intl.formatMessage({
+      id: 'admin.settings.domains.usedForHelpCenter',
+      defaultMessage: 'Used for your help center.',
+    })
+  return intl.formatMessage(
+    {
+      id: 'admin.settings.domains.usedForNamed',
+      defaultMessage: 'Used for {purpose}.',
+    },
+    { purpose: usedForLabel(usedFor) }
+  )
 }
 
 /** The address a typed prefix makes on the domain, or null when it is not a name. */
@@ -52,11 +68,17 @@ export function AddCustomDomainDialog({
   onAdd: (hostname: string) => void
   onClose: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Add custom domain</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.settings.domains.addCustomDomain',
+              defaultMessage: 'Add custom domain',
+            })}
+          </DialogTitle>
         </DialogHeader>
         {target && (
           <AddCustomDomainForm
@@ -89,13 +111,19 @@ function AddCustomDomainForm({
   onAdd: (hostname: string) => void
   onCancel: () => void
 }) {
+  const intl = useOptionalIntl()
   const [prefix, setPrefix] = useState(start)
   const [error, setError] = useState<string | null>(null)
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const hostname = webAddressOn(prefix, domain)
     if (!hostname) {
-      setError('Use letters, numbers and hyphens, like help or status.')
+      setError(
+        intl.formatMessage({
+          id: 'admin.settings.domains.prefixInvalid',
+          defaultMessage: 'Use letters, numbers and hyphens, like help or status.',
+        })
+      )
       return
     }
     onAdd(hostname)
@@ -103,7 +131,12 @@ function AddCustomDomainForm({
   return (
     <form onSubmit={submit}>
       <div className="space-y-2 py-4">
-        <Label htmlFor="custom-domain-prefix">Domain</Label>
+        <Label htmlFor="custom-domain-prefix">
+          {intl.formatMessage({
+            id: 'admin.settings.domains.domainLabel',
+            defaultMessage: 'Domain',
+          })}
+        </Label>
         <div className="flex h-9 items-center border border-input bg-transparent shadow-xs transition-[color,box-shadow] outline-none focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px] dark:bg-input/30 [border-radius:calc(var(--radius)*0.8)]">
           <Input
             id="custom-domain-prefix"
@@ -121,7 +154,7 @@ function AddCustomDomainForm({
           />
           <span className="shrink-0 pe-3 text-sm text-muted-foreground">.{domain}</span>
         </div>
-        <p className="text-[13px] text-muted-foreground">{usedForLine(usedFor)}</p>
+        <p className="text-[13px] text-muted-foreground">{usedForLine(usedFor, intl)}</p>
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -130,10 +163,10 @@ function AddCustomDomainForm({
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
-          Cancel
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         <Button type="submit" disabled={busy}>
-          Add
+          {intl.formatMessage({ id: 'common.add', defaultMessage: 'Add' })}
         </Button>
       </DialogFooter>
     </form>

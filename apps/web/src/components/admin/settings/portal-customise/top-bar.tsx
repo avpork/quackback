@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { ArrowUturnLeftIcon, ArrowUturnRightIcon, ChevronLeftIcon } from '@heroicons/react/20/solid'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface CustomiseTopBarProps {
   /** How many settings differ from what is live. */
@@ -32,22 +33,41 @@ export const CustomiseTopBar = memo(function CustomiseTopBar({
   onDiscard,
   onPublish,
 }: CustomiseTopBarProps) {
+  const intl = useOptionalIntl()
   return (
     <div className="flex h-[52px] shrink-0 items-center gap-2 border-b border-border px-3 sm:gap-3">
       <Button variant="ghost" size="sm" asChild className="gap-1 text-muted-foreground">
         <Link to="/admin/settings/portal">
           <ChevronLeftIcon className="size-4" aria-hidden="true" />
-          Portal
+          {intl.formatMessage({ id: 'admin.analytics.portal', defaultMessage: 'Portal' })}
         </Link>
       </Button>
       <span className="h-5 w-px bg-border max-sm:hidden" aria-hidden="true" />
-      <h2 className="text-sm font-semibold max-sm:sr-only">Customise</h2>
+      <h2 className="text-sm font-semibold max-sm:sr-only">
+        {intl.formatMessage({
+          id: 'admin.settings.portalCustomise.customise',
+          defaultMessage: 'Customise',
+        })}
+      </h2>
 
       <div className="ms-auto flex items-center gap-1 sm:gap-1.5">
-        <HistoryButton label="Undo" shortcut="Ctrl Z" disabled={!canUndo} onClick={onUndo}>
+        <HistoryButton
+          label={intl.formatMessage({ id: 'admin.team.addPeople.undo', defaultMessage: 'Undo' })}
+          shortcut="Ctrl Z"
+          disabled={!canUndo}
+          onClick={onUndo}
+        >
           <ArrowUturnLeftIcon className="size-4" aria-hidden="true" />
         </HistoryButton>
-        <HistoryButton label="Redo" shortcut="Ctrl Shift Z" disabled={!canRedo} onClick={onRedo}>
+        <HistoryButton
+          label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.topBar.redo',
+            defaultMessage: 'Redo',
+          })}
+          shortcut="Ctrl Shift Z"
+          disabled={!canRedo}
+          onClick={onRedo}
+        >
           <ArrowUturnRightIcon className="size-4" aria-hidden="true" />
         </HistoryButton>
         {changes > 0 ? (
@@ -57,7 +77,10 @@ export const CustomiseTopBar = memo(function CustomiseTopBar({
               {changes === 1 ? '1 change' : `${changes} changes`}
             </span>
             <Button variant="ghost" size="sm" onClick={onDiscard} disabled={publishing}>
-              Discard
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.topBar.discard',
+                defaultMessage: 'Discard',
+              })}
             </Button>
           </>
         ) : null}

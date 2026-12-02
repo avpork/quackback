@@ -28,7 +28,15 @@ export const freshdeskContext: NonNullable<IntegrationDefinition['context']> = a
         provider: 'freshdesk',
         name: contact.name,
         url: `https://${subdomain}.freshdesk.com/a/contacts/${encodeURIComponent(contact.id)}`,
-        fields: contact.job_title ? [{ label: 'Job title', value: contact.job_title }] : [],
+        fields: contact.job_title
+          ? [
+              {
+                label: 'Job title',
+                labelId: 'admin.feedback.customerContext.field.jobTitle',
+                value: contact.job_title,
+              },
+            ]
+          : [],
       }
     : null
 }

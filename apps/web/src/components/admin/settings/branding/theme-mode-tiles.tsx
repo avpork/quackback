@@ -1,11 +1,16 @@
 import { RADIO_TILE_DOT, RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import type { ThemeMode } from '@/lib/shared/theme'
 
-const OPTIONS: Array<{ value: ThemeMode; label: string }> = [
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'user', label: 'Visitor chooses' },
+const OPTIONS: Array<{ value: ThemeMode; label: string; labelId: string }> = [
+  { value: 'light', label: 'Light', labelId: 'portal.header.theme.light' },
+  { value: 'dark', label: 'Dark', labelId: 'portal.header.theme.dark' },
+  {
+    value: 'user',
+    label: 'Visitor chooses',
+    labelId: 'admin.settings.branding.theme.visitorChooses',
+  },
 ]
 
 function Swatch({ mode }: { mode: ThemeMode }) {
@@ -29,6 +34,7 @@ export function ThemeModeTiles({
   value: ThemeMode
   onChange: (mode: ThemeMode) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <RadioGroup
       name="theme-mode"
@@ -53,7 +59,7 @@ export function ThemeModeTiles({
             <Swatch mode={option.value} />
             <span className="flex items-center gap-2 text-[13px] font-medium">
               <RadioGroupItem value={option.value} className={RADIO_TILE_DOT} />
-              {option.label}
+              {intl.formatMessage({ id: option.labelId, defaultMessage: option.label })}
             </span>
           </label>
         )

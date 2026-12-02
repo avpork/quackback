@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useUpdateIntegration } from '@/lib/client/mutations'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   StatusSyncConfig,
   type ExternalStatus,
@@ -42,7 +43,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New feedback submitted',
+    labelId: 'admin.settings.integrations.trello.eventCreateLabel',
     description: 'Create a Trello card when a user submits new feedback',
+    descriptionId: 'admin.settings.integrations.trello.eventCreateHint',
   },
 ]
 
@@ -53,6 +56,7 @@ export function TrelloConfig({
   enabled,
 }: TrelloConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [boards, setBoards] = useState<TrelloBoard[]>([])
   const [lists, setLists] = useState<TrelloList[]>([])
   const [loadingBoards, setLoadingBoards] = useState(false)
@@ -159,9 +163,17 @@ export function TrelloConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.trello.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
-          <p className="text-xs text-muted-foreground">Turn off to pause card creation in Trello</p>
+          <p className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.trello.enabledHint',
+              defaultMessage: 'Turn off to pause card creation in Trello',
+            })}
+          </p>
         </div>
         <Switch
           id="enabled-toggle"
@@ -173,7 +185,12 @@ export function TrelloConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="board-select">Trello board</Label>
+          <Label htmlFor="board-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.trello.board',
+              defaultMessage: 'Trello board',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -182,7 +199,10 @@ export function TrelloConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingBoards ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.trello.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {boardError ? (
@@ -197,10 +217,20 @@ export function TrelloConfig({
               {loadingBoards ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading boards...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.trello.loadingBoards',
+                      defaultMessage: 'Loading boards...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a board" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.trello.selectBoard',
+                    defaultMessage: 'Select a board',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -213,12 +243,20 @@ export function TrelloConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          Choose which Trello board cards should be created in
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.boardHint',
+            defaultMessage: 'Choose which Trello board cards should be created in',
+          })}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="list-select">Trello list</Label>
+        <Label htmlFor="list-select">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.list',
+            defaultMessage: 'Trello list',
+          })}
+        </Label>
         {listError ? (
           <p className="text-sm text-destructive">{listError}</p>
         ) : (
@@ -231,11 +269,26 @@ export function TrelloConfig({
               {loadingLists ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading lists...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.trello.loadingLists',
+                      defaultMessage: 'Loading lists...',
+                    })}
+                  </span>
                 </div>
               ) : (
                 <SelectValue
-                  placeholder={selectedBoard ? 'Select a list' : 'Select a board first'}
+                  placeholder={
+                    selectedBoard
+                      ? intl.formatMessage({
+                          id: 'admin.settings.integrations.trello.selectList',
+                          defaultMessage: 'Select a list',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.settings.integrations.trello.selectBoardFirst',
+                          defaultMessage: 'Select a board first',
+                        })
+                  }
                 />
               )}
             </SelectTrigger>
@@ -249,13 +302,26 @@ export function TrelloConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New feedback cards will be created in this list
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.listHint',
+            defaultMessage: 'New feedback cards will be created in this list',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events trigger card creation</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.eventsHint',
+            defaultMessage: 'Choose which events trigger card creation',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -263,8 +329,15 @@ export function TrelloConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -279,7 +352,12 @@ export function TrelloConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.trello.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

@@ -1,7 +1,7 @@
 import { useRouter, useHydrated, Link, Outlet, useChildMatches } from '@tanstack/react-router'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { useState, useTransition, useMemo } from 'react'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useTheme } from 'next-themes'
 import { SparklesIcon, TrashIcon, ArrowRightIcon, PhotoIcon } from '@heroicons/react/24/solid'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -154,6 +154,7 @@ function WidgetPreviewColumn({
   greeting?: string
   refreshKey: string
 }) {
+  const intl = useOptionalIntl()
   // The preview theme follows the admin's own theme until the toggle overrides
   // it. resolvedTheme must not affect render output until hydration is done:
   // SSR renders it as undefined but the client hydrates with the real value,
@@ -170,17 +171,19 @@ function WidgetPreviewColumn({
   return (
     <div className="xl:sticky xl:top-6 min-w-0 xl:h-[calc(100vh-7.5rem)] flex flex-col">
       <div className="mb-3 flex items-center gap-3">
-        <span className="text-sm font-medium">Live preview</span>
+        <span className="text-sm font-medium">
+          {intl.formatMessage({ id: 'admin.settings.widget.preview.livePreview', defaultMessage: 'Live preview' })}
+        </span>
         <div className="ms-auto flex items-center gap-1 rounded-lg border border-border p-0.5">
           <PreviewToggleButton
             active={previewTheme === 'light'}
             onClick={() => setPreviewThemeOverride('light')}
-            label="Light"
+            label={intl.formatMessage({ id: 'admin.settings.widget.preview.light', defaultMessage: 'Light' })}
           />
           <PreviewToggleButton
             active={previewTheme === 'dark'}
             onClick={() => setPreviewThemeOverride('dark')}
-            label="Dark"
+            label={intl.formatMessage({ id: 'admin.settings.widget.preview.dark', defaultMessage: 'Dark' })}
           />
         </div>
       </div>
@@ -206,6 +209,7 @@ function VisibilityCard({
   initialEnabled: boolean
   status: WidgetConnectionStatus
 }) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateWidgetConfig = useUpdateWidgetConfig()
   const [isPending, startTransition] = useTransition()
@@ -234,11 +238,13 @@ function VisibilityCard({
 
   return (
     <SettingsCard
-      title="Visibility"
+      title={intl.formatMessage({ id: 'admin.settings.widget.visibility.title', defaultMessage: 'Visibility' })}
       action={
         <Button asChild size="sm" variant={idle ? 'default' : 'outline'} className="shrink-0">
           <Link to="/admin/settings/widget/install">
-            {idle ? 'Set it up' : 'View installation'}
+            {idle
+              ? intl.formatMessage({ id: 'admin.settings.widget.visibility.setUp', defaultMessage: 'Set it up' })
+              : intl.formatMessage({ id: 'admin.settings.widget.visibility.viewInstallation', defaultMessage: 'View installation' })}
             <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </Button>
@@ -246,8 +252,8 @@ function VisibilityCard({
     >
       <SettingRows>
         <SettingRow
-          label="Show on your website"
-          description="Visitors see the launcher on pages where you added it."
+          label={intl.formatMessage({ id: 'admin.settings.widget.visibility.showOnSite.label', defaultMessage: 'Show on your website' })}
+          description={intl.formatMessage({ id: 'admin.settings.widget.visibility.showOnSite.description', defaultMessage: 'Visitors see the launcher on pages where you added it.' })}
           htmlFor="widget-toggle"
           control={
             <Switch
@@ -258,7 +264,11 @@ function VisibilityCard({
             />
           }
         />
-        <WidgetConnectionRow label="Install status" status={status} enabled={enabled} />
+        <WidgetConnectionRow
+          label={intl.formatMessage({ id: 'admin.settings.widget.visibility.installStatus', defaultMessage: 'Install status' })}
+          status={status}
+          enabled={enabled}
+        />
       </SettingRows>
     </SettingsCard>
   )
@@ -291,6 +301,7 @@ export function TabsCard({
   changelogFlagEnabled: boolean
   supportTicketsFlagEnabled: boolean
 }) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateWidgetConfig = useUpdateWidgetConfig()
   const [isPending, startTransition] = useTransition()
@@ -322,8 +333,18 @@ export function TabsCard({
   const lockChangelogOff =
     tabs.changelog && (bothContentProductsOn ? !tabs.feedback : lastSectionLock)
   const pairLockHint = (other: string) =>
-    `At least one of Feedback or Changelog stays on. Turn on ${other} to turn this off.`
-  const lastSectionHint = 'The widget needs at least one section.'
+    intl.formatMessage(
+      {
+        id: 'admin.settings.widget.tabs.pairLockHint',
+        defaultMessage:
+          'At least one of Feedback or Changelog stays on. Turn on {other} to turn this off.',
+      },
+      { other }
+    )
+  const lastSectionHint = intl.formatMessage({
+    id: 'admin.settings.widget.tabs.lastSectionHint',
+    defaultMessage: 'The widget needs at least one section.',
+  })
 
   const isBusy = saving || isPending
 
@@ -354,14 +375,14 @@ export function TabsCard({
 
   return (
     <SettingsCard
-      title="Tabs"
-      description="Choose which tabs the widget shows. The tab bar hides with a single section."
+      title={intl.formatMessage({ id: 'admin.settings.widget.tabs.title', defaultMessage: 'Tabs' })}
+      description={intl.formatMessage({ id: 'admin.settings.widget.tabs.description', defaultMessage: 'Choose which tabs the widget shows. The tab bar hides with a single section.' })}
     >
       <SettingRows>
         <TabRow
           id="tab-home"
-          label="Home"
-          description="Greets users and links to your sections. Appears when two or more sections are on."
+          label={intl.formatMessage({ id: 'admin.settings.widget.tabs.home.label', defaultMessage: 'Home' })}
+          description={intl.formatMessage({ id: 'admin.settings.widget.tabs.home.description', defaultMessage: 'Greets users and links to your sections. Appears when two or more sections are on.' })}
           checked={tabs.home}
           disabled={isBusy}
           onChange={(checked) => void saveTab('home', checked)}
@@ -370,8 +391,8 @@ export function TabsCard({
         {showMessagesToggle && (
           <TabRow
             id="tab-messages"
-            label="Messages"
-            description="Live chat conversations"
+            label={intl.formatMessage({ id: 'admin.settings.widget.tabs.messages.label', defaultMessage: 'Messages' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.tabs.messages.description', defaultMessage: 'Live chat conversations' })}
             checked={tabs.messenger}
             disabled={isBusy || (tabs.messenger && lastSectionLock)}
             disabledHint={lastSectionHint}
@@ -385,8 +406,8 @@ export function TabsCard({
         {showTicketsToggle && (
           <TabRow
             id="tab-tickets"
-            label="Tickets"
-            description="Shown only when a customer has tickets"
+            label={intl.formatMessage({ id: 'admin.settings.widget.tabs.tickets.label', defaultMessage: 'Tickets' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.tabs.tickets.description', defaultMessage: 'Shown only when a customer has tickets' })}
             checked={tabs.tickets}
             disabled={isBusy || (tabs.tickets && lastSectionLock)}
             disabledHint={lastSectionHint}
@@ -400,11 +421,15 @@ export function TabsCard({
         {feedbackFlagEnabled && (
           <TabRow
             id="tab-feedback"
-            label="Feedback"
-            description="Search, vote and create posts"
+            label={intl.formatMessage({ id: 'admin.settings.widget.tabs.feedback.label', defaultMessage: 'Feedback' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.tabs.feedback.description', defaultMessage: 'Search, vote and create posts' })}
             checked={tabs.feedback}
             disabled={isBusy || lockFeedbackOff}
-            disabledHint={bothContentProductsOn ? pairLockHint('Changelog') : lastSectionHint}
+            disabledHint={
+              bothContentProductsOn
+                ? pairLockHint(intl.formatMessage({ id: 'admin.settings.widget.tabs.changelog.label', defaultMessage: 'Changelog' }))
+                : lastSectionHint
+            }
             onChange={(checked) => {
               if (!checked && lockFeedbackOff) return
               void saveTab('feedback', checked)
@@ -415,8 +440,8 @@ export function TabsCard({
         {showHelpToggle && (
           <TabRow
             id="tab-help"
-            label="Help"
-            description="Browse and search help center articles"
+            label={intl.formatMessage({ id: 'admin.settings.widget.tabs.help.label', defaultMessage: 'Help' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.tabs.help.description', defaultMessage: 'Browse and search help center articles' })}
             checked={tabs.help}
             disabled={isBusy || (tabs.help && lastSectionLock)}
             disabledHint={lastSectionHint}
@@ -430,11 +455,15 @@ export function TabsCard({
         {changelogFlagEnabled && (
           <TabRow
             id="tab-changelog"
-            label="Changelog"
-            description="Show product updates and shipped features"
+            label={intl.formatMessage({ id: 'admin.settings.widget.tabs.changelog.label', defaultMessage: 'Changelog' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.tabs.changelog.description', defaultMessage: 'Show product updates and shipped features' })}
             checked={tabs.changelog}
             disabled={isBusy || lockChangelogOff}
-            disabledHint={bothContentProductsOn ? pairLockHint('Feedback') : lastSectionHint}
+            disabledHint={
+              bothContentProductsOn
+                ? pairLockHint(intl.formatMessage({ id: 'admin.settings.widget.tabs.feedback.label', defaultMessage: 'Feedback' }))
+                : lastSectionHint
+            }
             onChange={(checked) => {
               if (!checked && lockChangelogOff) return
               void saveTab('changelog', checked)
@@ -445,7 +474,9 @@ export function TabsCard({
 
       {feedbackFlagEnabled && (
         <div className="mt-4 space-y-2 border-t border-border/50 pt-4">
-          <Label className="text-[13px] font-medium">Default board</Label>
+          <Label className="text-[13px] font-medium">
+            {intl.formatMessage({ id: 'admin.settings.widget.defaultBoard.label', defaultMessage: 'Default board' })}
+          </Label>
           <Select
             value={defaultBoard || ''}
             onValueChange={(val) => {
@@ -465,7 +496,9 @@ export function TabsCard({
                   : undefined
               }
             >
-              <SelectValue placeholder="No default board" />
+              <SelectValue
+                placeholder={intl.formatMessage({ id: 'admin.settings.widget.defaultBoard.placeholder', defaultMessage: 'No default board' })}
+              />
             </SelectTrigger>
             <SelectContent>
               {boards.map((board) => (
@@ -476,7 +509,7 @@ export function TabsCard({
             </SelectContent>
           </Select>
           <p className="text-[13px] text-muted-foreground">
-            Which board new posts from the widget default to.
+            {intl.formatMessage({ id: 'admin.settings.widget.defaultBoard.description', defaultMessage: 'Which board new posts from the widget default to.' })}
           </p>
         </div>
       )}
@@ -504,6 +537,7 @@ export function LayoutCard({
   launcherGreeting: string
   onGreetingChange: (val: string) => void
 }) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateWidgetConfig = useUpdateWidgetConfig()
   const [isPending, startTransition] = useTransition()
@@ -522,12 +556,12 @@ export function LayoutCard({
 
   return (
     <SettingsCard
-      title="Layout"
-      description="Where the launcher sits and what it says on your site."
+      title={intl.formatMessage({ id: 'admin.settings.widget.layout.title', defaultMessage: 'Layout' })}
+      description={intl.formatMessage({ id: 'admin.settings.widget.layout.description', defaultMessage: 'Where the launcher sits and what it says on your site.' })}
     >
       <div className="space-y-2">
         <Label htmlFor="widget-position" className="text-[13px] font-medium">
-          Button position
+          {intl.formatMessage({ id: 'admin.settings.widget.layout.position.label', defaultMessage: 'Button position' })}
         </Label>
         <Select
           value={position}
@@ -541,21 +575,28 @@ export function LayoutCard({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="bottom-right">Bottom right</SelectItem>
-            <SelectItem value="bottom-left">Bottom left</SelectItem>
+            <SelectItem value="bottom-right">
+              {intl.formatMessage({ id: 'admin.settings.widget.layout.position.bottomRight', defaultMessage: 'Bottom right' })}
+            </SelectItem>
+            <SelectItem value="bottom-left">
+              {intl.formatMessage({ id: 'admin.settings.widget.layout.position.bottomLeft', defaultMessage: 'Bottom left' })}
+            </SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       <div className="mt-4 space-y-2">
         <Label htmlFor="launcher-label" className="text-[13px] font-medium">
-          Button label
+          {intl.formatMessage({ id: 'admin.settings.widget.layout.buttonLabel.label', defaultMessage: 'Button label' })}
         </Label>
         <Input
           id="launcher-label"
           value={launcherLabel}
           maxLength={60}
-          placeholder="e.g. Chat with us"
+          placeholder={intl.formatMessage({
+            id: 'admin.settings.widget.layout.buttonLabel.placeholder',
+            defaultMessage: 'e.g. Chat with us',
+          })}
           disabled={isBusy}
           onChange={(e) => onLabelChange(e.target.value)}
           onBlur={(e) => {
@@ -565,19 +606,22 @@ export function LayoutCard({
           }}
         />
         <p className="text-[13px] text-muted-foreground">
-          Text next to the icon on the launcher button. Leave blank for the icon-only circle.
+          {intl.formatMessage({ id: 'admin.settings.widget.layout.buttonLabel.description', defaultMessage: 'Text next to the icon on the launcher button. Leave blank for the icon-only circle.' })}
         </p>
       </div>
 
       <div className="mt-4 space-y-2">
         <Label htmlFor="launcher-greeting" className="text-[13px] font-medium">
-          Launcher greeting
+          {intl.formatMessage({ id: 'admin.settings.widget.layout.greeting.label', defaultMessage: 'Launcher greeting' })}
         </Label>
         <Input
           id="launcher-greeting"
           value={launcherGreeting}
           maxLength={120}
-          placeholder="e.g. Need a hand?"
+          placeholder={intl.formatMessage({
+            id: 'admin.settings.widget.layout.greeting.placeholder',
+            defaultMessage: 'e.g. Need a hand?',
+          })}
           disabled={isBusy}
           onChange={(e) => onGreetingChange(e.target.value)}
           onBlur={(e) => {
@@ -587,7 +631,7 @@ export function LayoutCard({
           }}
         />
         <p className="text-[13px] text-muted-foreground">
-          Shown in a bubble beside the launcher to invite a chat. Leave blank for none.
+          {intl.formatMessage({ id: 'admin.settings.widget.layout.greeting.description', defaultMessage: 'Shown in a bubble beside the launcher to invite a chat. Leave blank for none.' })}
         </p>
       </div>
     </SettingsCard>
@@ -604,7 +648,7 @@ export function VisitorTrackingCard({
 }: {
   config: { visitorAnalytics?: boolean; visitorDeviceTracking?: boolean }
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateWidgetConfig = useUpdateWidgetConfig()
   const [isPending, startTransition] = useTransition()
@@ -660,13 +704,14 @@ export function VisitorTrackingCard({
             id: 'settings.widget.visitorTracking.deviceId.label',
             defaultMessage: 'Remember returning visitors',
           })}
-          description={
-            <FormattedMessage
-              id="settings.widget.visitorTracking.deviceId.description"
-              defaultMessage="Stores a device id in the visitor's browser. A consent banner can hold tracking with the SDK's <code>tracking: false</code> option."
-              values={{ code: (chunks) => <code>{chunks}</code> }}
-            />
-          }
+          description={intl.formatMessage(
+            {
+              id: 'settings.widget.visitorTracking.deviceId.description',
+              defaultMessage:
+                "Stores a device id in the visitor's browser. A consent banner can hold tracking with the SDK's <code>tracking: false</code> option.",
+            },
+            { code: (chunks) => <code>{chunks}</code> }
+          )}
           htmlFor="widget-visitor-device"
           disabled={!analytics}
           control={
@@ -702,6 +747,7 @@ function TabRow({
   disabledHint?: string
   onChange: (checked: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const showHint = disabled && !!disabledHint
   const switchControl = (
     <Switch
@@ -709,7 +755,10 @@ function TabRow({
       checked={checked}
       onCheckedChange={onChange}
       disabled={disabled}
-      aria-label={`${label} tab`}
+      aria-label={intl.formatMessage(
+        { id: 'admin.settings.widget.tabs.tabAriaLabel', defaultMessage: '{tab} tab' },
+        { tab: label }
+      )}
       // Disabled controls swallow pointer events, which would keep the
       // wrapper tooltip from ever opening; route them to the span instead.
       className={showHint ? 'pointer-events-none' : undefined}
@@ -795,6 +844,7 @@ function HomeCustomizationCard({
   heroImageUrl: string | null
   onHomeChange: (home: WidgetHomeConfig) => void
 }) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateWidgetConfig = useUpdateWidgetConfig()
   const uploadHero = useUploadWidgetHeroImage()
@@ -846,17 +896,23 @@ function HomeCustomizationCard({
   }
 
   return (
-    <SettingsCard title="Home" description="The greeting, header and cards shown on the Home tab.">
+    <SettingsCard
+      title={intl.formatMessage({ id: 'admin.settings.widget.home.title', defaultMessage: 'Home' })}
+      description={intl.formatMessage({ id: 'admin.settings.widget.home.description', defaultMessage: 'The greeting, header and cards shown on the Home tab.' })}
+    >
       <div className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="home-greeting" className="text-[13px] font-medium">
-            Greeting
+            {intl.formatMessage({ id: 'admin.settings.widget.home.greeting.label', defaultMessage: 'Greeting' })}
           </Label>
           <Input
             id="home-greeting"
             defaultValue={home.greeting ?? ''}
             maxLength={120}
-            placeholder="Hi {name} 👋"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.widget.home.greeting.placeholder',
+              defaultMessage: 'Hi {name} 👋',
+            })}
             onBlur={(e) => {
               const value = e.target.value.trim()
               if (value === (home.greeting ?? '')) return
@@ -865,20 +921,28 @@ function HomeCustomizationCard({
             disabled={isBusy}
           />
           <p className="text-xs text-muted-foreground">
-            Use <code className="text-[11px]">{'{name}'}</code> to greet signed-in users by first
-            name.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.widget.home.greeting.description',
+                defaultMessage: 'Use {name} to greet signed-in users by first name.',
+              },
+              { name: <code className="text-[11px]">{'{name}'}</code> }
+            )}
           </p>
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="home-subtitle" className="text-[13px] font-medium">
-            Subtitle
+            {intl.formatMessage({ id: 'admin.settings.widget.home.subtitle.label', defaultMessage: 'Subtitle' })}
           </Label>
           <Input
             id="home-subtitle"
             defaultValue={home.subtitle ?? ''}
             maxLength={200}
-            placeholder="How can we help?"
+            placeholder={intl.formatMessage({
+              id: 'widget.launcher.subtitle',
+              defaultMessage: 'How can we help?',
+            })}
             onBlur={(e) => {
               const value = e.target.value.trim()
               if (value === (home.subtitle ?? '')) return
@@ -889,18 +953,39 @@ function HomeCustomizationCard({
         </div>
 
         <div className="space-y-2">
-          <Label className="text-[13px] font-medium">Background</Label>
+          <Label className="text-[13px] font-medium">
+            {intl.formatMessage({ id: 'admin.settings.widget.home.background.label', defaultMessage: 'Background' })}
+          </Label>
           {/* Visual radio tiles: every style is visible at a glance (no
               dropdown to open), and the options panel below reads as attached
               to the selected tile: one bordered group, morphing per choice. */}
-          <div role="radiogroup" aria-label="Home background style">
+          <div
+            role="radiogroup"
+            aria-label={intl.formatMessage({ id: 'admin.settings.widget.home.background.ariaLabel', defaultMessage: 'Home background style' })}
+          >
             <div className="grid grid-cols-4 gap-2">
               {(
                 [
-                  { id: 'plain', name: 'Plain' },
-                  { id: 'gradient', name: 'Gradient' },
-                  { id: 'pattern', name: 'Pattern' },
-                  { id: 'image', name: 'Image' },
+                  {
+                    id: 'plain',
+                    nameId: 'admin.settings.widget.home.background.plain',
+                    name: 'Plain',
+                  },
+                  {
+                    id: 'gradient',
+                    nameId: 'admin.settings.widget.home.background.gradient',
+                    name: 'Gradient',
+                  },
+                  {
+                    id: 'pattern',
+                    nameId: 'admin.settings.widget.home.background.pattern',
+                    name: 'Pattern',
+                  },
+                  {
+                    id: 'image',
+                    nameId: 'admin.settings.widget.home.background.image',
+                    name: 'Image',
+                  },
                 ] as const
               ).map((tile) => {
                 const active = (home.headerStyle ?? 'plain') === tile.id
@@ -944,7 +1029,9 @@ function HomeCustomizationCard({
                         aria-hidden
                       />
                     )}
-                    <span className="text-muted-foreground">{tile.name}</span>
+                    <span className="text-muted-foreground">
+                      {intl.formatMessage({ id: tile.nameId, defaultMessage: tile.name })}
+                    </span>
                   </button>
                 )
               })}
@@ -952,7 +1039,9 @@ function HomeCustomizationCard({
 
             {home.headerStyle === 'pattern' && (
               <div className="mt-3 space-y-1.5">
-                <Label className="text-[13px] font-medium">Pattern</Label>
+                <Label className="text-[13px] font-medium">
+                  {intl.formatMessage({ id: 'admin.settings.widget.home.pattern.label', defaultMessage: 'Pattern' })}
+                </Label>
                 <div className="grid grid-cols-4 gap-2">
                   {WIDGET_HERO_PATTERNS.map((preset) => {
                     const active = (home.pattern ?? 'mesh') === preset.id
@@ -990,16 +1079,18 @@ function HomeCustomizationCard({
 
             {(home.headerStyle === 'gradient' || home.headerStyle === 'pattern') && (
               <div className="mt-3 space-y-1.5">
-                <Label className="text-[13px] font-medium">Colors</Label>
+                <Label className="text-[13px] font-medium">
+                  {intl.formatMessage({ id: 'admin.settings.widget.home.colors.label', defaultMessage: 'Colors' })}
+                </Label>
                 <div className="flex items-center gap-2">
                   <HeroColorSwatch
-                    label="From"
+                    label={intl.formatMessage({ id: 'admin.settings.widget.home.colors.from', defaultMessage: 'From' })}
                     value={home.gradient?.from}
                     disabled={isBusy}
                     onChange={(color) => commit({ gradient: { ...home.gradient, from: color } })}
                   />
                   <HeroColorSwatch
-                    label="To"
+                    label={intl.formatMessage({ id: 'admin.settings.widget.home.colors.to', defaultMessage: 'To' })}
                     value={home.gradient?.to}
                     disabled={isBusy}
                     onChange={(color) => commit({ gradient: { ...home.gradient, to: color } })}
@@ -1012,7 +1103,7 @@ function HomeCustomizationCard({
                       disabled={isBusy}
                       onClick={() => commit({ gradient: { from: '', to: '' } })}
                     >
-                      Use brand color
+                      {intl.formatMessage({ id: 'admin.settings.widget.home.colors.useBrand', defaultMessage: 'Use brand color' })}
                     </Button>
                   )}
                 </div>
@@ -1020,7 +1111,7 @@ function HomeCustomizationCard({
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            A backdrop for the Home tab that fades into the background.
+            {intl.formatMessage({ id: 'admin.settings.widget.home.background.description', defaultMessage: 'A backdrop for the Home tab that fades into the background.' })}
           </p>
         </div>
 
@@ -1034,9 +1125,11 @@ function HomeCustomizationCard({
                   className="h-16 w-10 rounded-md border border-border/50 object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-foreground">Background image</p>
+                  <p className="text-xs font-medium text-foreground">
+                    {intl.formatMessage({ id: 'admin.settings.widget.home.backgroundImage.title', defaultMessage: 'Background image' })}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    Shown behind the whole widget, fading into the content
+                    {intl.formatMessage({ id: 'admin.settings.widget.home.backgroundImage.description', defaultMessage: 'Shown behind the whole widget, fading into the content' })}
                   </p>
                 </div>
                 <Button
@@ -1045,15 +1138,14 @@ function HomeCustomizationCard({
                   className="h-7 w-7 text-destructive"
                   disabled={isBusy}
                   onClick={() => void handleHeroRemove()}
-                  aria-label="Remove background image"
+                  aria-label={intl.formatMessage({ id: 'admin.settings.widget.home.backgroundImage.remove', defaultMessage: 'Remove background image' })}
                 >
                   <TrashIcon className="h-3.5 w-3.5" />
                 </Button>
               </div>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Upload an image to fill the open widget (recommended ~800×1400px, portrait). It
-                covers the full panel.
+                {intl.formatMessage({ id: 'admin.settings.widget.home.backgroundImage.uploadHint', defaultMessage: 'Upload an image to fill the open widget (recommended ~800×1400px, portrait). It covers the full panel.' })}
               </p>
             )}
             <label className="inline-flex">
@@ -1074,10 +1166,10 @@ function HomeCustomizationCard({
                 )}
               >
                 {uploadHero.isPending
-                  ? 'Uploading…'
+                  ? intl.formatMessage({ id: 'admin.settings.widget.home.image.uploading', defaultMessage: 'Uploading…' })
                   : heroImageUrl
-                    ? 'Replace image'
-                    : 'Upload image'}
+                    ? intl.formatMessage({ id: 'admin.settings.widget.home.image.replace', defaultMessage: 'Replace image' })
+                    : intl.formatMessage({ id: 'admin.settings.widget.home.image.upload', defaultMessage: 'Upload image' })}
               </span>
             </label>
           </div>
@@ -1085,8 +1177,8 @@ function HomeCustomizationCard({
 
         <SettingRows className="border-t border-border/50 pt-4">
           <SettingRow
-            label="Workspace icon"
-            description="Show your icon in the Home header (set under General)."
+            label={intl.formatMessage({ id: 'admin.settings.widget.home.workspaceIcon.label', defaultMessage: 'Workspace icon' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.home.workspaceIcon.description', defaultMessage: 'Show your icon in the Home header (set under General).' })}
             htmlFor="home-show-logo"
             control={
               <Switch
@@ -1098,8 +1190,8 @@ function HomeCustomizationCard({
             }
           />
           <SettingRow
-            label="Team avatars"
-            description="Show teammate faces in the Home header."
+            label={intl.formatMessage({ id: 'admin.settings.widget.home.teamAvatars.label', defaultMessage: 'Team avatars' })}
+            description={intl.formatMessage({ id: 'admin.settings.widget.home.teamAvatars.description', defaultMessage: 'Show teammate faces in the Home header.' })}
             htmlFor="home-team-avatars"
             control={
               <Switch
@@ -1123,6 +1215,7 @@ export function AssistantLinkCard({
 }: {
   assistant?: { enabled?: boolean; respond?: boolean; name?: string } | undefined
 }) {
+  const intl = useOptionalIntl()
   const off = assistant?.enabled === false
   // Paused: switched on but not replying (the Agent page's Pause control).
   const paused = !off && assistant?.respond === false
@@ -1132,16 +1225,16 @@ export function AssistantLinkCard({
         <SettingsListRow
           to="/admin/settings/agent"
           leading={<RowIcon icon={SparklesIcon} />}
-          title="AI agent"
+          title={intl.formatMessage({ id: 'admin.settings.widget.assistant.title', defaultMessage: 'AI agent' })}
           badges={
             off ? <StateBadge state="off" /> : paused ? <StateBadge state="paused" /> : undefined
           }
           meta={
             off
-              ? 'Turn it on in AI & Automation'
+              ? intl.formatMessage({ id: 'admin.settings.widget.assistant.turnOn', defaultMessage: 'Turn it on in AI & Automation' })
               : paused
-                ? 'Resume it in AI & Automation'
-                : 'Configure in AI & Automation'
+                ? intl.formatMessage({ id: 'admin.settings.widget.assistant.resume', defaultMessage: 'Resume it in AI & Automation' })
+                : intl.formatMessage({ id: 'admin.settings.widget.assistant.configure', defaultMessage: 'Configure in AI & Automation' })
           }
         />
       </SettingsList>

@@ -4,6 +4,7 @@ import {
   type LauncherHandle,
 } from '../../../../../../../packages/widget/src/core/launcher'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 type PreviewServerTheme = {
   theme?: {
@@ -57,6 +58,7 @@ export function WidgetPreview({
   theme = 'light',
   refreshKey,
 }: WidgetPreviewProps) {
+  const intl = useOptionalIntl()
   const hostRef = useRef<HTMLDivElement>(null)
   const launcherRef = useRef<LauncherHandle | null>(null)
   const themeConfigRef = useRef<PreviewServerTheme | null>(null)
@@ -148,7 +150,10 @@ export function WidgetPreview({
                 <iframe
                   key={refreshKey}
                   src={`/widget?theme=${theme}`}
-                  title="Widget preview"
+                  title={intl.formatMessage({
+                    id: 'admin.settings.widget.preview.title',
+                    defaultMessage: 'Widget preview',
+                  })}
                   allow="clipboard-write"
                   className="h-full w-full border-0"
                 />

@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { useUpdateIntegration } from '@/lib/client/mutations'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { fetchMondayBoardsFn, type MondayBoard } from '@/integrations/monday/server/functions'
 
 interface EventMapping {
@@ -31,7 +32,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New feedback submitted',
+    labelId: 'admin.settings.integrations.monday.eventCreateLabel',
     description: 'Create Monday.com items when users submit new feedback',
+    descriptionId: 'admin.settings.integrations.monday.eventCreateHint',
   },
 ]
 
@@ -42,6 +45,7 @@ export function MondayConfig({
   enabled,
 }: MondayConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [boards, setBoards] = useState<MondayBoard[]>([])
   const [loadingBoards, setLoadingBoards] = useState(false)
   const [boardError, setBoardError] = useState<string | null>(null)
@@ -102,10 +106,16 @@ export function MondayConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.monday.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all Monday.com synchronization
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.monday.enabledHint',
+              defaultMessage: 'Turn off to pause all Monday.com synchronization',
+            })}
           </p>
         </div>
         <Switch
@@ -118,7 +128,12 @@ export function MondayConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="board-select">Monday.com Board</Label>
+          <Label htmlFor="board-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.monday.board',
+              defaultMessage: 'Monday.com Board',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -127,7 +142,10 @@ export function MondayConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingBoards ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.monday.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {boardError ? (
@@ -142,10 +160,20 @@ export function MondayConfig({
               {loadingBoards ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading boards...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.monday.loadingBoards',
+                      defaultMessage: 'Loading boards...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a board" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.monday.selectBoard',
+                    defaultMessage: 'Select a board',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -158,14 +186,25 @@ export function MondayConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          Items will be created in this board when new feedback is submitted.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.monday.boardHint',
+            defaultMessage: 'Items will be created in this board when new feedback is submitted.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.monday.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
         <p className="text-xs text-muted-foreground">
-          Choose which events trigger Monday.com actions
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.monday.eventsHint',
+            defaultMessage: 'Choose which events trigger Monday.com actions',
+          })}
         </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
@@ -174,8 +213,15 @@ export function MondayConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -190,7 +236,12 @@ export function MondayConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.monday.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

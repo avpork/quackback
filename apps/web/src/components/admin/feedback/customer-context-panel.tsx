@@ -78,7 +78,11 @@ function ContextCard({ card }: { card: EnrichmentCard }) {
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
           {card.fields.map((f) => (
             <div key={f.label} className="contents">
-              <dt className="text-muted-foreground">{f.label}</dt>
+              <dt className="text-muted-foreground">
+                {f.labelId
+                  ? intl.formatMessage({ id: f.labelId, defaultMessage: f.label })
+                  : f.label}
+              </dt>
               <dd className="truncate text-right font-medium">{f.value}</dd>
             </div>
           ))}

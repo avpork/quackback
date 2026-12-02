@@ -23,6 +23,7 @@ import { CopyButton } from '@/components/shared/copy-button'
 import { WarningBox } from '@/components/shared/warning-box'
 import { WEBHOOK_EVENTS, WEBHOOK_EVENT_CONFIG } from '@/lib/shared/webhook-events'
 import { RotateWebhookSecretDialog } from './rotate-webhook-secret-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { Webhook } from '@/lib/shared/types'
 import { errorText } from '@/lib/client/error-text'
 
@@ -39,6 +40,7 @@ function knownEvents(events: string[]): string[] {
 }
 
 export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDialogProps) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [isPending, startTransition] = useTransition()
@@ -113,14 +115,29 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit webhook</DialogTitle>
-            <DialogDescription>Update webhook configuration.</DialogDescription>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.webhooks.editDialog.title',
+                defaultMessage: 'Edit webhook',
+              })}
+            </DialogTitle>
+            <DialogDescription>
+              {intl.formatMessage({
+                id: 'admin.settings.webhooks.editDialog.description',
+                defaultMessage: 'Update webhook configuration.',
+              })}
+            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSubmit}>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-url">Endpoint URL</Label>
+                <Label htmlFor="edit-url">
+                  {intl.formatMessage({
+                    id: 'admin.settings.webhooks.endpointUrl',
+                    defaultMessage: 'Endpoint URL',
+                  })}
+                </Label>
                 <Input
                   id="edit-url"
                   type="url"
@@ -133,7 +150,12 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
               </div>
 
               <div className="space-y-2">
-                <Label>Events</Label>
+                <Label>
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.channelRouter.events',
+                    defaultMessage: 'Events',
+                  })}
+                </Label>
                 <div className="space-y-2">
                   {WEBHOOK_EVENT_CONFIG.map((event) => (
                     <label
@@ -158,12 +180,21 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
               </div>
 
               <SettingRow
-                label="Send events"
+                label={intl.formatMessage({
+                  id: 'admin.settings.webhooks.editDialog.sendEvents',
+                  defaultMessage: 'Send events',
+                })}
                 htmlFor="webhook-enabled"
                 description={
                   wasAutoDisabled
-                    ? 'Turning this on resets the failure count'
-                    : 'When off, the webhook receives no events'
+                    ? intl.formatMessage({
+                        id: 'admin.settings.webhooks.editDialog.resetFailures',
+                        defaultMessage: 'Turning this on resets the failure count',
+                      })
+                    : intl.formatMessage({
+                        id: 'admin.settings.webhooks.editDialog.offNoEvents',
+                        defaultMessage: 'When off, the webhook receives no events',
+                      })
                 }
                 control={
                   <Switch
@@ -185,7 +216,12 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
 
               {/* Rotate secret section */}
               <div className="space-y-2">
-                <Label>Signing secret</Label>
+                <Label>
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.statusSync.signingSecret',
+                    defaultMessage: 'Signing secret',
+                  })}
+                </Label>
                 {newSecret ? (
                   <div className="space-y-2">
                     <div className="flex items-center gap-2 rounded-lg bg-success/10 border border-success/20 p-3">
@@ -196,17 +232,26 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
                         value={newSecret}
                         variant="ghost"
                         size="sm"
-                        aria-label="Copy secret to clipboard"
+                        aria-label={intl.formatMessage({
+                          id: 'admin.settings.webhooks.editDialog.copySecretAria',
+                          defaultMessage: 'Copy secret to clipboard',
+                        })}
                       />
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Save this secret now. It won't be shown again.
+                      {intl.formatMessage({
+                        id: 'admin.settings.webhooks.editDialog.saveSecretNow',
+                        defaultMessage: "Save this secret now. It won't be shown again.",
+                      })}
                     </p>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between rounded-lg border p-3">
                     <p className="text-xs text-muted-foreground">
-                      Rotate to generate a new signing secret
+                      {intl.formatMessage({
+                        id: 'admin.settings.webhooks.editDialog.rotateHint',
+                        defaultMessage: 'Rotate to generate a new signing secret',
+                      })}
                     </p>
                     <Button
                       type="button"
@@ -216,7 +261,10 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
                       disabled={isPending}
                     >
                       <ArrowPathIcon className="h-4 w-4 mr-1.5" />
-                      Rotate secret
+                      {intl.formatMessage({
+                        id: 'admin.settings.webhooks.editDialog.rotateSecret',
+                        defaultMessage: 'Rotate secret',
+                      })}
                     </Button>
                   </div>
                 )}
@@ -232,10 +280,18 @@ export function EditWebhookDialog({ webhook, open, onOpenChange }: EditWebhookDi
                 onClick={() => onOpenChange(false)}
                 disabled={isPending}
               >
-                Cancel
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
               </Button>
               <Button type="submit" disabled={isPending || !url || selectedEvents.length === 0}>
-                {isPending ? 'Saving…' : 'Save changes'}
+                {isPending
+                  ? intl.formatMessage({
+                      id: 'admin.settings.integrations.webhook.saving',
+                      defaultMessage: 'Saving…',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.automation.skills.saveChanges',
+                      defaultMessage: 'Save changes',
+                    })}
               </Button>
             </DialogFooter>
           </form>

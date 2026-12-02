@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { useUpdateIntegration } from '@/lib/client/mutations'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
 import { fetchNotionDatabasesFn, type NotionDatabase } from '@/integrations/notion/server/functions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface EventMapping {
   id: string
@@ -31,7 +32,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New feedback submitted',
+    labelId: 'admin.settings.integrations.notion.eventCreateLabel',
     description: 'Create a database item when a user submits new feedback',
+    descriptionId: 'admin.settings.integrations.notion.eventCreateHint',
   },
 ]
 
@@ -42,6 +45,7 @@ export function NotionConfig({
   enabled,
 }: NotionConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [databases, setDatabases] = useState<NotionDatabase[]>([])
   const [loadingDatabases, setLoadingDatabases] = useState(false)
   const [databaseError, setDatabaseError] = useState<string | null>(null)
@@ -102,10 +106,16 @@ export function NotionConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.notion.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause creating Notion items from feedback
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.notion.enabledHint',
+              defaultMessage: 'Turn off to pause creating Notion items from feedback',
+            })}
           </p>
         </div>
         <Switch
@@ -118,7 +128,12 @@ export function NotionConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="database-select">Target database</Label>
+          <Label htmlFor="database-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.notion.database',
+              defaultMessage: 'Target database',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -127,7 +142,10 @@ export function NotionConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingDatabases ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.notion.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {databaseError ? (
@@ -142,10 +160,20 @@ export function NotionConfig({
               {loadingDatabases ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading databases...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.notion.loadingDatabases',
+                      defaultMessage: 'Loading databases...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a database" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.notion.selectDatabase',
+                    defaultMessage: 'Select a database',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -158,14 +186,27 @@ export function NotionConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New feedback will be added as items in this database. The database must have a Title
-          property.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.notion.databaseHint',
+            defaultMessage:
+              'New feedback will be added as items in this database. The database must have a Title property.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events create database items</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.notion.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.notion.eventsHint',
+            defaultMessage: 'Choose which events create database items',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -173,8 +214,15 @@ export function NotionConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -189,7 +237,12 @@ export function NotionConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.notion.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

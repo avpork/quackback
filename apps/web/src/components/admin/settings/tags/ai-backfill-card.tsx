@@ -20,6 +20,7 @@ import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { backfillAiTagsFn } from '@/lib/server/functions/post-tags'
 import type { Board, PostTag } from '@/lib/shared/db-types'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface AiBackfillCardProps {
   tags: PostTag[]
@@ -27,6 +28,7 @@ interface AiBackfillCardProps {
 }
 
 export function AiBackfillCard({ tags, boards }: AiBackfillCardProps) {
+  const intl = useOptionalIntl()
   const [boardId, setBoardId] = useState('')
   const [isRunning, setIsRunning] = useState(false)
 
@@ -39,7 +41,12 @@ export function AiBackfillCard({ tags, boards }: AiBackfillCardProps) {
     try {
       const result = await backfillAiTagsFn({ data: { boardId } })
       if (result.scanned === 0) {
-        toast.info('No untagged posts on this board')
+        toast.info(
+          intl.formatMessage({
+            id: 'admin.settings.tags.noUntaggedPosts',
+            defaultMessage: 'No untagged posts on this board',
+          })
+        )
       } else {
         toast.success(
           `Tagged ${result.tagged} of ${result.scanned} untagged posts` +
@@ -55,14 +62,26 @@ export function AiBackfillCard({ tags, boards }: AiBackfillCardProps) {
 
   return (
     <SettingsCard
-      title="AI auto-tagging"
+      title={intl.formatMessage({
+        id: 'admin.settings.tags.aiAutoTagging',
+        defaultMessage: 'AI auto-tagging',
+      })}
       description={`${promptedCount} ${promptedCount === 1 ? 'tag has' : 'tags have'} an AI rule. New posts are tagged automatically; apply the same rules to existing untagged posts.`}
       contentClassName="p-4"
     >
       <div className="flex items-center gap-2">
         <Select value={boardId} onValueChange={setBoardId}>
-          <SelectTrigger size="sm" className="w-56" aria-label="Board">
-            <SelectValue placeholder="Choose a board" />
+          <SelectTrigger
+            size="sm"
+            className="w-56"
+            aria-label={intl.formatMessage({ id: 'portal.postDetail.metadata.board' })}
+          >
+            <SelectValue
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.tags.chooseBoard',
+                defaultMessage: 'Choose a board',
+              })}
+            />
           </SelectTrigger>
           <SelectContent>
             {boards.map((board) => (

@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export type PlanLimitsChooserKind = 'board' | 'seats' | 'statusComponents' | 'sendingDomains'
 
@@ -49,6 +50,7 @@ const REFUSAL_FALLBACK = 'This choice could not be saved. Close this and try aga
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 interface ChooserSpec {
+  titleId: string
   title: string
   description: string
   footnote?: string
@@ -76,6 +78,7 @@ function chooserSpec(
       const cap = capOf('maxBoards')
       const most = Math.max(0, ...boards.map((b) => b.postCount))
       return {
+        titleId: 'admin.settings.billing.planLimits.chooseBoard',
         title: 'Choose which board stays open',
         description: `${plan} includes ${plural(cap, 'board', 'boards')}. ${from}${grace ? 'the' : 'The'} others are read-only. Their posts stay visible, and you can move posts into this board.`,
         footnote: 'You can change this at any time. Every board opens again when you upgrade.',
@@ -100,6 +103,7 @@ function chooserSpec(
       const cap = capOf('maxTeamSeats')
       const locked = new Set(limits.lockedSeatHolderIds)
       return {
+        titleId: 'admin.settings.billing.planLimits.chooseSeat',
         title: 'Choose who keeps a seat',
         description: `${plan} includes ${plural(cap, 'seat', 'seats')}. ${from}${grace ? 'other' : 'Other'} teammates lose admin access until a seat frees up. Their conversations and history stay.`,
         items: members.map((member) => ({
@@ -121,6 +125,7 @@ function chooserSpec(
       const components = limits.candidates.statusComponents ?? []
       const cap = capOf('maxStatusComponents')
       return {
+        titleId: 'admin.settings.billing.planLimits.chooseStatusComponents',
         title: 'Choose what shows on your status page',
         description: `${plan} includes ${plural(cap, 'component', 'components')}. ${from}${grace ? 'the' : 'The'} rest are hidden from your status page.`,
         items: components.map((component) => ({
@@ -140,6 +145,7 @@ function chooserSpec(
       const cap = capOf('maxSendingDomains')
       if (cap < 1) return null
       return {
+        titleId: 'admin.settings.billing.planLimits.chooseSendingDomain',
         title: 'Choose which domain keeps sending',
         description: `${plan} includes ${plural(cap, 'sending domain', 'sending domains')}. ${from}${grace ? 'the' : 'The'} others pause, and email goes from your default address.`,
         items: domains.map((domain) => ({
@@ -188,6 +194,7 @@ export function PlanLimitsChooserDialog(props: {
 
 function ChooserBody(props: { spec: ChooserSpec; onDone: () => void }) {
   const { spec } = props
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const [selected, setSelected] = useState<string[]>(spec.initial)
   const [saving, setSaving] = useState(false)
@@ -221,7 +228,9 @@ function ChooserBody(props: { spec: ChooserSpec; onDone: () => void }) {
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{spec.title}</DialogTitle>
+        <DialogTitle>
+          {intl.formatMessage({ id: spec.titleId, defaultMessage: spec.title })}
+        </DialogTitle>
         <DialogDescription>{spec.description}</DialogDescription>
       </DialogHeader>
 
@@ -247,7 +256,13 @@ function ChooserBody(props: { spec: ChooserSpec; onDone: () => void }) {
       ) : (
         <div className="space-y-2">
           <p className="text-[12px] text-muted-foreground">
-            {selected.length} of {spec.max} chosen
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.billing.planLimits.chosenCount',
+                defaultMessage: '{selected} of {max} chosen',
+              },
+              { selected: selected.length, max: spec.max }
+            )}
           </p>
           <ul className="overflow-hidden rounded-xl border">
             {spec.items.map((item) => {
@@ -280,7 +295,7 @@ function ChooserBody(props: { spec: ChooserSpec; onDone: () => void }) {
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={props.onDone}>
-          Cancel
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         <Button
           type="button"

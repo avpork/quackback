@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { planLimitsQueries } from '@/lib/client/queries/plan-limits'
 import { billingQueries } from '@/lib/client/queries/billing'
 import { usePermissions } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 // The trailing underscore on "billing_" keeps this a sibling of Plan &
@@ -28,17 +29,27 @@ export const Route = createFileRoute('/admin/settings/billing_/limits')({
 })
 
 function PlanLimitsPage() {
+  const intl = useOptionalIntl()
   const { data: limits } = useSuspenseQuery(planLimitsQueries.page())
   const catalogue = useQuery({ ...billingQueries.catalogue(), retry: false })
   const permissions = usePermissions()
   return (
     <SettingsPage
-      title="Plan limits"
+      title={intl.formatMessage({
+        id: 'admin.routes.billing.planLimits',
+        defaultMessage: 'Plan limits',
+      })}
       width="wide"
       badge={
         limits.planName ? (
           <Badge size="sm" variant="secondary">
-            {limits.planName} plan
+            {intl.formatMessage(
+              {
+                id: 'admin.routes.billing.planBadge',
+                defaultMessage: '{planName} plan',
+              },
+              { planName: limits.planName }
+            )}
           </Badge>
         ) : null
       }
@@ -46,7 +57,10 @@ function PlanLimitsPage() {
         limits.canManageBilling
           ? [
               {
-                label: 'Plan & billing',
+                label: intl.formatMessage({
+                  id: 'ask.destination.settings_billing',
+                  defaultMessage: 'Plan & billing',
+                }),
                 to: '/admin/settings/billing',
                 search: { checkout: undefined, billing_error: undefined },
               },

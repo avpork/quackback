@@ -25,6 +25,7 @@ import {
   INLINE_DATE_FORMAT,
 } from '@/components/admin/plan-limits/plan-limits-banner'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PlanLimitIssues, type PlanLimitRow } from './plan-limit-issues'
 import {
   PlanLimitsChooserDialog,
@@ -33,29 +34,73 @@ import {
 } from './plan-limits-choosers'
 
 /** The chooser for each cap that has one, with its button label. */
-const CHOOSER_FOR: Partial<Record<PlanCapKey, { kind: PlanLimitsChooserKind; label: string }>> = {
-  maxBoards: { kind: 'board', label: 'Choose which board stays open' },
-  maxTeamSeats: { kind: 'seats', label: 'Choose who keeps a seat' },
-  maxStatusComponents: { kind: 'statusComponents', label: 'Choose what shows on your status page' },
-  maxSendingDomains: { kind: 'sendingDomains', label: 'Choose which domain keeps sending' },
+const CHOOSER_FOR: Partial<
+  Record<PlanCapKey, { kind: PlanLimitsChooserKind; labelId: string; label: string }>
+> = {
+  maxBoards: {
+    kind: 'board',
+    labelId: 'admin.settings.billing.planLimits.chooseBoard',
+    label: 'Choose which board stays open',
+  },
+  maxTeamSeats: {
+    kind: 'seats',
+    labelId: 'admin.settings.billing.planLimits.chooseSeat',
+    label: 'Choose who keeps a seat',
+  },
+  maxStatusComponents: {
+    kind: 'statusComponents',
+    labelId: 'admin.settings.billing.planLimits.chooseStatusComponents',
+    label: 'Choose what shows on your status page',
+  },
+  maxSendingDomains: {
+    kind: 'sendingDomains',
+    labelId: 'admin.settings.billing.planLimits.chooseSendingDomain',
+    label: 'Choose which domain keeps sending',
+  },
 }
 
 /** The page that fixes each cap, and who may open it. */
-const MANAGE: Partial<Record<PlanCapKey, { label: string; anyOf: readonly PermissionKey[] }>> = {
-  maxBoards: { label: 'Manage boards', anyOf: [PERMISSIONS.BOARD_MANAGE] },
-  maxTeamSeats: { label: 'Manage members', anyOf: [PERMISSIONS.MEMBER_MANAGE] },
-  maxStatusComponents: { label: 'Manage status page', anyOf: [PERMISSIONS.STATUS_PAGE_MANAGE] },
-  maxCustomRoles: { label: 'Manage roles', anyOf: [PERMISSIONS.ROLE_MANAGE] },
-  maxSendingDomains: { label: 'Manage domains', anyOf: DOMAINS_PAGE_PERMISSIONS },
-  maxHelpCenterLocales: { label: 'Manage languages', anyOf: [PERMISSIONS.HELP_CENTER_MANAGE] },
+const MANAGE: Partial<
+  Record<PlanCapKey, { labelId: string; label: string; anyOf: readonly PermissionKey[] }>
+> = {
+  maxBoards: {
+    labelId: 'admin.settings.billing.planLimits.manageBoards',
+    label: 'Manage boards',
+    anyOf: [PERMISSIONS.BOARD_MANAGE],
+  },
+  maxTeamSeats: {
+    labelId: 'admin.settings.billing.planLimits.manageMembers',
+    label: 'Manage members',
+    anyOf: [PERMISSIONS.MEMBER_MANAGE],
+  },
+  maxStatusComponents: {
+    labelId: 'admin.settings.billing.planLimits.manageStatusPage',
+    label: 'Manage status page',
+    anyOf: [PERMISSIONS.STATUS_PAGE_MANAGE],
+  },
+  maxCustomRoles: {
+    labelId: 'admin.settings.billing.planLimits.manageRoles',
+    label: 'Manage roles',
+    anyOf: [PERMISSIONS.ROLE_MANAGE],
+  },
+  maxSendingDomains: {
+    labelId: 'admin.settings.billing.planLimits.manageDomains',
+    label: 'Manage domains',
+    anyOf: DOMAINS_PAGE_PERMISSIONS,
+  },
+  maxHelpCenterLocales: {
+    labelId: 'admin.settings.billing.planLimits.manageLanguages',
+    label: 'Manage languages',
+    anyOf: [PERMISSIONS.HELP_CENTER_MANAGE],
+  },
 }
 
 /** What is never taken away by a lower plan. */
 const KEEPS_WORKING = [
-  'All posts, votes and comments',
-  'Inbound email',
-  'Status subscribers',
-  'Copilot drafts',
+  { labelId: 'admin.settings.billing.planLimits.keeps.postsVotes', label: 'All posts, votes and comments' },
+  { labelId: 'admin.settings.billing.planLimits.keeps.inboundEmail', label: 'Inbound email' },
+  { labelId: 'admin.settings.billing.planLimits.keeps.statusSubscribers', label: 'Status subscribers' },
+  { labelId: 'admin.settings.billing.planLimits.keeps.copilotDrafts', label: 'Copilot drafts' },
 ]
 
 /**
@@ -68,6 +113,7 @@ export function PlanLimitsView(props: {
   catalogue: BillingCatalogue | null
 }) {
   const { limits } = props
+  const intl = useOptionalIntl()
   const format = useLocalDateFormatter()
   const [chooser, setChooser] = useState<PlanLimitsChooserKind | null>(null)
 
@@ -102,14 +148,16 @@ export function PlanLimitsView(props: {
           type="button"
           onClick={() => setChooser(choose.kind)}
         >
-          {choose.label}
+          {intl.formatMessage({ id: choose.labelId, defaultMessage: choose.label })}
         </Button>
       )
     }
     if (manage && can(manage.anyOf)) {
       actions.push(
         <Button key="manage" size="sm" variant="ghost" asChild>
-          <a href={issue.href}>{manage.label}</a>
+          <a href={issue.href}>
+            {intl.formatMessage({ id: manage.labelId, defaultMessage: manage.label })}
+          </a>
         </Button>
       )
     }
@@ -162,30 +210,63 @@ export function PlanLimitsView(props: {
                   className="h-1.5"
                   value={fixedRows.length}
                   max={total}
-                  aria-label={`${fixedRows.length} of ${total} fixed`}
+                  aria-label={intl.formatMessage(
+                    {
+                      id: 'admin.settings.billing.planLimits.fixedCount',
+                      defaultMessage: '{fixed} of {total} fixed',
+                    },
+                    { fixed: fixedRows.length, total }
+                  )}
                 />
               ) : null}
               <p className="text-[12px] text-muted-foreground">
-                {fixedRows.length} of {total} fixed
+                {intl.formatMessage(
+                  {
+                    id: 'admin.settings.billing.planLimits.fixedCount',
+                    defaultMessage: '{fixed} of {total} fixed',
+                  },
+                  { fixed: fixedRows.length, total }
+                )}
               </p>
             </div>
           ) : null}
           <p className="text-[13px] text-muted-foreground">
             {grace
-              ? 'Until then everything keeps working. After that, what is over becomes read-only, hidden or paused. Nothing is deleted. It comes back when you upgrade.'
-              : 'What is over is read-only, hidden or paused. Nothing is deleted. It comes back when you upgrade.'}
+              ? intl.formatMessage({
+                  id: 'admin.settings.billing.planLimits.graceNote',
+                  defaultMessage:
+                    'Until then everything keeps working. After that, what is over becomes read-only, hidden or paused. Nothing is deleted. It comes back when you upgrade.',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.billing.planLimits.overNote',
+                  defaultMessage:
+                    'What is over is read-only, hidden or paused. Nothing is deleted. It comes back when you upgrade.',
+                })}
           </p>
           {/* On a phone the plan aside sits at the bottom, so the way out is here too. */}
           {canChoose && target && isPaidPlanId(target) ? (
             <Button size="sm" variant="outline" className="lg:hidden" asChild>
-              <a href={checkoutPath({ plan: target })}>Upgrade to {targetName}</a>
+              <a href={checkoutPath({ plan: target })}>
+                {intl.formatMessage(
+                  {
+                    id: 'common.entitlementGate.upgradeTo',
+                    defaultMessage: 'Upgrade to {plan}',
+                  },
+                  { plan: targetName }
+                )}
+              </a>
             </Button>
           ) : null}
         </section>
 
         {total > 0 || infoRows.length > 0 ? (
           <section className="space-y-3">
-            <h2 className="text-base font-semibold">Over your limits</h2>
+            <h2 className="text-base font-semibold">
+              {intl.formatMessage({
+                id: 'admin.settings.billing.planLimits.overTitle',
+                defaultMessage: 'Over your limits',
+              })}
+            </h2>
             <PlanLimitIssues rows={[...issueRows, ...fixedRows, ...infoRows]} />
           </section>
         ) : null}
@@ -230,12 +311,20 @@ export function PlanLimitsView(props: {
         ) : null}
 
         <section className="space-y-3">
-          <h2 className="text-base font-semibold">Not affected</h2>
+          <h2 className="text-base font-semibold">
+            {intl.formatMessage({
+              id: 'admin.settings.billing.planLimits.notAffected',
+              defaultMessage: 'Not affected',
+            })}
+          </h2>
           <ul data-plan-limits-keeps="" className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {KEEPS_WORKING.map((item) => (
-              <li key={item} className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <li
+                key={item.labelId}
+                className="flex items-center gap-2 text-[13px] text-muted-foreground"
+              >
                 <CheckIcon aria-hidden className="size-3.5 shrink-0 text-success" />
-                {item}
+                {intl.formatMessage({ id: item.labelId, defaultMessage: item.label })}
               </li>
             ))}
           </ul>
@@ -284,6 +373,7 @@ function KeepEverything(props: {
   canManageBilling: boolean
   catalogue: BillingCatalogue | null
 }) {
+  const intl = useOptionalIntl()
   if (!props.target) return null
   const name = planName(props.target, props.catalogue)
   return (
@@ -293,12 +383,23 @@ function KeepEverything(props: {
       className="h-fit space-y-3 self-start rounded-xl border bg-card px-5 py-4 lg:sticky lg:top-4"
     >
       <div>
-        <p className="text-[11px] font-medium text-muted-foreground">Keep everything</p>
+        <p className="text-[11px] font-medium text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.billing.planLimits.keepEverything',
+            defaultMessage: 'Keep everything',
+          })}
+        </p>
         <h2 className="mt-1 text-base font-semibold">{name}</h2>
         <p className="mt-1 text-[13px] text-muted-foreground">
           {props.fromPlan === props.target
-            ? 'The plan you had. Everything above stays as it is.'
-            : 'Everything above stays as it is.'}
+            ? intl.formatMessage({
+                id: 'admin.settings.billing.planLimits.samePlanNote',
+                defaultMessage: 'The plan you had. Everything above stays as it is.',
+              })
+            : intl.formatMessage({
+                id: 'admin.settings.billing.planLimits.staysAsIsNote',
+                defaultMessage: 'Everything above stays as it is.',
+              })}
         </p>
       </div>
       {props.lines.length > 0 ? (
@@ -315,19 +416,33 @@ function KeepEverything(props: {
         <div className="space-y-2">
           {isPaidPlanId(props.target) ? (
             <Button size="sm" className="w-full" asChild>
-              <a href={checkoutPath({ plan: props.target })}>Upgrade to {name}</a>
+              <a href={checkoutPath({ plan: props.target })}>
+                {intl.formatMessage(
+                  {
+                    id: 'common.entitlementGate.upgradeTo',
+                    defaultMessage: 'Upgrade to {plan}',
+                  },
+                  { plan: name }
+                )}
+              </a>
             </Button>
           ) : null}
           <a
             href="/admin/settings/billing"
             className={`${INLINE_LINK} block text-center text-[13px]`}
           >
-            Compare plans
+            {intl.formatMessage({
+              id: 'admin.settings.billing.planLimits.comparePlans',
+              defaultMessage: 'Compare plans',
+            })}
           </a>
         </div>
       ) : (
         <p className="text-[13px] text-muted-foreground">
-          Ask someone who manages billing to upgrade.
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.pauses.askBilling',
+            defaultMessage: 'Ask someone who manages billing to upgrade.',
+          })}
         </p>
       )}
     </aside>

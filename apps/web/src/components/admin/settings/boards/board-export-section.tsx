@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { FormError } from '@/components/shared/form-error'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const errorResponseSchema = z.object({
   error: z.string().optional(),
@@ -15,6 +16,7 @@ interface BoardExportSectionProps {
 }
 
 export function BoardExportSection({ boardId }: BoardExportSectionProps) {
+  const intl = useOptionalIntl()
   const [isExporting, setIsExporting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -56,19 +58,22 @@ export function BoardExportSection({ boardId }: BoardExportSectionProps) {
     <div>
       <SettingRows>
         <SettingRow
-          label="Export posts"
+          label={intl.formatMessage({
+            id: 'admin.settings.boards.export.label',
+            defaultMessage: 'Export posts',
+          })}
           description="Download this board's posts as a CSV file."
           control={
             <Button variant="outline" size="sm" onClick={handleExport} disabled={isExporting}>
               {isExporting ? (
                 <>
                   <ArrowPathIcon className="size-4 animate-spin" />
-                  Exporting…
+                  {intl.formatMessage({ id: 'admin.status.subscribers.exporting' })}
                 </>
               ) : (
                 <>
                   <ArrowDownTrayIcon className="size-4" />
-                  Export CSV
+                  {intl.formatMessage({ id: 'admin.status.subscribers.exportCsv' })}
                 </>
               )}
             </Button>

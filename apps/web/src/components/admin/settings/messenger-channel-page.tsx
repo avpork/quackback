@@ -16,8 +16,10 @@ import { cn } from '@/lib/shared/utils'
 import { SUPPORTED_LOCALES } from '@/lib/shared/i18n'
 import { WIDGET_LOCALE_LABELS, type WidgetTranslations } from '@/lib/shared/widget/translations'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function MessengerChannelPage() {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const updateWidgetConfig = useUpdateWidgetConfig()
   const updatePortalConfig = useUpdatePortalConfig()
@@ -63,17 +65,41 @@ export function MessengerChannelPage() {
   return (
     <SettingsPage
       page="/admin/settings/channels/messenger"
-      description="Live chat in the widget and on the portal."
+      description={intl.formatMessage({
+        id: 'admin.settings.messenger.description',
+        defaultMessage: 'Live chat in the widget and on the portal.',
+      })}
       crumbs={[
         moduleCrumb('/admin/settings/support'),
-        { label: 'Channels', to: '/admin/settings/channels' },
+        {
+          label: intl.formatMessage({
+            id: 'admin.automation.builder.channels',
+            defaultMessage: 'Channels',
+          }),
+          to: '/admin/settings/channels',
+        },
       ]}
     >
-      <SettingsCard title="Surfaces" description="Where customers can start conversations.">
+      <SettingsCard
+        title={intl.formatMessage({
+          id: 'admin.settings.messenger.surfaces',
+          defaultMessage: 'Surfaces',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.messenger.surfacesHint',
+          defaultMessage: 'Where customers can start conversations.',
+        })}
+      >
         <SettingRows>
           <SettingRow
-            label="Widget"
-            description="Show the Messages tab in the widget."
+            label={intl.formatMessage({
+              id: 'admin.analytics.widget',
+              defaultMessage: 'Widget',
+            })}
+            description={intl.formatMessage({
+              id: 'admin.settings.messenger.widgetHint',
+              defaultMessage: 'Show the Messages tab in the widget.',
+            })}
             htmlFor="widget-messenger-tab"
             control={
               <Switch
@@ -90,8 +116,15 @@ export function MessengerChannelPage() {
             }
           />
           <SettingRow
-            label="Portal chats"
-            description="Let signed-in customers start new conversations from the portal's Support tab."
+            label={intl.formatMessage({
+              id: 'admin.settings.messenger.portalChats',
+              defaultMessage: 'Portal chats',
+            })}
+            description={intl.formatMessage({
+              id: 'admin.settings.messenger.portalChatsHint',
+              defaultMessage:
+                "Let signed-in customers start new conversations from the portal's Support tab.",
+            })}
             htmlFor="portal-support-enabled"
             control={
               <Switch
@@ -116,31 +149,59 @@ export function MessengerChannelPage() {
         </SettingRows>
       </SettingsCard>
 
-      <SettingsCard title="Messaging" description="Greeting and team name shown to visitors.">
+      <SettingsCard
+        title={intl.formatMessage({
+          id: 'admin.settings.messenger.messaging',
+          defaultMessage: 'Messaging',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.settings.messenger.messagingHint',
+          defaultMessage: 'Greeting and team name shown to visitors.',
+        })}
+      >
         <div className="space-y-5">
           <div className="space-y-1.5">
-            <Label htmlFor="messenger-team-name">Team name</Label>
+            <Label htmlFor="messenger-team-name">
+              {intl.formatMessage({
+                id: 'admin.settings.messenger.teamName',
+                defaultMessage: 'Team name',
+              })}
+            </Label>
             <Input
               id="messenger-team-name"
               value={teamName}
               maxLength={80}
-              placeholder="Support"
+              placeholder={intl.formatMessage({
+                id: 'portal.support.title',
+                defaultMessage: 'Support',
+              })}
               onChange={(e) => setTeamName(e.target.value)}
               onBlur={() => persist('teamName', { messenger: { teamName: teamName.trim() } })}
               disabled={isBusy}
             />
             <p className="text-xs text-muted-foreground">
-              Shown in the messenger header. Falls back to the workspace name.
+              {intl.formatMessage({
+                id: 'admin.settings.messenger.teamNameHint',
+                defaultMessage: 'Shown in the messenger header. Falls back to the workspace name.',
+              })}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="messenger-welcome">Welcome message</Label>
+            <Label htmlFor="messenger-welcome">
+              {intl.formatMessage({
+                id: 'admin.settings.messenger.welcomeMessage',
+                defaultMessage: 'Welcome message',
+              })}
+            </Label>
             <Textarea
               id="messenger-welcome"
               value={welcomeMessage}
               maxLength={500}
               rows={2}
-              placeholder="Hi, how can we help you today?"
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.messenger.welcomePlaceholder',
+                defaultMessage: 'Hi, how can we help you today?',
+              })}
               onChange={(e) => setWelcomeMessage(e.target.value)}
               onBlur={() =>
                 persist('welcomeMessage', { messenger: { welcomeMessage: welcomeMessage.trim() } })
@@ -148,19 +209,35 @@ export function MessengerChannelPage() {
               disabled={isBusy}
             />
             <p className="text-xs text-muted-foreground">
-              Greets a customer opening a new conversation.{' '}
-              <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{'{{first_name}}'}</code>{' '}
-              inserts their name.
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.messenger.welcomeHint',
+                  defaultMessage:
+                    'Greets a customer opening a new conversation. {token} inserts their name.',
+                },
+                {
+                  token: <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{'{{first_name}}'}</code>,
+                }
+              )}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="messenger-offline">Offline message</Label>
+            <Label htmlFor="messenger-offline">
+              {intl.formatMessage({
+                id: 'admin.settings.messenger.offlineMessage',
+                defaultMessage: 'Offline message',
+              })}
+            </Label>
             <Textarea
               id="messenger-offline"
               value={offlineMessage}
               maxLength={500}
               rows={2}
-              placeholder="We're away right now. Leave a message and we'll get back to you by email."
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.messenger.offlinePlaceholder',
+                defaultMessage:
+                  "We're away right now. Leave a message and we'll get back to you by email.",
+              })}
               onChange={(e) => setOfflineMessage(e.target.value)}
               onBlur={() =>
                 persist('offlineMessage', { messenger: { offlineMessage: offlineMessage.trim() } })
@@ -168,11 +245,22 @@ export function MessengerChannelPage() {
               disabled={isBusy}
             />
             <p className="text-xs text-muted-foreground">
-              Shown outside{' '}
-              <Link to="/admin/settings/office-hours" className={INLINE_LINK}>
-                office hours
-              </Link>{' '}
-              or when nobody is online.
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.messenger.offlineHint',
+                  defaultMessage: 'Shown outside {link} or when nobody is online.',
+                },
+                {
+                  link: (
+                    <Link to="/admin/settings/office-hours" className={INLINE_LINK}>
+                      {intl.formatMessage({
+                        id: 'admin.settings.messenger.officeHoursLink',
+                        defaultMessage: 'office hours',
+                      })}
+                    </Link>
+                  ),
+                }
+              )}
             </p>
           </div>
           <MessengerTranslations
@@ -189,11 +277,23 @@ export function MessengerChannelPage() {
         </div>
       </SettingsCard>
 
-      <SettingsCard title="Closed conversations">
+      <SettingsCard
+        title={intl.formatMessage({
+          id: 'admin.settings.messenger.closedConversations',
+          defaultMessage: 'Closed conversations',
+        })}
+      >
         <SettingRows>
           <SettingRow
-            label="Reopen when a visitor replies"
-            description="Off starts a new conversation instead. Email replies always reopen."
+            label={intl.formatMessage({
+              id: 'admin.settings.messenger.reopenOnReply',
+              defaultMessage: 'Reopen when a visitor replies',
+            })}
+            description={intl.formatMessage({
+              id: 'admin.settings.messenger.reopenOnReplyHint',
+              defaultMessage:
+                'Off starts a new conversation instead. Email replies always reopen.',
+            })}
             htmlFor="reopen-on-reply"
             control={
               <Switch
@@ -214,17 +314,33 @@ export function MessengerChannelPage() {
         </SettingRows>
       </SettingsCard>
 
-      <SettingsCard title="AI agent">
+      <SettingsCard
+        title={intl.formatMessage({
+          id: 'admin.inbox.aiAgent',
+          defaultMessage: 'AI agent',
+        })}
+      >
         <SettingRows>
           <SettingRow
             label={
               assistant?.enabled !== false && assistant?.respond
-                ? 'The AI agent answers first'
-                : 'The AI agent is off'
+                ? intl.formatMessage({
+                    id: 'admin.settings.messenger.agentAnswersFirst',
+                    defaultMessage: 'The AI agent answers first',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.settings.messenger.agentOff',
+                    defaultMessage: 'The AI agent is off',
+                  })
             }
             control={
               <Button variant="outline" size="sm" asChild>
-                <Link to="/admin/settings/agent">Configure</Link>
+                <Link to="/admin/settings/agent">
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.list.configure',
+                    defaultMessage: 'Configure',
+                  })}
+                </Link>
               </Button>
             }
           />
@@ -247,6 +363,7 @@ function MessengerTranslations({
   disabled: boolean
   onCommit: (next: WidgetTranslations) => void
 }) {
+  const intl = useOptionalIntl()
   const isDefault = selectedLocale === 'en'
   const entry = translations[selectedLocale] ?? {}
 
@@ -265,7 +382,12 @@ function MessengerTranslations({
 
   return (
     <div className="border-t border-border/40 pt-4 space-y-3">
-      <span className="text-sm font-medium">Translations</span>
+      <span className="text-sm font-medium">
+        {intl.formatMessage({
+          id: 'admin.helpCenter.translation.title',
+          defaultMessage: 'Translations',
+        })}
+      </span>
       <div className="flex flex-wrap gap-1.5">
         {SUPPORTED_LOCALES.map((locale) => (
           <button
@@ -284,31 +406,53 @@ function MessengerTranslations({
           </button>
         ))}
       </div>
-      <p className="text-xs text-muted-foreground">Welcome and offline messages per locale.</p>
+      <p className="text-xs text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.settings.messenger.translationsHint',
+          defaultMessage: 'Welcome and offline messages per locale.',
+        })}
+      </p>
       {!isDefault && (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="messenger-welcome-locale">Welcome message</Label>
+            <Label htmlFor="messenger-welcome-locale">
+              {intl.formatMessage({
+                id: 'admin.settings.messenger.welcomeMessage',
+                defaultMessage: 'Welcome message',
+              })}
+            </Label>
             <Textarea
               id="messenger-welcome-locale"
               defaultValue={entry.welcomeMessage ?? ''}
               key={`${selectedLocale}-welcome`}
               maxLength={500}
               rows={2}
-              placeholder="Hi, how can we help you today?"
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.messenger.welcomePlaceholder',
+                defaultMessage: 'Hi, how can we help you today?',
+              })}
               disabled={disabled}
               onBlur={(e) => commitField('welcomeMessage', e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="messenger-offline-locale">Offline message</Label>
+            <Label htmlFor="messenger-offline-locale">
+              {intl.formatMessage({
+                id: 'admin.settings.messenger.offlineMessage',
+                defaultMessage: 'Offline message',
+              })}
+            </Label>
             <Textarea
               id="messenger-offline-locale"
               defaultValue={entry.offlineMessage ?? ''}
               key={`${selectedLocale}-offline`}
               maxLength={500}
               rows={2}
-              placeholder="We're away right now. Leave a message and we'll get back to you by email."
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.messenger.offlinePlaceholder',
+                defaultMessage:
+                  "We're away right now. Leave a message and we'll get back to you by email.",
+              })}
               disabled={disabled}
               onBlur={(e) => commitField('offlineMessage', e.target.value)}
             />

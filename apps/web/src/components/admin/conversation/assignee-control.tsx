@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /**
  * The assignee option rows for a dropdown — shared by the thread assignee control
@@ -34,10 +35,23 @@ export function AssigneeMenuItems({
   showUnassign?: boolean
   onSelect: (assignTo: string | null) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <>
-      <DropdownMenuItem onClick={() => onSelect('me')}>Assign to me</DropdownMenuItem>
-      {showUnassign && <DropdownMenuItem onClick={() => onSelect(null)}>Unassign</DropdownMenuItem>}
+      <DropdownMenuItem onClick={() => onSelect('me')}>
+        {intl.formatMessage({
+          id: 'admin.inbox.assignee.assignToMe',
+          defaultMessage: 'Assign to me',
+        })}
+      </DropdownMenuItem>
+      {showUnassign && (
+        <DropdownMenuItem onClick={() => onSelect(null)}>
+          {intl.formatMessage({
+            id: 'admin.inbox.assignee.unassign',
+            defaultMessage: 'Unassign',
+          })}
+        </DropdownMenuItem>
+      )}
       {members && members.length > 0 && <DropdownMenuSeparator />}
       {members?.map((m) => (
         <DropdownMenuItem
@@ -67,16 +81,29 @@ export const AssigneeControl = memo(function AssigneeControl({
   onChanged?: () => void
 }) {
   const { data: members } = useAdminTeamMembers()
+  const intl = useOptionalIntl()
 
   const mutation = useMutation({
     // `'me'` is resolved to the caller's principal server-side; null unassigns.
     mutationFn: (assignTo: string | null) =>
       assignConversationFn({ data: { conversationId, assignTo } }),
     onSuccess: () => onChanged?.(),
-    onError: () => toast.error('Failed to assign conversation'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.inbox.assignee.assignFailed',
+          defaultMessage: 'Failed to assign conversation',
+        })
+      ),
   })
 
-  const label = assignedAgent ? (assignedAgent.displayName ?? 'Assigned') : 'Unassigned'
+  const label = assignedAgent
+    ? (assignedAgent.displayName ??
+      intl.formatMessage({ id: 'admin.inbox.ticketControls.assigned', defaultMessage: 'Assigned' }))
+    : intl.formatMessage({
+        id: 'admin.inbox.assignee.unassigned',
+        defaultMessage: 'Unassigned',
+      })
 
   return (
     <DropdownMenu>
@@ -89,7 +116,13 @@ export const AssigneeControl = memo(function AssigneeControl({
           {assignedAgent ? (
             <Avatar
               src={assignedAgent.avatarUrl}
-              name={assignedAgent.displayName ?? 'Agent'}
+              name={
+                assignedAgent.displayName ??
+                intl.formatMessage({
+                  id: 'admin.inbox.ticketControls.agentFallback',
+                  defaultMessage: 'Agent',
+                })
+              }
               className="size-4 text-xs"
             />
           ) : (

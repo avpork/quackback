@@ -129,12 +129,23 @@ export interface NotificationChannel {
 export interface EventConfig {
   id: EventType
   label: string
+  /**
+   * Message ids for the English above. A provider registry is declared at module
+   * scope, where there is no `intl`, so the English travels with its id and this
+   * component — which does have `intl` — formats the pair. Optional: an entry
+   * without ids (the router's own test fixtures) renders its English as before.
+   */
+  labelId?: string
   shortLabel: string
+  shortLabelId?: string
   description: string
+  descriptionId?: string
   /** Column group (e.g. Feedback, Support). When any event has one, the table
    *  labels its column groups and a new channel starts with nothing picked,
    *  so different kinds of notice are never mixed by default. */
   group?: string
+  /** Message id for {@link group}: the heading is rendered, so it is translated. */
+  groupId?: string
 }
 
 export interface Board {
@@ -229,14 +240,16 @@ export function NotificationChannelRouter<TChannel extends Channel>(
 // ============================================
 
 /** Consecutive runs of events sharing a group, or null when nothing is grouped. */
-function eventGroups(events: EventConfig[]): { name: string; events: EventConfig[] }[] | null {
+function eventGroups(
+  events: EventConfig[]
+): { name: string; groupId?: string; events: EventConfig[] }[] | null {
   if (!events.some((e) => e.group)) return null
-  const groups: { name: string; events: EventConfig[] }[] = []
+  const groups: { name: string; groupId?: string; events: EventConfig[] }[] = []
   for (const event of events) {
     const name = event.group ?? ''
     const last = groups.at(-1)
     if (last && last.name === name) last.events.push(event)
-    else groups.push({ name, events: [event] })
+    else groups.push({ name, groupId: event.groupId, events: [event] })
   }
   return groups
 }
@@ -706,7 +719,12 @@ function ChannelRow<TChannel extends Channel>({
                       id: 'admin.settings.integrations.channelRouter.eventToggleAria',
                       defaultMessage: '{event} for #{channel}',
                     },
-                    { event: event.label, channel: channelName }
+                    {
+                      event: event.labelId
+                        ? intl.formatMessage({ id: event.labelId, defaultMessage: event.label })
+                        : event.label,
+                      channel: channelName,
+                    }
                   )}
                   checked={enabled}
                   onCheckedChange={(checked) => handleEventToggle(event.id, checked === true)}
@@ -875,7 +893,9 @@ function RoutingTable<TChannel extends Channel>({
                   )}
                   style={{ gridColumn: `span ${group.events.length}` }}
                 >
-                  {group.name}
+                  {group.groupId
+                    ? intl.formatMessage({ id: group.groupId, defaultMessage: group.name })
+                    : group.name}
                 </div>
               ))}
             </>
@@ -895,9 +915,18 @@ function RoutingTable<TChannel extends Channel>({
                 groups && 'pt-1',
                 starts.has(event.id) && 'border-l border-border/50'
               )}
-              title={event.description}
+              title={
+                event.descriptionId
+                  ? intl.formatMessage({
+                      id: event.descriptionId,
+                      defaultMessage: event.description,
+                    })
+                  : event.description
+              }
             >
-              {event.shortLabel}
+              {event.shortLabelId
+                ? intl.formatMessage({ id: event.shortLabelId, defaultMessage: event.shortLabel })
+                : event.shortLabel}
             </div>
           ))}
         </div>
@@ -1053,7 +1082,11 @@ function AddChannelDialog<TChannel extends Channel>({
                 return (
                   <div key={group.name} className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <Label>{group.name}</Label>
+                      <Label>
+                        {group.groupId
+                          ? intl.formatMessage({ id: group.groupId, defaultMessage: group.name })
+                          : group.name}
+                      </Label>
                       <button
                         type="button"
                         aria-label={groupToggleAria(intl, allPicked, group.name)}
@@ -1199,9 +1232,14 @@ function EventCheckbox({
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <label
-      title={event.description}
+      title={
+        event.descriptionId
+          ? intl.formatMessage({ id: event.descriptionId, defaultMessage: event.description })
+          : event.description
+      }
       className="flex items-center gap-2 text-sm cursor-pointer py-1"
     >
       <Checkbox
@@ -1209,7 +1247,9 @@ function EventCheckbox({
         onCheckedChange={(next) => onChange(next === true)}
         data-in-label
       />
-      {event.label}
+      {event.labelId
+        ? intl.formatMessage({ id: event.labelId, defaultMessage: event.label })
+        : event.label}
     </label>
   )
 }

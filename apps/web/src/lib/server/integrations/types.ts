@@ -224,6 +224,11 @@ export interface RemoteItemMatch {
 /** A single labelled fact on a customer-context card. */
 export interface EnrichmentField {
   label: string
+  /**
+   * Message id for {@link label}. The adapters run on the server, which has no
+   * `intl`; the panel that renders the card formats the pair.
+   */
+  labelId?: string
   value: string
 }
 

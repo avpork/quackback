@@ -1,10 +1,15 @@
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { CompareView } from './use-portal-editor'
 
-const VIEWS: ReadonlyArray<{ view: CompareView; label: string }> = [
-  { view: 'before', label: 'Before' },
-  { view: 'after', label: 'After' },
-  { view: 'live', label: 'Live' },
+const VIEWS: ReadonlyArray<{ view: CompareView; labelId: string; label: string }> = [
+  {
+    view: 'before',
+    labelId: 'admin.settings.portalCustomise.compareSwitch.before',
+    label: 'Before',
+  },
+  { view: 'after', labelId: 'admin.settings.portalCustomise.compareSwitch.after', label: 'After' },
+  { view: 'live', labelId: 'admin.settings.portalCustomise.compareSwitch.live', label: 'Live' },
 ]
 
 interface CompareSwitchProps {
@@ -21,10 +26,14 @@ interface CompareSwitchProps {
  * draft; After is the draft itself.
  */
 export function CompareSwitch({ view, canBefore, canLive, onView }: CompareSwitchProps) {
+  const intl = useOptionalIntl()
   return (
     <div
       role="group"
-      aria-label="Compare"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.compareSwitch.compare',
+        defaultMessage: 'Compare',
+      })}
       className="flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5"
     >
       {VIEWS.map((option) => {
@@ -45,7 +54,7 @@ export function CompareSwitch({ view, canBefore, canLive, onView }: CompareSwitc
                 : 'text-muted-foreground enabled:hover:text-foreground'
             )}
           >
-            {option.label}
+            {intl.formatMessage({ id: option.labelId, defaultMessage: option.label })}
           </button>
         )
       })}

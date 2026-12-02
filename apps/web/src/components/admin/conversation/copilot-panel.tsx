@@ -91,6 +91,8 @@ import {
 import type { AssistantActivityStatus } from '@/lib/shared/conversation/types'
 import type { InboxItemRef } from '@/lib/shared/inbox/items'
 import { usePrincipalId } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 
 const MAX_QUESTION_CHARS = 4000
 
@@ -100,8 +102,16 @@ const MAX_QUESTION_CHARS = 4000
  * (they only fire while focus is inside the Copilot panel), so they live here
  * next to that handler rather than in the inbox action registry.
  */
-export const COPILOT_PANEL_SHORTCUTS: ReadonlyArray<{ keys: string; label: string }> = [
-  { keys: '⌘↵', label: 'Insert last Copilot answer (with the ask box empty)' },
+export const COPILOT_PANEL_SHORTCUTS: ReadonlyArray<{
+  keys: string
+  label: string
+  labelId: string
+}> = [
+  {
+    keys: '⌘↵',
+    label: 'Insert last Copilot answer (with the ask box empty)',
+    labelId: 'admin.inbox.copilot.shortcuts.insertLastAnswer',
+  },
 ]
 
 /** The quick actions: each is nothing more than a canned question submitted
@@ -112,31 +122,43 @@ export const COPILOT_PANEL_SHORTCUTS: ReadonlyArray<{ keys: string; label: strin
 const QUICK_ACTIONS: ReadonlyArray<{
   /** Compact pill label (composer footer). */
   label: string
+  labelId: string
   /** Empty-state card title. */
   title: string
+  titleId: string
   /** Empty-state card description. */
   description: string
+  descriptionId: string
   icon: typeof ClipboardDocumentListIcon
   question: string
 }> = [
   {
     label: 'Draft reply',
+    labelId: 'admin.inbox.copilot.quick.draftReply.label',
     title: 'Draft a reply',
+    titleId: 'admin.inbox.copilot.quick.draftReply.title',
     description: 'Use your knowledge base to draft a reply in your tone and style.',
+    descriptionId: 'admin.inbox.copilot.quick.draftReply.description',
     icon: PencilSquareIcon,
     question: 'Draft a reply to this conversation',
   },
   {
     label: 'Summarize',
+    labelId: 'admin.inbox.copilot.quick.summarize.label',
     title: 'Catch me up',
+    titleId: 'admin.inbox.copilot.quick.summarize.title',
     description: 'Get a quick summary of what has happened so far.',
+    descriptionId: 'admin.inbox.copilot.quick.summarize.description',
     icon: ClipboardDocumentListIcon,
     question: 'Summarize this conversation and highlight the key points',
   },
   {
     label: 'Next steps',
+    labelId: 'admin.inbox.copilot.quick.nextSteps.label',
     title: 'Suggest next steps',
+    titleId: 'admin.inbox.copilot.quick.nextSteps.title',
     description: 'Get guidance on how to move this conversation forward.',
+    descriptionId: 'admin.inbox.copilot.quick.nextSteps.description',
     icon: BoltIcon,
     question: 'Suggest the next steps to resolve this conversation',
   },
@@ -152,11 +174,31 @@ type InsertEventMeta = Pick<CopilotEventInput, 'eventType' | 'answerType' | 'int
 /** The answer card's Modify menu: the transform kinds shared with the
  *  composer's Improve menu (TRANSFORM_KINDS' doc); the Improve-only kinds
  *  (`expand`/`rephrase`/`fix_grammar`) stay off the answer card. */
-const ANSWER_REWRITE_ROWS: ReadonlyArray<{ transform: TransformKind; label: string }> = [
-  { transform: 'my_tone', label: 'In my tone' },
-  { transform: 'more_friendly', label: 'More friendly' },
-  { transform: 'more_formal', label: 'More formal' },
-  { transform: 'more_concise', label: 'More concise' },
+const ANSWER_REWRITE_ROWS: ReadonlyArray<{
+  transform: TransformKind
+  label: string
+  labelId: string
+}> = [
+  {
+    transform: 'my_tone',
+    label: 'In my tone',
+    labelId: 'admin.inbox.copilot.rewrite.myTone',
+  },
+  {
+    transform: 'more_friendly',
+    label: 'More friendly',
+    labelId: 'admin.inbox.copilot.rewrite.moreFriendly',
+  },
+  {
+    transform: 'more_formal',
+    label: 'More formal',
+    labelId: 'admin.inbox.copilot.rewrite.moreFormal',
+  },
+  {
+    transform: 'more_concise',
+    label: 'More concise',
+    labelId: 'admin.inbox.copilot.rewrite.moreConcise',
+  },
 ]
 
 export interface CopilotTurn {
@@ -300,6 +342,7 @@ export const CopilotPanel = memo(function CopilotPanel({
   askInputRef?: Ref<HTMLTextAreaElement>
 }) {
   const principalId = usePrincipalId()
+  const intl = useOptionalIntl()
   const assistantName = 'Copilot'
   const headerLabel = 'Copilot'
 
@@ -562,8 +605,14 @@ export const CopilotPanel = memo(function CopilotPanel({
           type="button"
           onClick={newChat}
           disabled={busy}
-          aria-label="New chat"
-          title="New chat"
+          aria-label={intl.formatMessage({
+            id: 'admin.inbox.copilot.newChat',
+            defaultMessage: 'New chat',
+          })}
+          title={intl.formatMessage({
+            id: 'admin.inbox.copilot.newChat',
+            defaultMessage: 'New chat',
+          })}
           className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
         >
           <ArrowPathIcon className="h-4 w-4" />
@@ -572,7 +621,11 @@ export const CopilotPanel = memo(function CopilotPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
         {turns.length === 0 ? (
-          <CopilotEmptyState assistantName={assistantName} onQuickAction={submitQuestion} />
+          <CopilotEmptyState
+            intl={intl}
+            assistantName={assistantName}
+            onQuickAction={submitQuestion}
+          />
         ) : (
           <div className="space-y-4">
             {turns.map((turn) => (
@@ -598,6 +651,7 @@ export const CopilotPanel = memo(function CopilotPanel({
       </div>
 
       <CopilotAskInput
+        intl={intl}
         inputRef={askInputRef}
         value={input}
         onChange={setInput}
@@ -615,9 +669,11 @@ export const CopilotPanel = memo(function CopilotPanel({
 })
 
 function CopilotEmptyState({
+  intl,
   assistantName,
   onQuickAction,
 }: {
+  intl: IntlShape
   assistantName: string
   /** Submit a QUICK_ACTIONS canned question as an ordinary turn. */
   onQuickAction: (question: string) => void
@@ -630,10 +686,20 @@ function CopilotEmptyState({
         </div>
         <div className="space-y-1">
           <p className="text-sm font-medium text-foreground">
-            Ask {assistantName} anything about this conversation.
+            {intl.formatMessage(
+              {
+                id: 'admin.inbox.copilot.empty.title',
+                defaultMessage: 'Ask {assistant} anything about this conversation.',
+              },
+              { assistant: assistantName }
+            )}
           </p>
           <p className="text-xs text-muted-foreground">
-            Answers draw on your help center, snippets, roadmap, and this customer&apos;s history.
+            {intl.formatMessage({
+              id: 'admin.inbox.copilot.empty.description',
+              defaultMessage:
+                'Answers draw on your help center, snippets, roadmap, and this customer’s history.',
+            })}
           </p>
         </div>
       </div>
@@ -648,8 +714,15 @@ function CopilotEmptyState({
             <span className="flex items-start gap-3">
               <action.icon className="mt-0.5 size-4 shrink-0 text-primary" />
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm font-medium text-foreground">{action.title}</span>
-                <span className="text-xs text-muted-foreground">{action.description}</span>
+                <span className="text-sm font-medium text-foreground">
+                  {intl.formatMessage({ id: action.titleId, defaultMessage: action.title })}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: action.descriptionId,
+                    defaultMessage: action.description,
+                  })}
+                </span>
               </span>
             </span>
           </button>
@@ -658,11 +731,17 @@ function CopilotEmptyState({
       <div className="space-y-1 text-center text-[11px] text-muted-foreground">
         <p className="flex items-center justify-center gap-1.5">
           <LockClosedIcon className="size-3.5 shrink-0" />
-          Chats are private to you.
+          {intl.formatMessage({
+            id: 'admin.inbox.copilot.empty.private',
+            defaultMessage: 'Chats are private to you.',
+          })}
         </p>
         <p className="flex items-center justify-center gap-1.5">
           <ShieldCheckIcon className="size-3.5 shrink-0" />
-          Can take actions for you, with your approval.
+          {intl.formatMessage({
+            id: 'admin.inbox.copilot.empty.actions',
+            defaultMessage: 'Can take actions for you, with your approval.',
+          })}
         </p>
       </div>
     </div>
@@ -697,6 +776,7 @@ function CopilotTurnView({
   // feedback; withholding the affordance IS the leak boundary, so no confirm
   // dialog exists.
   const insertable = insertableTurn(turn)
+  const intl = useOptionalIntl()
   return (
     <div className="space-y-2">
       <div className="flex justify-end">
@@ -710,12 +790,19 @@ function CopilotTurnView({
           <div className="space-y-2">
             <p className="text-sm text-destructive">{turn.errorMessage ?? GENERIC_ERROR}</p>
             <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-              Try again
+              {intl.formatMessage({
+                id: 'admin.inbox.copilot.turn.tryAgain',
+                defaultMessage: 'Try again',
+              })}
             </Button>
           </div>
         ) : turn.suppressed ? (
           <p className="text-sm text-muted-foreground">
-            I could not find enough to answer that. Try rephrasing, or check the sources filter.
+            {intl.formatMessage({
+              id: 'admin.inbox.copilot.turn.notEnough',
+              defaultMessage:
+                'I could not find enough to answer that. Try rephrasing, or check the sources filter.',
+            })}
           </p>
         ) : (
           <>
@@ -725,7 +812,10 @@ function CopilotTurnView({
                 {insertable && (
                   <>
                     <Button type="button" size="sm" onClick={onAddToComposer}>
-                      Add to composer
+                      {intl.formatMessage({
+                        id: 'admin.inbox.copilot.turn.addToComposer',
+                        defaultMessage: 'Add to composer',
+                      })}
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -735,23 +825,44 @@ function CopilotTurnView({
                           ) : (
                             <SparklesIcon className="size-4" />
                           )}
-                          {turn.rewriting ? 'Rewriting…' : 'Modify'}
+                          {turn.rewriting
+                            ? intl.formatMessage({
+                                id: 'admin.inbox.copilot.turn.rewriting',
+                                defaultMessage: 'Rewriting…',
+                              })
+                            : intl.formatMessage({
+                                id: 'admin.inbox.copilot.turn.modify',
+                                defaultMessage: 'Modify',
+                              })}
                           {!turn.rewriting && <ChevronDownIcon className="size-3.5" />}
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start">
-                        <DropdownMenuLabel>Rewrite</DropdownMenuLabel>
+                        <DropdownMenuLabel>
+                          {intl.formatMessage({
+                            id: 'admin.inbox.copilot.turn.rewrite',
+                            defaultMessage: 'Rewrite',
+                          })}
+                        </DropdownMenuLabel>
                         {ANSWER_REWRITE_ROWS.map((row) => (
                           <DropdownMenuItem
                             key={row.transform}
                             onClick={() => onRewrite(row.transform)}
                           >
-                            {row.label}
+                            {intl.formatMessage({
+                              id: row.labelId,
+                              defaultMessage: row.label,
+                            })}
                           </DropdownMenuItem>
                         ))}
                         <DropdownMenuSeparator />
                         <DropdownMenuSub>
-                          <DropdownMenuSubTrigger>Translate to</DropdownMenuSubTrigger>
+                          <DropdownMenuSubTrigger>
+                            {intl.formatMessage({
+                              id: 'admin.inbox.copilot.turn.translateTo',
+                              defaultMessage: 'Translate to',
+                            })}
+                          </DropdownMenuSubTrigger>
                           <DropdownMenuSubContent>
                             {TRANSLATE_LANGUAGES.map((lang) => (
                               <DropdownMenuItem
@@ -769,10 +880,13 @@ function CopilotTurnView({
                 )}
                 {turn.preRewriteAnswer !== undefined && (
                   <Button type="button" variant="ghost" size="sm" onClick={onUndoRewrite}>
-                    Undo rewrite
+                    {intl.formatMessage({
+                      id: 'admin.inbox.copilot.turn.undoRewrite',
+                      defaultMessage: 'Undo rewrite',
+                    })}
                   </Button>
                 )}
-                <CopilotTurnFeedback onFeedback={onFeedback} />
+                <CopilotTurnFeedback intl={intl} onFeedback={onFeedback} />
               </div>
             )}
           </>
@@ -796,8 +910,10 @@ function CopilotTurnView({
  *  right-aligned on the row and the reason input drops to its own full-width
  *  line. */
 function CopilotTurnFeedback({
+  intl,
   onFeedback,
 }: {
+  intl: IntlShape
   onFeedback: (rating: 'up' | 'down', reason?: string) => void
 }) {
   const [rating, setRating] = useState<'up' | 'down' | null>(null)
@@ -838,7 +954,10 @@ function CopilotTurnFeedback({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="Good answer"
+          aria-label={intl.formatMessage({
+            id: 'admin.inbox.copilot.feedback.good',
+            defaultMessage: 'Good answer',
+          })}
           aria-pressed={rating === 'up'}
           onClick={() => choose('up')}
           className={cn(rating === 'up' && 'text-foreground')}
@@ -853,7 +972,10 @@ function CopilotTurnFeedback({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="Bad answer"
+          aria-label={intl.formatMessage({
+            id: 'admin.inbox.copilot.feedback.bad',
+            defaultMessage: 'Bad answer',
+          })}
           aria-pressed={rating === 'down'}
           onClick={() => choose('down')}
           className={cn(rating === 'down' && 'text-foreground')}
@@ -870,8 +992,14 @@ function CopilotTurnFeedback({
           <Input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="What was wrong? (optional)"
-            aria-label="Feedback reason"
+            placeholder={intl.formatMessage({
+              id: 'admin.inbox.copilot.feedback.reasonPlaceholder',
+              defaultMessage: 'What was wrong? (optional)',
+            })}
+            aria-label={intl.formatMessage({
+              id: 'admin.inbox.copilot.feedback.reasonLabel',
+              defaultMessage: 'Feedback reason',
+            })}
             maxLength={500}
             className="h-8 flex-1 text-[13px]"
             onKeyDown={(e) => {
@@ -890,13 +1018,19 @@ function CopilotTurnFeedback({
             onClick={() => resolveDown(true)}
             disabled={!reason.trim()}
           >
-            Send
+            {intl.formatMessage({
+              id: 'admin.inbox.copilot.feedback.send',
+              defaultMessage: 'Send',
+            })}
           </Button>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Dismiss feedback reason"
+            aria-label={intl.formatMessage({
+              id: 'admin.inbox.copilot.feedback.dismiss',
+              defaultMessage: 'Dismiss feedback reason',
+            })}
             onClick={() => resolveDown(false)}
           >
             <XMarkIcon className="size-4" />
@@ -908,6 +1042,7 @@ function CopilotTurnFeedback({
 }
 
 function CopilotAskInput({
+  intl,
   inputRef,
   value,
   onChange,
@@ -920,6 +1055,7 @@ function CopilotAskInput({
   checked,
   onToggleSource,
 }: {
+  intl: IntlShape
   /** See CopilotPanel's askInputRef: the textarea node for outside focus. */
   inputRef?: Ref<HTMLTextAreaElement>
   value: string
@@ -934,7 +1070,15 @@ function CopilotAskInput({
   checked: Set<SourceType>
   onToggleSource: (type: SourceType) => void
 }) {
-  const placeholder = hasAskedBefore ? 'Ask a follow-up question...' : 'Ask a question...'
+  const placeholder = hasAskedBefore
+    ? intl.formatMessage({
+        id: 'admin.inbox.copilot.ask.followUpPlaceholder',
+        defaultMessage: 'Ask a follow-up question…',
+      })
+    : intl.formatMessage({
+        id: 'admin.inbox.copilot.ask.placeholder',
+        defaultMessage: 'Ask a question…',
+      })
   return (
     <div className="border-t border-border/50 p-3">
       {/* Compact quick-action pills only once a thread exists — the empty
@@ -952,7 +1096,7 @@ function CopilotAskInput({
               className="text-muted-foreground hover:text-foreground"
             >
               <action.icon className="size-3.5" />
-              {action.label}
+              {intl.formatMessage({ id: action.labelId, defaultMessage: action.label })}
             </Button>
           ))}
         </div>
@@ -992,14 +1136,22 @@ function CopilotAskInput({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                aria-label="Answer sources"
+                aria-label={intl.formatMessage({
+                  id: 'admin.inbox.copilot.sources.title',
+                  defaultMessage: 'Answer sources',
+                })}
                 className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <FunnelIcon className="h-4 w-4" />
               </button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-64 space-y-1 p-2">
-              <p className="px-1 pb-1 text-xs font-medium text-muted-foreground">Answer sources</p>
+              <p className="px-1 pb-1 text-xs font-medium text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.inbox.copilot.sources.title',
+                  defaultMessage: 'Answer sources',
+                })}
+              </p>
               {sourceOptions.map((opt) => {
                 const Icon = opt.icon
                 return (
@@ -1034,7 +1186,14 @@ function CopilotAskInput({
             type="button"
             onClick={busy ? onStop : onSubmit}
             disabled={!busy && !value.trim()}
-            aria-label={busy ? 'Stop' : 'Ask'}
+            aria-label={
+              busy
+                ? intl.formatMessage({ id: 'admin.inbox.copilot.ask.stop', defaultMessage: 'Stop' })
+                : intl.formatMessage({
+                    id: 'admin.inbox.copilot.ask.submit',
+                    defaultMessage: 'Ask',
+                  })
+            }
             className={cn(
               'flex size-7 items-center justify-center rounded-full text-primary-foreground transition-colors disabled:opacity-40',
               busy ? 'bg-destructive' : 'bg-primary'

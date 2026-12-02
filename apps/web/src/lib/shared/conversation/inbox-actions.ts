@@ -45,6 +45,8 @@ export type InboxActionScope = 'active' | 'selection' | 'both'
 export interface InboxActionDescriptor {
   id: InboxActionId
   label: string
+  /** Message-catalog id for `label`; the surface formats it with `defaultMessage: label`. */
+  labelId: string
   group: InboxActionGroup
   /** Single-key or "g then i" style hint. DISPLAY ONLY — the hook owns the wiring. */
   shortcut?: string
@@ -59,6 +61,14 @@ export const INBOX_ACTION_GROUP_ORDER: readonly InboxActionGroup[] = [
   'Navigate',
 ]
 
+/** Message-catalog ids for the group headings, formatted like `INBOX_ACTIONS[].labelId`. */
+export const INBOX_ACTION_GROUP_LABEL_IDS: Readonly<Record<InboxActionGroup, string>> = {
+  Reply: 'admin.inbox.shortcuts.group.reply',
+  Assign: 'admin.inbox.shortcuts.group.assign',
+  Status: 'admin.inbox.shortcuts.group.status',
+  Navigate: 'admin.inbox.shortcuts.group.navigate',
+}
+
 /**
  * Ordered registry. Order here is the order the palette shows within a group.
  * Every key char lives here and nowhere else.
@@ -71,24 +81,95 @@ export const INBOX_ACTION_GROUP_ORDER: readonly InboxActionGroup[] = [
  * is a conversation message, so a ticket target disables it.
  */
 export const INBOX_ACTIONS: readonly InboxActionDescriptor[] = [
-  { id: 'reply', label: 'Reply', group: 'Reply', scope: 'active', shortcut: 'r' },
+  {
+    id: 'reply',
+    label: 'Reply',
+    labelId: 'inbox.action.reply',
+    group: 'Reply',
+    scope: 'active',
+    shortcut: 'r',
+  },
   // Focuses the note composer, switching the thread out of reply mode first.
   // A note-only thread (back_office/tracker tickets) has nothing else to
   // switch from, so the key is a plain focus there.
-  { id: 'note', label: 'Add internal note', group: 'Reply', scope: 'active', shortcut: 'n' },
+  {
+    id: 'note',
+    label: 'Add internal note',
+    labelId: 'inbox.action.note',
+    group: 'Reply',
+    scope: 'active',
+    shortcut: 'n',
+  },
   // q for Quinn. Additionally gated on `copilotAvailable` (flag + copilot.use
   // + the ≥xl viewport that shows the detail panel) — see isInboxActionEnabled.
-  { id: 'copilot', label: 'Ask Copilot', group: 'Reply', scope: 'active', shortcut: 'q' },
-  { id: 'macro', label: 'Reply with macro', group: 'Reply', scope: 'both', shortcut: 'm' },
-  { id: 'assign', label: 'Assign to teammate', group: 'Assign', scope: 'both', shortcut: 'a' },
-  { id: 'assign_team', label: 'Assign to team', group: 'Assign', scope: 'both', shortcut: 't' },
-  { id: 'snooze', label: 'Snooze', group: 'Status', scope: 'both', shortcut: 's' },
-  { id: 'priority', label: 'Set priority', group: 'Status', scope: 'both', shortcut: 'p' },
-  { id: 'close', label: 'Close conversation', group: 'Status', scope: 'both', shortcut: 'e' },
-  { id: 'reopen', label: 'Reopen conversation', group: 'Status', scope: 'both', shortcut: 'u' },
+  {
+    id: 'copilot',
+    label: 'Ask Copilot',
+    labelId: 'inbox.action.copilot',
+    group: 'Reply',
+    scope: 'active',
+    shortcut: 'q',
+  },
+  {
+    id: 'macro',
+    label: 'Reply with macro',
+    labelId: 'inbox.action.macro',
+    group: 'Reply',
+    scope: 'both',
+    shortcut: 'm',
+  },
+  {
+    id: 'assign',
+    label: 'Assign to teammate',
+    labelId: 'inbox.action.assign',
+    group: 'Assign',
+    scope: 'both',
+    shortcut: 'a',
+  },
+  {
+    id: 'assign_team',
+    label: 'Assign to team',
+    labelId: 'inbox.action.assignTeam',
+    group: 'Assign',
+    scope: 'both',
+    shortcut: 't',
+  },
+  {
+    id: 'snooze',
+    label: 'Snooze',
+    labelId: 'admin.automation.inspector.snooze',
+    group: 'Status',
+    scope: 'both',
+    shortcut: 's',
+  },
+  {
+    id: 'priority',
+    label: 'Set priority',
+    labelId: 'inbox.action.setPriority',
+    group: 'Status',
+    scope: 'both',
+    shortcut: 'p',
+  },
+  {
+    id: 'close',
+    label: 'Close conversation',
+    labelId: 'inbox.action.close',
+    group: 'Status',
+    scope: 'both',
+    shortcut: 'e',
+  },
+  {
+    id: 'reopen',
+    label: 'Reopen conversation',
+    labelId: 'inbox.action.reopen',
+    group: 'Status',
+    scope: 'both',
+    shortcut: 'u',
+  },
   {
     id: 'create_ticket',
     label: 'Create ticket',
+    labelId: 'admin.inbox.createTicket',
     group: 'Status',
     scope: 'both',
     shortcut: 'c',
@@ -100,14 +181,30 @@ export const INBOX_ACTIONS: readonly InboxActionDescriptor[] = [
   {
     id: 'open_ticket',
     label: 'Open ticket',
+    labelId: 'inbox.action.openTicket',
     group: 'Status',
     scope: 'active',
   },
-  { id: 'next', label: 'Next conversation', group: 'Navigate', scope: 'active', shortcut: 'j' },
-  { id: 'prev', label: 'Previous conversation', group: 'Navigate', scope: 'active', shortcut: 'k' },
+  {
+    id: 'next',
+    label: 'Next conversation',
+    labelId: 'inbox.action.next',
+    group: 'Navigate',
+    scope: 'active',
+    shortcut: 'j',
+  },
+  {
+    id: 'prev',
+    label: 'Previous conversation',
+    labelId: 'inbox.action.prev',
+    group: 'Navigate',
+    scope: 'active',
+    shortcut: 'k',
+  },
   {
     id: 'toggle_select',
     label: 'Select conversation',
+    labelId: 'inbox.action.select',
     group: 'Navigate',
     scope: 'selection',
     shortcut: 'x',

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { deleteWebhookFn } from '@/lib/server/functions/webhooks'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { Webhook } from '@/lib/shared/types'
 import { errorText } from '@/lib/client/error-text'
 
@@ -15,6 +16,7 @@ interface DeleteWebhookDialogProps {
 }
 
 export function DeleteWebhookDialog({ webhook, open, onOpenChange }: DeleteWebhookDialogProps) {
+  const intl = useOptionalIntl()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [isPending, startTransition] = useTransition()
@@ -41,19 +43,43 @@ export function DeleteWebhookDialog({ webhook, open, onOpenChange }: DeleteWebho
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Delete webhook?"
+      title={intl.formatMessage({
+        id: 'admin.settings.webhooks.deleteDialog.title',
+        defaultMessage: 'Delete webhook?',
+      })}
       description="Are you sure you want to delete this webhook?"
       warning={{
-        title: 'This action cannot be undone',
+        title: intl.formatMessage({
+          id: 'apiKeys.revoke.warningTitle',
+          defaultMessage: 'This action cannot be undone',
+        }),
         description: (
           <>
-            The webhook to <code className="bg-muted px-1 rounded text-xs">{webhook.url}</code> will
-            be permanently deleted and will no longer receive events.
+            {intl.formatMessage({
+              id: 'admin.settings.webhooks.deleteDialog.bodyBefore',
+              defaultMessage: 'The webhook to',
+            })}{' '}
+            <code className="bg-muted px-1 rounded text-xs">{webhook.url}</code>{' '}
+            {intl.formatMessage({
+              id: 'admin.settings.webhooks.deleteDialog.bodyAfter',
+              defaultMessage:
+                'will be permanently deleted and will no longer receive events.',
+            })}
           </>
         ),
       }}
       variant="destructive"
-      confirmLabel={isPending ? 'Deleting…' : 'Delete webhook'}
+      confirmLabel={
+        isPending
+          ? intl.formatMessage({
+              id: 'admin.automation.manager.deleting',
+              defaultMessage: 'Deleting…',
+            })
+          : intl.formatMessage({
+              id: 'admin.settings.webhooks.deleteDialog.confirm',
+              defaultMessage: 'Delete webhook',
+            })
+      }
       isPending={isPending}
       onConfirm={handleDelete}
     >

@@ -9,25 +9,31 @@ import type { AssistantPendingActionId } from '@quackback/ids'
 import { Button } from '@/components/ui/button'
 import { usePendingActionDecision } from '@/lib/client/hooks/use-pending-action-decision'
 import type { CopilotProposedAction } from '@/lib/shared/assistant/copilot-contract'
+import type { IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Terminal-status copy for a decided proposal that ISN'T executed/failed
  *  (those two get their own richer treatment below). Mirrors
  *  pending-action-card.tsx's TERMINAL_LABEL for the states it shares. */
-const PROPOSED_ACTION_TERMINAL_LABEL: Record<string, string> = {
-  approved: 'Approved',
-  rejected: 'Rejected',
-  expired: 'Expired',
+const PROPOSED_ACTION_TERMINAL_LABEL: Record<string, { labelId: string; label: string }> = {
+  approved: { labelId: 'admin.inbox.copilot.approved', label: 'Approved' },
+  rejected: { labelId: 'admin.inbox.copilot.rejected', label: 'Rejected' },
+  expired: { labelId: 'admin.inbox.copilot.expired', label: 'Expired' },
 }
 
 /** Pull a short, human line out of a tool's JSON result, if it offered one
  *  (create_ticket's reference/title, or any tool's own `note`). Returns null
  *  when nothing recognizable is there; the card falls back to a generic
  *  "Approved and executed" in that case. */
-function formatProposedActionResult(result: unknown): string | null {
+function formatProposedActionResult(intl: IntlShape, result: unknown): string | null {
   if (!result || typeof result !== 'object' || Array.isArray(result)) return null
   const r = result as Record<string, unknown>
   if (typeof r.note === 'string' && r.note) return r.note
-  if (typeof r.reference === 'string' && r.reference) return `Ticket ${r.reference}`
+  if (typeof r.reference === 'string' && r.reference)
+    return intl.formatMessage(
+      { id: 'admin.inbox.copilot.ticketReference', defaultMessage: 'Ticket {reference}' },
+      { reference: r.reference }
+    )
   if (typeof r.title === 'string' && r.title) return r.title
   return null
 }
@@ -52,6 +58,7 @@ function formatProposedActionFailure(result: unknown): string | null {
  * plumbing underneath.
  */
 export function CopilotProposedActionCard({ action }: { action: CopilotProposedAction }) {
+  const intl = useOptionalIntl()
   const id = action.id as AssistantPendingActionId
   const { data, isLoading, isError, busy, approving, rejecting, inlineError, approve, reject } =
     usePendingActionDecision(id)
@@ -83,30 +90,56 @@ export function CopilotProposedActionCard({ action }: { action: CopilotProposedA
       )}
 
       {isLoading ? (
-        <span className="text-muted-foreground">Checking status…</span>
+        <span className="text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.inbox.copilot.checkingStatus',
+            defaultMessage: 'Checking status…',
+          })}
+        </span>
       ) : isError ? (
-        <span className="text-muted-foreground">Couldn&apos;t load the current status</span>
+        <span className="text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.inbox.copilot.statusLoadFailed',
+            defaultMessage: "Couldn't load the current status",
+          })}
+        </span>
       ) : data?.status === 'proposed' ? (
         <div className="flex items-center gap-2 pt-0.5">
           <Button type="button" size="sm" disabled={busy} onClick={approve}>
             {approving ? (
               <>
-                <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" /> Approving…
+                <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.inbox.copilot.approving',
+                  defaultMessage: 'Approving…',
+                })}
               </>
             ) : (
               <>
-                <CheckIcon className="h-3.5 w-3.5" /> Approve
+                <CheckIcon className="h-3.5 w-3.5" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.inbox.copilot.approve',
+                  defaultMessage: 'Approve',
+                })}
               </>
             )}
           </Button>
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={reject}>
             {rejecting ? (
               <>
-                <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" /> Rejecting…
+                <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.inbox.copilot.rejecting',
+                  defaultMessage: 'Rejecting…',
+                })}
               </>
             ) : (
               <>
-                <XMarkIcon className="h-3.5 w-3.5" /> Reject
+                <XMarkIcon className="h-3.5 w-3.5" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.inbox.copilot.reject',
+                  defaultMessage: 'Reject',
+                })}
               </>
             )}
           </Button>
@@ -114,17 +147,35 @@ export function CopilotProposedActionCard({ action }: { action: CopilotProposedA
       ) : data?.status === 'executed' ? (
         <div className="flex items-center gap-1.5 pt-0.5 text-success">
           <CheckCircleIcon className="h-4 w-4 shrink-0" />
-          <span>{formatProposedActionResult(data.result) ?? 'Approved and executed'}</span>
+          <span>
+            {formatProposedActionResult(intl, data.result) ??
+              intl.formatMessage({
+                id: 'admin.inbox.copilot.approvedAndExecuted',
+                defaultMessage: 'Approved and executed',
+              })}
+          </span>
         </div>
       ) : data?.status === 'failed' ? (
         <span className="pt-0.5 text-destructive">
-          {formatProposedActionFailure(data.result) ?? 'This action could not be completed.'}
+          {formatProposedActionFailure(data.result) ??
+            intl.formatMessage({
+              id: 'admin.inbox.copilot.actionFailed',
+              defaultMessage: 'This action could not be completed.',
+            })}
         </span>
       ) : (
         <span className="pt-0.5 font-medium text-muted-foreground">
           {data
-            ? (PROPOSED_ACTION_TERMINAL_LABEL[data.status] ?? data.status)
-            : 'Unable to load status'}
+            ? PROPOSED_ACTION_TERMINAL_LABEL[data.status]
+              ? intl.formatMessage({
+                  id: PROPOSED_ACTION_TERMINAL_LABEL[data.status]!.labelId,
+                  defaultMessage: PROPOSED_ACTION_TERMINAL_LABEL[data.status]!.label,
+                })
+              : data.status
+            : intl.formatMessage({
+                id: 'admin.inbox.copilot.unknownStatus',
+                defaultMessage: 'Unable to load status',
+              })}
         </span>
       )}
       {inlineError && <span className="text-destructive">{inlineError}</span>}

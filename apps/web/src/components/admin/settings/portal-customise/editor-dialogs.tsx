@@ -11,8 +11,10 @@ import {
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { UpgradeModal } from '@/components/admin/upgrade'
 import type { BrandAsset } from '@/lib/shared/theme/brand-import'
+import type { IntlShape } from 'react-intl'
 import { cn } from '@/lib/shared/utils'
 import type { ImportedBrand } from './portal-draft'
 import { conflictPartNames, type AssetCheck, type PortalEditor } from './use-portal-editor'
@@ -32,6 +34,7 @@ export function PortalEditorDialogs({
   onPublishAssets: (keep: BrandAsset[], drop: BrandAsset[]) => void
 }) {
   const { blocker, conflict, planRefusal, assetCheck } = editor
+  const intl = useOptionalIntl()
   const count = editor.changes.length
   return (
     <>
@@ -43,18 +46,42 @@ export function PortalEditorDialogs({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Leave without publishing?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.leave.title',
+                defaultMessage: 'Leave without publishing?',
+              })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {count === 1 ? '1 change will be lost.' : `${count} changes will be lost.`}
+              {count === 1
+                ? intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.leave.oneChange',
+                    defaultMessage: '1 change will be lost.',
+                  })
+                : intl.formatMessage(
+                    {
+                      id: 'admin.settings.portalCustomise.leave.changes',
+                      defaultMessage: '{count} changes will be lost.',
+                    },
+                    { count }
+                  )}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            <AlertDialogCancel>
+              {intl.formatMessage({
+                id: 'automation.agent.navigationUnsaved.cancel',
+                defaultMessage: 'Keep editing',
+              })}
+            </AlertDialogCancel>
             <AlertDialogAction
               className={buttonVariants({ variant: 'destructive' })}
               onClick={() => blocker.status === 'blocked' && blocker.proceed()}
             >
-              Discard and leave
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.leave.discardAndLeave',
+                defaultMessage: 'Discard and leave',
+              })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -84,10 +111,20 @@ export function PortalEditorDialogs({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Someone else changed these settings</AlertDialogTitle>
+            <AlertDialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.conflict.title',
+                defaultMessage: 'Someone else changed these settings',
+              })}
+            </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2">
-                <p>They published a change while you were editing:</p>
+                <p>
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.conflict.description',
+                    defaultMessage: 'They published a change while you were editing:',
+                  })}
+                </p>
                 <ul className="list-disc ps-5 text-foreground">
                   {conflictPartNames(conflict?.parts ?? []).map((name) => (
                     <li key={name}>{name}</li>
@@ -97,8 +134,18 @@ export function PortalEditorDialogs({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={editor.loadTheirs}>Load theirs</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void editor.keepMine()}>Keep mine</AlertDialogAction>
+            <AlertDialogCancel onClick={editor.loadTheirs}>
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.conflict.loadTheirs',
+                defaultMessage: 'Load theirs',
+              })}
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={() => void editor.keepMine()}>
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.conflict.keepMine',
+                defaultMessage: 'Keep mine',
+              })}
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -111,12 +158,27 @@ export function PortalEditorDialogs({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Your own CSS rules need the Business plan</AlertDialogTitle>
+            <AlertDialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.planRefusal.title',
+                defaultMessage: 'Your own CSS rules need the Business plan',
+              })}
+            </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-2">
-                <p>Custom CSS is a Business feature. Upgrade to Business to enable it.</p>
                 <p>
-                  Everything else can go live now. Your rules stay in Advanced CSS, marked not live.
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.planRefusal.feature',
+                    defaultMessage:
+                      'Custom CSS is a Business feature. Upgrade to Business to enable it.',
+                  })}
+                </p>
+                <p>
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.planRefusal.restCanGoLive',
+                    defaultMessage:
+                      'Everything else can go live now. Your rules stay in Advanced CSS, marked not live.',
+                  })}
                 </p>
               </div>
             </AlertDialogDescription>
@@ -127,11 +189,17 @@ export function PortalEditorDialogs({
                 to="/admin/settings/billing"
                 search={{ checkout: undefined, billing_error: undefined }}
               >
-                See Business plan
+                {intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.planRefusal.seeBusinessPlan',
+                  defaultMessage: 'See Business plan',
+                })}
               </Link>
             </Button>
             <AlertDialogAction onClick={() => void editor.publishRest()}>
-              Publish the rest
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.planRefusal.publishTheRest',
+                defaultMessage: 'Publish the rest',
+              })}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -151,23 +219,50 @@ export function PortalEditorDialogs({
 }
 
 /** What the confirmation calls each brand asset. */
-function assetName(asset: BrandAsset, brand: ImportedBrand): string {
+function assetName(intl: IntlShape, asset: BrandAsset, brand: ImportedBrand): string {
   switch (asset) {
     case 'logo':
-      return 'Logo'
+      return intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.signIn.logo',
+        defaultMessage: 'Logo',
+      })
     case 'icon':
-      return 'Icon'
+      return intl.formatMessage({
+        id: 'admin.settings.portalCustomise.asset.icon',
+        defaultMessage: 'Icon',
+      })
     case 'font':
-      return brand.siteFont ? `${brand.siteFont.family}, text font` : 'Text font'
+      return brand.siteFont
+        ? intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.asset.textFontNamed',
+              defaultMessage: '{family}, text font',
+            },
+            { family: brand.siteFont.family }
+          )
+        : intl.formatMessage({
+            id: 'admin.settings.portalCustomise.asset.textFont',
+            defaultMessage: 'Text font',
+          })
     case 'headingFont':
       return brand.siteHeadingFont
-        ? `${brand.siteHeadingFont.family}, headings font`
-        : 'Headings font'
+        ? intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.asset.headingsFontNamed',
+              defaultMessage: '{family}, headings font',
+            },
+            { family: brand.siteHeadingFont.family }
+          )
+        : intl.formatMessage({
+            id: 'admin.settings.portalCustomise.asset.headingsFont',
+            defaultMessage: 'Headings font',
+          })
   }
 }
 
 /** The asset's picture: the logo or icon as found, or a letter pair for a font. */
 function AssetThumb({ asset, brand }: { asset: BrandAsset; brand: ImportedBrand }) {
+  const intl = useOptionalIntl()
   const url = asset === 'logo' ? brand.logo?.url : asset === 'icon' ? brand.icon?.url : undefined
   return (
     <span
@@ -181,7 +276,12 @@ function AssetThumb({ asset, brand }: { asset: BrandAsset; brand: ImportedBrand 
           className={cn('object-contain', asset === 'logo' ? 'max-h-6 max-w-12' : 'size-6 rounded')}
         />
       ) : (
-        <span className="text-sm font-medium text-foreground">Aa</span>
+        <span className="text-sm font-medium text-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.asset.fontSample',
+            defaultMessage: 'Aa',
+          })}
+        </span>
       )}
     </span>
   )
@@ -200,20 +300,33 @@ function BrandAssetsContent({
   check: AssetCheck
   onPublish: (keep: BrandAsset[], drop: BrandAsset[]) => void
 }) {
+  const intl = useOptionalIntl()
   const [left, setLeft] = useState<BrandAsset[]>([])
   const keep = check.assets.filter((asset) => !left.includes(asset))
   return (
     <AlertDialogContent>
       <AlertDialogHeader>
-        <AlertDialogTitle>Can you use these?</AlertDialogTitle>
+        <AlertDialogTitle>
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.brandAssets.title',
+            defaultMessage: 'Can you use these?',
+          })}
+        </AlertDialogTitle>
         <AlertDialogDescription>
-          They came from {check.brand.host}. Publish only what your brand owns or has a licence for.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.brandAssets.description',
+              defaultMessage:
+                'They came from {host}. Publish only what your brand owns or has a licence for.',
+            },
+            { host: check.brand.host }
+          )}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <ul className="divide-y divide-border rounded-lg border border-border">
         {check.assets.map((asset) => {
           const out = left.includes(asset)
-          const name = assetName(asset, check.brand)
+          const name = assetName(intl, asset, check.brand)
           return (
             <li key={asset} className="flex items-center gap-3 px-3 py-2">
               <span className={cn('contents', out && '[&>*]:opacity-40')}>
@@ -231,21 +344,55 @@ function BrandAssetsContent({
                 variant="ghost"
                 size="sm"
                 className="h-7 shrink-0 px-2 text-xs text-muted-foreground"
-                aria-label={out ? `Put back ${name}` : `Leave out ${name}`}
+                aria-label={
+                  out
+                    ? intl.formatMessage(
+                        {
+                          id: 'admin.settings.portalCustomise.brandAssets.putBack',
+                          defaultMessage: 'Put back {name}',
+                        },
+                        { name }
+                      )
+                    : intl.formatMessage(
+                        {
+                          id: 'admin.settings.portalCustomise.brandAssets.leaveOut',
+                          defaultMessage: 'Leave out {name}',
+                        },
+                        { name }
+                      )
+                }
                 onClick={() =>
                   setLeft((all) => (out ? all.filter((a) => a !== asset) : [...all, asset]))
                 }
               >
-                {out ? 'Put back' : 'Leave out'}
+                {out
+                  ? intl.formatMessage({
+                      id: 'admin.settings.portalCustomise.brandAssets.putBackShort',
+                      defaultMessage: 'Put back',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.settings.portalCustomise.brandAssets.leaveOutShort',
+                      defaultMessage: 'Leave out',
+                    })}
               </Button>
             </li>
           )
         })}
       </ul>
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
+        <AlertDialogCancel>
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
+        </AlertDialogCancel>
         <AlertDialogAction onClick={() => onPublish(keep, left)}>
-          {keep.length === 0 ? 'Publish without them' : 'Confirm and publish'}
+          {keep.length === 0
+            ? intl.formatMessage({
+                id: 'admin.settings.portalCustomise.brandAssets.publishWithout',
+                defaultMessage: 'Publish without them',
+              })
+            : intl.formatMessage({
+                id: 'admin.settings.portalCustomise.brandAssets.confirmAndPublish',
+                defaultMessage: 'Confirm and publish',
+              })}
         </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>

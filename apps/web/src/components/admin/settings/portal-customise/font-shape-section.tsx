@@ -25,6 +25,7 @@ import { uploadedFontFaces } from '@/lib/shared/theme/font-uploads'
 import { RADIO_TILE_DOT, RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { cn } from '@/lib/shared/utils'
 import { FontUploadDialog } from './font-upload-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   CORNER_STOPS,
   fontFamilyName,
@@ -38,9 +39,13 @@ export {
   fontOptionOf,
 } from '@/lib/shared/portal-customise/font-shape-names'
 
-const BUTTON_SHAPES: ReadonlyArray<{ value: ButtonShape; label: string }> = [
-  { value: 'pill', label: 'Pill' },
-  { value: 'corners', label: 'Match corners' },
+const BUTTON_SHAPES: ReadonlyArray<{ value: ButtonShape; labelId: string; label: string }> = [
+  { value: 'pill', labelId: 'admin.settings.portalCustomise.fontShape.pill', label: 'Pill' },
+  {
+    value: 'corners',
+    labelId: 'admin.settings.portalCustomise.fontShape.matchCorners',
+    label: 'Match corners',
+  },
 ]
 
 /** How each card style is named. */
@@ -102,6 +107,7 @@ export function FontShapeSection({
   setCardStyle,
   uploadRequest,
 }: FontShapeSectionProps) {
+  const intl = useOptionalIntl()
   const [uploadOpen, setUploadOpen] = useState(false)
   const [headingUploadOpen, setHeadingUploadOpen] = useState(false)
   useEffect(() => {
@@ -117,13 +123,17 @@ export function FontShapeSection({
   const corners = offStop
     ? [...CORNER_STOPS, { value: String(radius), label: `${radius}rem` }]
     : CORNER_STOPS
+  const buttonShapes = BUTTON_SHAPES.map((shape) => ({
+    value: shape.value,
+    label: intl.formatMessage({ id: shape.labelId, defaultMessage: shape.label }),
+  }))
 
   return (
     <div className="space-y-4">
       {faces ? <style>{faces}</style> : null}
       <div className="space-y-1.5">
         <Label htmlFor="customise-font" className="text-[13px] font-medium">
-          Text
+          {intl.formatMessage({ id: 'files.family.text', defaultMessage: 'Text' })}
         </Label>
         <FontSelect
           id="customise-font"
@@ -152,12 +162,24 @@ export function FontShapeSection({
         />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="outline" size="sm" onClick={() => setUploadOpen(true)}>
-            Upload a font
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.fontShape.uploadFont',
+              defaultMessage: 'Upload a font',
+            })}
           </Button>
           <span className="text-xs text-muted-foreground">
             {customFont && listed
-              ? `Falls back to ${listed.name}.`
-              : 'Your licensed WOFF2, WOFF, TTF or OTF files.'}
+              ? intl.formatMessage(
+                  {
+                    id: 'admin.settings.portalCustomise.fontShape.fallsBackTo',
+                    defaultMessage: 'Falls back to {family}.',
+                  },
+                  { family: listed.name }
+                )
+              : intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.fontShape.licensedFiles',
+                  defaultMessage: 'Your licensed WOFF2, WOFF, TTF or OTF files.',
+                })}
           </span>
         </div>
         <FontUploadDialog
@@ -188,19 +210,42 @@ export function FontShapeSection({
 
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between">
-          <span className="text-[13px] font-medium">Cards</span>
-          <span className="text-xs text-muted-foreground">Posts, panels, the welcome</span>
+          <span className="text-[13px] font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.fontShape.cards',
+              defaultMessage: 'Cards',
+            })}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.fontShape.cardsNote',
+              defaultMessage: 'Posts, panels, the welcome',
+            })}
+          </span>
         </div>
         <CardStyleTiles value={cardStyle} onChange={setCardStyle} />
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between">
-          <span className="text-[13px] font-medium">Corners</span>
-          <span className="text-xs text-muted-foreground">Cards, fields, tabs</span>
+          <span className="text-[13px] font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.fontShape.corners',
+              defaultMessage: 'Corners',
+            })}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.fontShape.cornersNote',
+              defaultMessage: 'Cards, fields, tabs',
+            })}
+          </span>
         </div>
         <SegmentedControl
-          label="Corners"
+          label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.fontShape.corners',
+            defaultMessage: 'Corners',
+          })}
           options={corners}
           value={String(radius)}
           onChange={(value) => setRadius(Number(value))}
@@ -208,11 +253,19 @@ export function FontShapeSection({
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-[13px] font-medium">Buttons</span>
+        <span className="text-[13px] font-medium">
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.buttons',
+            defaultMessage: 'Buttons',
+          })}
+        </span>
         <div>
           <SegmentedControl
-            label="Buttons"
-            options={BUTTON_SHAPES}
+            label={intl.formatMessage({
+              id: 'admin.automation.inspector.buttons',
+              defaultMessage: 'Buttons',
+            })}
+            options={buttonShapes}
             value={buttonShape}
             onChange={setButtonShape}
           />
@@ -232,6 +285,7 @@ function HeadingsField({
 }: Pick<FontShapeSectionProps, 'font' | 'headingFont' | 'customHeadingFont' | 'setHeadingFont'> & {
   onUpload: () => void
 }) {
+  const intl = useOptionalIntl()
   const listed = headingFont ? fontOptionOf(headingFont) : null
   const shown = customHeadingFont
     ? {
@@ -250,9 +304,17 @@ function HeadingsField({
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between">
         <Label htmlFor="customise-heading-font" className="text-[13px] font-medium">
-          Headings
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.fontShape.headings',
+            defaultMessage: 'Headings',
+          })}
         </Label>
-        <span className="text-xs text-muted-foreground">Titles and the name</span>
+        <span className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.fontShape.headingsNote',
+            defaultMessage: 'Titles and the name',
+          })}
+        </span>
       </div>
       <FontSelect
         id="customise-heading-font"
@@ -269,7 +331,10 @@ function HeadingsField({
       />
       <div className="pt-1">
         <Button type="button" variant="outline" size="sm" onClick={onUpload}>
-          Upload a headings font
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.fontShape.uploadHeadingsFont',
+            defaultMessage: 'Upload a headings font',
+          })}
         </Button>
       </div>
     </div>
@@ -376,10 +441,14 @@ export function CardStyleTiles({
   value: CardStyle
   onChange: (style: CardStyle) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <RadioGroup
       name="card-style"
-      aria-label="Cards"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.fontShape.cards',
+        defaultMessage: 'Cards',
+      })}
       value={value}
       onValueChange={(next) => onChange(next as CardStyle)}
       className="grid grid-cols-3 gap-2"

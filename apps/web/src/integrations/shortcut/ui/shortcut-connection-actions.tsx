@@ -10,6 +10,7 @@ import { saveShortcutTokenFn } from '@/integrations/shortcut/server/functions'
 import { useDeleteIntegration } from '@/lib/client/mutations'
 import { useQueryClient } from '@tanstack/react-query'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface ShortcutConnectionActionsProps {
   integrationId?: string
@@ -21,6 +22,7 @@ export function ShortcutConnectionActions({
   isConnected,
 }: ShortcutConnectionActionsProps) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const deleteMutation = useDeleteIntegration()
   const [apiToken, setApiToken] = useState('')
   const [saving, setSaving] = useState(false)
@@ -60,13 +62,19 @@ export function ShortcutConnectionActions({
       {!isConnected && (
         <div className="flex flex-col gap-2">
           <Label htmlFor="shortcut-token" className="text-sm">
-            API Token
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.apiToken',
+              defaultMessage: 'API Token',
+            })}
           </Label>
           <div className="flex items-center gap-2">
             <Input
               id="shortcut-token"
               type="password"
-              placeholder="Paste your Shortcut API token"
+              placeholder={intl.formatMessage({
+                id: 'admin.settings.integrations.shortcut.apiTokenPlaceholder',
+                defaultMessage: 'Paste your Shortcut API token',
+              })}
               value={apiToken}
               onChange={(e) => setApiToken(e.target.value)}
               disabled={saving}
@@ -76,7 +84,10 @@ export function ShortcutConnectionActions({
               {saving ? (
                 <>
                   <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.shortcut.saving',
+                    defaultMessage: 'Saving...',
+                  })}
                 </>
               ) : (
                 'Save'
@@ -97,7 +108,10 @@ export function ShortcutConnectionActions({
             {disconnecting ? (
               <>
                 <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-                Disconnecting...
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.shortcut.disconnecting',
+                  defaultMessage: 'Disconnecting...',
+                })}
               </>
             ) : (
               'Disconnect'
@@ -106,7 +120,10 @@ export function ShortcutConnectionActions({
           <ConfirmDialog
             open={disconnectDialogOpen}
             onOpenChange={setDisconnectDialogOpen}
-            title="Disconnect Shortcut?"
+            title={intl.formatMessage({
+              id: 'admin.settings.integrations.shortcut.disconnectTitle',
+              defaultMessage: 'Disconnect Shortcut?',
+            })}
             description="This will remove the Shortcut integration and stop all story syncing. You can reconnect at any time."
             confirmLabel="Disconnect"
             isPending={disconnecting}

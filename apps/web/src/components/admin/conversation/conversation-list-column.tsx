@@ -41,7 +41,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { TimeAgo } from '@/components/ui/time-ago'
 import { cn } from '@/lib/shared/utils'
 import { useActivationAction } from '@/lib/client/hooks/use-activation-action'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { FormattedMessage, type IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Ignore scroll-by hovers; only warm a thread the pointer actually rests on. */
 const PREFETCH_DELAY_MS = 120
@@ -365,8 +366,14 @@ const ConversationListHeader = memo(function ConversationListHeader({
         <SearchInput
           value={searchInput}
           onChange={onSearchInput}
-          placeholder="Search conversations…"
-          aria-label="Search the inbox"
+          placeholder={intl.formatMessage({
+            id: 'inbox.search.placeholder',
+            defaultMessage: 'Search conversations…',
+          })}
+          aria-label={intl.formatMessage({
+            id: 'inbox.search.ariaLabel',
+            defaultMessage: 'Search the inbox',
+          })}
           data-search-input
         />
       </div>
@@ -408,7 +415,7 @@ function EmptyList({
   ConversationListColumnProps,
   'nav' | 'facet' | 'scopeLabel' | 'searchInput' | 'priorityFilter' | 'channelFilter'
 >) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const activationAction = useActivationAction('conversation_empty')
 
   const isMainConversationQueue =
@@ -533,22 +540,30 @@ function RowShell({ selected, children }: { selected: boolean; children: ReactNo
  *  thread renders an explicit "Unassigned" label in the same slot — the
  *  column is always present, never collapsing with row content. Kept tiny
  *  and muted so it scans as metadata, never as a second row identity. */
-function assigneeColumn(c: ConversationDTO) {
+function assigneeColumn(intl: IntlShape, c: ConversationDTO) {
   if (!c.assignedAgent) {
     return (
       <span className="flex w-24 shrink-0 items-center text-xs text-muted-foreground/70">
-        Unassigned
+        {intl.formatMessage({
+          id: 'inbox.list.assignee.unassigned',
+          defaultMessage: 'Unassigned',
+        })}
       </span>
     )
   }
-  const fullName = c.assignedAgent.displayName ?? 'teammate'
+  const fullName =
+    c.assignedAgent.displayName ??
+    intl.formatMessage({ id: 'inbox.list.assignee.fallback', defaultMessage: 'teammate' })
   // First name only: the column is a fixed 96px, so a full name would
   // ellipsis-truncate into noise; the full name stays one hover away on the
   // title.
   const firstName = fullName.split(' ')[0]
   return (
     <span
-      title={`Assigned to ${fullName}`}
+      title={intl.formatMessage(
+        { id: 'inbox.list.assignedTo', defaultMessage: 'Assigned to {name}' },
+        { name: fullName }
+      )}
       className="flex w-24 shrink-0 items-center gap-1 text-xs text-muted-foreground"
     >
       <Avatar
@@ -619,7 +634,7 @@ export const ConversationRow = memo(function ConversationRow({
                   <TimeAgo date={c.lastMessageAt} short className="text-xs text-muted-foreground" />
                   {/* Rightmost on the row, so the column's left edge is the
                       same constant offset from the right edge on every row. */}
-                  {assigneeColumn(c)}
+                  {assigneeColumn(intl, c)}
                 </>
               )}
             </span>
@@ -657,7 +672,7 @@ export const ConversationRow = memo(function ConversationRow({
                 <TimeAgo date={c.lastMessageAt} short className="text-xs text-muted-foreground" />
                 {/* Rightmost on the row, so the column's left edge is the
                     same constant offset from the right edge on every row. */}
-                {assigneeColumn(c)}
+                {assigneeColumn(intl, c)}
               </span>
             </div>
           )}

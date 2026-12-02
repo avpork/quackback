@@ -17,6 +17,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useLocalDateFormatter } from '@/components/ui/local-date'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Compact label for a snooze wake time, in the agent's local time. */
 const WAKE_FORMAT: Intl.DateTimeFormatOptions = {
@@ -56,6 +57,7 @@ export const StatusControl = memo(function StatusControl({
   onChanged: () => void
 }) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const formatDate = useLocalDateFormatter()
   // Required-to-close refusal from the server: raise the blocking prompt
   // instead of a generic error toast.
@@ -72,23 +74,44 @@ export const StatusControl = memo(function StatusControl({
       if (error instanceof Error && isMissingRequiredAttributesMessage(error.message)) {
         setCloseBlocked([error.message])
       } else {
-        toast.error('Failed to update status')
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.inbox.ticketControls.statusFailed',
+            defaultMessage: 'Failed to update status',
+          })
+        )
       }
     },
   })
   const restoreMut = useMutation({
     mutationFn: () => restoreConversationFromSpamFn({ data: { conversationId } }),
     onSuccess: () => {
-      toast.success('Conversation restored from spam')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.inbox.status.restoredFromSpam',
+          defaultMessage: 'Conversation restored from spam',
+        })
+      )
       invalidate()
     },
-    onError: () => toast.error('Failed to restore conversation'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.inbox.status.restoreFailed',
+          defaultMessage: 'Failed to restore conversation',
+        })
+      ),
   })
   const busy = statusMut.isPending || restoreMut.isPending
 
   const isSpam = endReason === 'spam'
   const wakeLabel =
     status === 'snoozed' && snoozedUntil ? formatDate(snoozedUntil, WAKE_FORMAT) : null
+  const statusLabels: Record<ConversationStatus, string> = {
+    open: intl.formatMessage({ id: 'inbox.status.open', defaultMessage: 'Open' }),
+    snoozed: intl.formatMessage({ id: 'admin.automation.graph.snoozed', defaultMessage: 'Snoozed' }),
+    closed: intl.formatMessage({ id: 'inbox.status.closed', defaultMessage: 'Closed' }),
+  }
 
   return (
     <>
@@ -97,10 +120,21 @@ export const StatusControl = memo(function StatusControl({
           <button
             type="button"
             disabled={busy}
-            title={wakeLabel ? `Snoozed until ${wakeLabel}` : undefined}
+            title={
+              wakeLabel
+                ? intl.formatMessage(
+                    { id: 'admin.inbox.status.snoozedUntil', defaultMessage: 'Snoozed until {time}' },
+                    { time: wakeLabel }
+                  )
+                : undefined
+            }
             className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[13px] font-medium text-foreground hover:bg-muted disabled:opacity-50"
           >
-            <span className="capitalize">{isSpam ? 'Spam' : status}</span>
+            <span className="capitalize">
+              {isSpam
+                ? intl.formatMessage({ id: 'inbox.endReason.spamShort', defaultMessage: 'Spam' })
+                : statusLabels[status]}
+            </span>
             {wakeLabel && <span className="text-muted-foreground">· {wakeLabel}</span>}
             <ChevronDownIcon className="size-3.5 text-muted-foreground" />
           </button>
@@ -108,16 +142,25 @@ export const StatusControl = memo(function StatusControl({
         <DropdownMenuContent align="end">
           {isSpam ? (
             <DropdownMenuItem onClick={() => restoreMut.mutate()}>
-              Restore from spam
+              {intl.formatMessage({
+                id: 'admin.inbox.status.restoreFromSpam',
+                defaultMessage: 'Restore from spam',
+              })}
             </DropdownMenuItem>
           ) : (
             <>
               {/* Open doubles as "unsnooze" — it clears any snooze timer. */}
               <DropdownMenuItem onClick={() => statusMut.mutate('open')} className="capitalize">
-                open
+                {intl.formatMessage({
+                  id: 'admin.inbox.status.openLower',
+                  defaultMessage: 'open',
+                })}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => statusMut.mutate('closed')} className="capitalize">
-                closed
+                {intl.formatMessage({
+                  id: 'admin.inbox.status.closedLower',
+                  defaultMessage: 'closed',
+                })}
               </DropdownMenuItem>
             </>
           )}

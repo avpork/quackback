@@ -2,9 +2,11 @@ import { Node } from '@tiptap/core'
 import { ReactNodeViewRenderer, NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react'
 import { XMarkIcon } from '@heroicons/react/24/solid'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 function UploadedVideoNodeView({ node, selected, deleteNode }: ReactNodeViewProps) {
   const src = node.attrs.src as string | null
+  const intl = useOptionalIntl()
   const title = (node.attrs.title as string | null) ?? ''
   return (
     <NodeViewWrapper className="group relative my-4" contentEditable={false}>
@@ -20,7 +22,10 @@ function UploadedVideoNodeView({ node, selected, deleteNode }: ReactNodeViewProp
       ) : null}
       <button
         type="button"
-        aria-label="Remove video"
+        aria-label={intl.formatMessage({
+          id: 'ui.uploadedVideo.remove',
+          defaultMessage: 'Remove video',
+        })}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => deleteNode()}
         className={cn(

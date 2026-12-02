@@ -14,6 +14,7 @@ import {
 import { ArrowLeftIcon, Loader2Icon } from 'lucide-react'
 import { useAppContext } from './use-app-context'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface Board {
   id: string
@@ -29,6 +30,7 @@ interface SidebarCreateFormProps {
 
 export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCreateFormProps) {
   const { appFetch, ticket } = useAppContext()
+  const intl = useOptionalIntl()
   const [boards, setBoards] = useState<Board[]>([])
   const [boardId, setBoardId] = useState('')
   const [title, setTitle] = useState(initialTitle ?? '')
@@ -105,13 +107,13 @@ export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCr
         className="mb-3 flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeftIcon className="h-4 w-4" />
-        New Post
+        {intl.formatMessage({ id: 'admin.zendesk.newPost', defaultMessage: 'New Post' })}
       </button>
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
           <Label htmlFor="board" className="text-xs">
-            Board
+            {intl.formatMessage({ id: 'admin.zendesk.board', defaultMessage: 'Board' })}
           </Label>
           <Select value={boardId} onValueChange={setBoardId}>
             <SelectTrigger className="mt-1 w-full">
@@ -129,13 +131,16 @@ export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCr
 
         <div>
           <Label htmlFor="title" className="text-xs">
-            Title
+            {intl.formatMessage({ id: 'admin.zendesk.title', defaultMessage: 'Title' })}
           </Label>
           <Input
             id="title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Post title"
+            placeholder={intl.formatMessage({
+              id: 'admin.zendesk.titlePlaceholder',
+              defaultMessage: 'Post title',
+            })}
             className="mt-1 h-9 text-sm"
             required
             maxLength={200}
@@ -144,13 +149,16 @@ export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCr
 
         <div>
           <Label htmlFor="description" className="text-xs">
-            Description
+            {intl.formatMessage({ id: 'admin.zendesk.description', defaultMessage: 'Description' })}
           </Label>
           <Textarea
             id="description"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional description..."
+            placeholder={intl.formatMessage({
+              id: 'admin.zendesk.descriptionPlaceholder',
+              defaultMessage: 'Optional description...',
+            })}
             className="mt-1 min-h-[80px] text-sm"
             maxLength={10000}
           />
@@ -164,7 +172,13 @@ export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCr
               onCheckedChange={(v) => setLinkToTicket(!!v)}
             />
             <label htmlFor="link-ticket" className="text-xs">
-              Link to ticket #{ticket.id}
+              {intl.formatMessage(
+                {
+                  id: 'admin.zendesk.linkToTicketNumber',
+                  defaultMessage: 'Link to ticket #{ticketId}',
+                },
+                { ticketId: ticket.id }
+              )}
             </label>
           </div>
 
@@ -175,7 +189,10 @@ export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCr
               onCheckedChange={(v) => setVoteOnBehalf(!!v)}
             />
             <label htmlFor="vote-behalf" className="text-xs">
-              Vote on behalf of requester
+              {intl.formatMessage({
+                id: 'admin.zendesk.voteOnBehalf',
+                defaultMessage: 'Vote on behalf of requester',
+              })}
             </label>
           </div>
         </div>
@@ -186,7 +203,7 @@ export function SidebarCreateForm({ initialTitle, onBack, onCreated }: SidebarCr
           {submitting ? (
             <>
               <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-              Creating...
+              {intl.formatMessage({ id: 'admin.zendesk.creating', defaultMessage: 'Creating...' })}
             </>
           ) : (
             'Create Post'

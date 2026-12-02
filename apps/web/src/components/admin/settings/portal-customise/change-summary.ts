@@ -50,11 +50,31 @@ const hexOf = (colour: string | undefined) => (colour ? tryCssColorToHex(colour)
 const nameOf = (hex: string) => colourName(hex) ?? hex
 
 /** The colours a reply names; the header last, as the Colours section lists them. */
-const COLOURS: ReadonlyArray<{ role: ColourRole; label: string; target?: PreviewEditTarget }> = [
-  { role: 'primary', label: 'Main colour', target: 'colours' },
-  { role: 'background', label: 'Background' },
-  { role: 'foreground', label: 'Text' },
-  { role: 'header', label: 'Header', target: 'header' },
+const COLOURS: ReadonlyArray<{
+  role: ColourRole
+  labelId: string
+  /** The English of `labelId`, for the default-messages guard. */
+  label: string
+  target?: PreviewEditTarget
+}> = [
+  {
+    role: 'primary',
+    labelId: 'admin.settings.portalCustomise.colours.mainColour',
+    label: 'Main colour',
+    target: 'colours',
+  },
+  {
+    role: 'background',
+    labelId: 'admin.settings.portalCustomise.colours.background',
+    label: 'Background',
+  },
+  { role: 'foreground', labelId: 'admin.settings.portalCustomise.colours.text', label: 'Text' },
+  {
+    role: 'header',
+    labelId: 'admin.settings.portalCustomise.colours.header',
+    label: 'Header',
+    target: 'header',
+  },
 ]
 
 /** The sides a portal shows: one when it is light or dark only. */

@@ -24,6 +24,7 @@ import { AttributeValueInput } from './attribute-value-input'
 import { useAdminTeamMembers } from '@/lib/client/hooks/use-team-members'
 import { useInboxTeams } from '@/components/admin/conversation/inbox-nav-sidebar'
 import { MACRO_VARIABLES } from '@/lib/shared/conversation/macros'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -55,28 +56,53 @@ interface MacroRow {
   actions: MacroAction[]
 }
 
-const SCOPE_LABELS: Record<MacroScope, string> = {
-  support: 'Support',
-  feedback: 'Feedback',
-  both: 'Both',
+/** Scope options: the English (the default message) lives beside its catalog id. */
+const SCOPE_LABELS: Record<MacroScope, { labelId: string; label: string }> = {
+  support: { labelId: 'portal.support.title', label: 'Support' },
+  feedback: { labelId: 'admin.nav.feedback', label: 'Feedback' },
+  both: { labelId: 'admin.inbox.macros.scope.both', label: 'Both' },
 }
 
+const SCOPE_ORDER: readonly MacroScope[] = ['support', 'feedback', 'both']
+
 const PRIORITIES = ['none', 'low', 'medium', 'high', 'urgent'] as const
+
+/** Priority labels (the English default) with their catalog ids, by value. */
+const PRIORITY_OPTIONS: Record<(typeof PRIORITIES)[number], { labelId: string; label: string }> = {
+  none: { labelId: 'inbox.priority.none', label: 'None' },
+  low: { labelId: 'inbox.priority.low', label: 'Low' },
+  medium: { labelId: 'inbox.priority.medium', label: 'Medium' },
+  high: { labelId: 'inbox.priority.high', label: 'High' },
+  urgent: { labelId: 'inbox.priority.urgent', label: 'Urgent' },
+}
+
 const SNOOZE_PRESETS = [
-  { value: 'until_reply', label: 'Until they reply' },
-  { value: 'tomorrow', label: 'Until tomorrow' },
-  { value: 'next_week', label: 'Until next week' },
+  {
+    value: 'until_reply',
+    labelId: 'admin.automation.inspector.untilTheyReply',
+    label: 'Until they reply',
+  },
+  { value: 'tomorrow', labelId: 'admin.inbox.macros.snooze.tomorrow', label: 'Until tomorrow' },
+  { value: 'next_week', labelId: 'admin.inbox.macros.snooze.nextWeek', label: 'Until next week' },
 ] as const
 
 /** Action shapes offered in the builder (the ones a service actually applies). */
 const ACTION_TYPES = [
-  { value: 'assign_agent', label: 'Assign to agent' },
-  { value: 'assign_team', label: 'Assign to team' },
-  { value: 'add_tag', label: 'Add tag' },
-  { value: 'set_priority', label: 'Set priority' },
-  { value: 'snooze', label: 'Snooze' },
-  { value: 'close', label: 'Close conversation' },
-  { value: 'set_attribute', label: 'Set attribute' },
+  {
+    value: 'assign_agent',
+    labelId: 'admin.inbox.macros.action.assignAgent',
+    label: 'Assign to agent',
+  },
+  { value: 'assign_team', labelId: 'inbox.action.assignTeam', label: 'Assign to team' },
+  { value: 'add_tag', labelId: 'admin.users.tags.add', label: 'Add tag' },
+  { value: 'set_priority', labelId: 'inbox.action.setPriority', label: 'Set priority' },
+  { value: 'snooze', labelId: 'admin.automation.inspector.snooze', label: 'Snooze' },
+  { value: 'close', labelId: 'inbox.action.close', label: 'Close conversation' },
+  {
+    value: 'set_attribute',
+    labelId: 'admin.inbox.macros.action.setAttribute',
+    label: 'Set attribute',
+  },
 ] as const
 
 type OfferedActionType = (typeof ACTION_TYPES)[number]['value']
@@ -109,6 +135,7 @@ export function MacrosManager({
   creating: boolean
   onCreatingChange: (creating: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const { data } = useQuery(macrosQuery())
   const macros = (data?.macros ?? []) as MacroRow[]
   const [editing, setEditing] = useState<MacroRow | null>(null)
@@ -121,8 +148,14 @@ export function MacrosManager({
         <EmptyState
           size="compact"
           icon={DocumentDuplicateIcon}
-          title="No macros yet"
-          description="Save a reply you send often, with variables and actions."
+          title={intl.formatMessage({
+            id: 'admin.inbox.macros.emptyTitle',
+            defaultMessage: 'No macros yet',
+          })}
+          description={intl.formatMessage({
+            id: 'admin.inbox.macros.emptyDescription',
+            defaultMessage: 'Save a reply you send often, with variables and actions.',
+          })}
         />
       ) : (
         <SettingsList>
@@ -134,18 +167,34 @@ export function MacrosManager({
               badges={
                 macro.scope !== 'support' && (
                   <Badge variant="secondary" className="shrink-0 text-[11px]">
-                    {SCOPE_LABELS[macro.scope]}
+                    {intl.formatMessage({
+                      id: SCOPE_LABELS[macro.scope].labelId,
+                      defaultMessage: SCOPE_LABELS[macro.scope].label,
+                    })}
                   </Badge>
                 )
               }
               trailing={
                 macro.actions.length > 0
-                  ? `${macro.actions.length} action${macro.actions.length === 1 ? '' : 's'}`
+                  ? intl.formatMessage(
+                      {
+                        id: 'admin.inbox.macros.actionCount',
+                        defaultMessage: '{count, plural, one {# action} other {# actions}}',
+                      },
+                      { count: macro.actions.length }
+                    )
                   : undefined
               }
               actions={[
-                { label: 'Edit', onSelect: () => setEditing(macro) },
-                { label: 'Delete', destructive: true, onSelect: () => setDeleting(macro) },
+                {
+                  label: intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' }),
+                  onSelect: () => setEditing(macro),
+                },
+                {
+                  label: intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' }),
+                  destructive: true,
+                  onSelect: () => setDeleting(macro),
+                },
               ]}
             />
           ))}
@@ -164,23 +213,46 @@ export function MacrosManager({
         open={deleting !== null}
         onOpenChange={(open) => !open && setDeleting(null)}
         variant="destructive"
-        title="Delete macro?"
+        title={intl.formatMessage({
+          id: 'admin.inbox.macros.deleteTitle',
+          defaultMessage: 'Delete macro?',
+        })}
         description={
           deleting
-            ? `"${deleting.name}" will be removed from the composer for everyone.`
+            ? intl.formatMessage(
+                {
+                  id: 'admin.inbox.macros.deleteDescription',
+                  defaultMessage: '"{name}" will be removed from the composer for everyone.',
+                },
+                { name: deleting.name }
+              )
             : undefined
         }
-        confirmLabel="Delete macro"
+        confirmLabel={intl.formatMessage({
+          id: 'admin.inbox.macros.deleteConfirm',
+          defaultMessage: 'Delete macro',
+        })}
         isPending={deleteMacro.isPending}
         onConfirm={() => {
           const target = deleting
           if (!target) return
           deleteMacro.mutate(target.id, {
             onSuccess: () => {
-              toast.success('Macro deleted')
+              toast.success(
+                intl.formatMessage({
+                  id: 'admin.inbox.macros.deleted',
+                  defaultMessage: 'Macro deleted',
+                })
+              )
               setDeleting(null)
             },
-            onError: () => toast.error('Failed to delete macro'),
+            onError: () =>
+              toast.error(
+                intl.formatMessage({
+                  id: 'admin.inbox.macros.deleteFailed',
+                  defaultMessage: 'Failed to delete macro',
+                })
+              ),
           })
         }}
       />
@@ -189,6 +261,7 @@ export function MacrosManager({
 }
 
 function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose: () => void }) {
+  const intl = useOptionalIntl()
   const create = useCreateMacro()
   const update = useUpdateMacro()
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -232,7 +305,12 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
   function save() {
     const trimmedName = name.trim()
     if (!trimmedName || !body.trim()) {
-      toast.error('Name and body are required')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.inbox.macros.nameBodyRequired',
+          defaultMessage: 'Name and body are required',
+        })
+      )
       return
     }
     // Drop rows the admin left unfilled (no agent/tag/attribute chosen).
@@ -246,10 +324,26 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
     const input = { name: trimmedName, body, scope, actions: cleanedActions }
     const opts = {
       onSuccess: () => {
-        toast.success(macro ? 'Macro updated' : 'Macro created')
+        toast.success(
+          macro
+            ? intl.formatMessage({
+                id: 'admin.inbox.macros.updated',
+                defaultMessage: 'Macro updated',
+              })
+            : intl.formatMessage({
+                id: 'admin.inbox.macros.created',
+                defaultMessage: 'Macro created',
+              })
+        )
         onClose()
       },
-      onError: () => toast.error('Failed to save macro'),
+      onError: () =>
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.inbox.macros.saveFailed',
+            defaultMessage: 'Failed to save macro',
+          })
+        ),
     }
     if (macro) update.mutate({ id: macro.id, ...input }, opts)
     else create.mutate(input, opts)
@@ -259,47 +353,79 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{macro ? 'Edit macro' : 'New macro'}</DialogTitle>
+          <DialogTitle>
+            {macro
+              ? intl.formatMessage({
+                  id: 'admin.inbox.macros.editTitle',
+                  defaultMessage: 'Edit macro',
+                })
+              : intl.formatMessage({
+                  id: 'admin.inbox.macros.newTitle',
+                  defaultMessage: 'New macro',
+                })}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="macro-name">Name</Label>
+            <Label htmlFor="macro-name">
+              {intl.formatMessage({
+                id: 'admin.inbox.macros.name',
+                defaultMessage: 'Name',
+              })}
+            </Label>
             <Input
               id="macro-name"
               value={name}
               maxLength={80}
-              placeholder="e.g. Password reset"
+              placeholder={intl.formatMessage({
+                id: 'admin.inbox.macros.namePlaceholder',
+                defaultMessage: 'e.g. Password reset',
+              })}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
 
           <div className="space-y-1.5">
-            <Label>Scope</Label>
+            <Label>
+              {intl.formatMessage({ id: 'admin.inbox.macros.scope', defaultMessage: 'Scope' })}
+            </Label>
             <Select value={scope} onValueChange={(v) => setScope(v as MacroScope)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="support">Support</SelectItem>
-                <SelectItem value="feedback">Feedback</SelectItem>
-                <SelectItem value="both">Both</SelectItem>
+                {SCOPE_ORDER.map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {intl.formatMessage({
+                      id: SCOPE_LABELS[s].labelId,
+                      defaultMessage: SCOPE_LABELS[s].label,
+                    })}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="macro-body">Body</Label>
+            <Label htmlFor="macro-body">
+              {intl.formatMessage({ id: 'admin.status.templates.body', defaultMessage: 'Body' })}
+            </Label>
             <Textarea
               id="macro-body"
               ref={bodyRef}
               value={body}
               maxLength={4000}
               rows={4}
-              placeholder="Hi {firstName}, thanks for reaching out…"
+              placeholder={intl.formatMessage({
+                id: 'admin.inbox.macros.bodyPlaceholder',
+                defaultMessage: 'Hi {firstName}, thanks for reaching out…',
+              })}
               onChange={(e) => setBody(e.target.value)}
             />
             <div className="flex flex-wrap gap-1">
-              <span className="text-[11px] text-muted-foreground">Insert:</span>
+              <span className="text-[11px] text-muted-foreground">
+                {intl.formatMessage({ id: 'admin.inbox.macros.insert', defaultMessage: 'Insert:' })}
+              </span>
               {MACRO_VARIABLES.map((v) => (
                 <button
                   key={v}
@@ -314,10 +440,18 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
           </div>
 
           <div className="space-y-2">
-            <Label>Actions</Label>
+            <Label>
+              {intl.formatMessage({
+                id: 'automation.test.handled.actions',
+                defaultMessage: 'Actions',
+              })}
+            </Label>
             {actions.length === 0 && (
               <p className="text-xs text-muted-foreground">
-                No actions. The macro just inserts its text.
+                {intl.formatMessage({
+                  id: 'admin.inbox.macros.noActions',
+                  defaultMessage: 'No actions. The macro just inserts its text.',
+                })}
               </p>
             )}
             {actions.map((action, i) => (
@@ -332,7 +466,7 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                   <SelectContent>
                     {ACTION_TYPES.map((t) => (
                       <SelectItem key={t.value} value={t.value}>
-                        {t.label}
+                        {intl.formatMessage({ id: t.labelId, defaultMessage: t.label })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -341,7 +475,10 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                 {action.type === 'assign_agent' && (
                   <EntitySelect
                     value={action.principalId}
-                    placeholder="Choose agent"
+                    placeholder={intl.formatMessage({
+                      id: 'admin.inbox.macros.chooseAgent',
+                      defaultMessage: 'Choose agent',
+                    })}
                     items={(members ?? []).map((m) => ({ id: m.id, name: m.name }))}
                     onChange={(v) => updateAction(i, { type: 'assign_agent', principalId: v })}
                   />
@@ -350,7 +487,10 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                 {action.type === 'assign_team' && (
                   <EntitySelect
                     value={action.teamId}
-                    placeholder="Choose team"
+                    placeholder={intl.formatMessage({
+                      id: 'admin.automation.inspector.chooseTeam',
+                      defaultMessage: 'Choose team',
+                    })}
                     items={(teams ?? []).map((t) => ({ id: t.id, name: t.name }))}
                     onChange={(v) => updateAction(i, { type: 'assign_team', teamId: v })}
                   />
@@ -359,7 +499,10 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                 {action.type === 'add_tag' && (
                   <EntitySelect
                     value={action.tagId}
-                    placeholder="Choose tag"
+                    placeholder={intl.formatMessage({
+                      id: 'admin.automation.inspector.chooseTag',
+                      defaultMessage: 'Choose tag',
+                    })}
                     items={(tags ?? []).map((t) => ({ id: t.id, name: t.name }))}
                     onChange={(v) => updateAction(i, { type: 'add_tag', tagId: v })}
                   />
@@ -381,7 +524,10 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                     <SelectContent>
                       {PRIORITIES.map((p) => (
                         <SelectItem key={p} value={p} className="capitalize">
-                          {p}
+                          {intl.formatMessage({
+                            id: PRIORITY_OPTIONS[p].labelId,
+                            defaultMessage: PRIORITY_OPTIONS[p].label,
+                          })}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -404,7 +550,7 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                     <SelectContent>
                       {SNOOZE_PRESETS.map((p) => (
                         <SelectItem key={p.value} value={p.value}>
-                          {p.label}
+                          {intl.formatMessage({ id: p.labelId, defaultMessage: p.label })}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -417,7 +563,10 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                   <div className="flex min-w-0 flex-1 items-center gap-2">
                     <EntitySelect
                       value={action.key}
-                      placeholder="Choose attribute"
+                      placeholder={intl.formatMessage({
+                        id: 'admin.automation.inspector.chooseAttribute',
+                        defaultMessage: 'Choose attribute',
+                      })}
                       items={(attributeDefs ?? []).map((d) => ({ id: d.key, name: d.label }))}
                       onChange={(key) =>
                         // Reset the value on a definition switch: types differ.
@@ -444,7 +593,10 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
                   type="button"
                   onClick={() => setActions((prev) => prev.filter((_, idx) => idx !== i))}
                   className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
-                  aria-label="Remove action"
+                  aria-label={intl.formatMessage({
+                    id: 'admin.inbox.macros.removeAction',
+                    defaultMessage: 'Remove action',
+                  })}
                 >
                   <TrashIcon className="h-4 w-4" />
                 </button>
@@ -456,16 +608,22 @@ function MacroEditorDialog({ macro, onClose }: { macro: MacroRow | null; onClose
               size="sm"
               onClick={() => setActions((prev) => [...prev, defaultAction('assign_agent')])}
             >
-              <PlusIcon className="h-4 w-4" /> Add action
+              <PlusIcon className="h-4 w-4" />{' '}
+              {intl.formatMessage({
+                id: 'admin.inbox.macros.addAction',
+                defaultMessage: 'Add action',
+              })}
             </Button>
           </div>
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button type="button" onClick={save} disabled={saving}>
-            {macro ? 'Save' : 'Create'}
+            {macro
+              ? intl.formatMessage({ id: 'common.save', defaultMessage: 'Save' })
+              : intl.formatMessage({ id: 'admin.inbox.macros.create', defaultMessage: 'Create' })}
           </Button>
         </DialogFooter>
       </DialogContent>

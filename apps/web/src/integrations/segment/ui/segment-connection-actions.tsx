@@ -7,9 +7,11 @@ import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { useDeleteIntegration } from '@/lib/client/mutations'
 import { saveSegmentConnectionFn } from '@/lib/server/functions/segment-integration'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function SegmentConnectionActions(props: { integrationId?: string; isConnected: boolean }) {
   const [incomingSecret, setIncomingSecret] = useState('')
+  const intl = useOptionalIntl()
   const [writeKey, setWriteKey] = useState('')
   const [outgoingEnabled, setOutgoingEnabled] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -21,12 +23,18 @@ export function SegmentConnectionActions(props: { integrationId?: string; isConn
     return (
       <>
         <Button variant="outline" size="sm" onClick={() => setConfirmOpen(true)}>
-          Disconnect
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.segment.disconnect',
+            defaultMessage: 'Disconnect',
+          })}
         </Button>
         <ConfirmDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title="Disconnect Segment?"
+          title={intl.formatMessage({
+            id: 'admin.settings.integrations.segment.disconnectTitle',
+            defaultMessage: 'Disconnect Segment?',
+          })}
           description="Inbound identify events and outbound membership sync will stop immediately."
           confirmLabel="Disconnect"
           isPending={deleteMutation.isPending}
@@ -41,7 +49,12 @@ export function SegmentConnectionActions(props: { integrationId?: string; isConn
   return (
     <div className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="segment-incoming-secret">Inbound signing secret</Label>
+        <Label htmlFor="segment-incoming-secret">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.segment.inboundSecret',
+            defaultMessage: 'Inbound signing secret',
+          })}
+        </Label>
         <Input
           id="segment-incoming-secret"
           type="password"
@@ -51,7 +64,12 @@ export function SegmentConnectionActions(props: { integrationId?: string; isConn
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="segment-write-key">Source write key (optional)</Label>
+        <Label htmlFor="segment-write-key">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.segment.writeKey',
+            defaultMessage: 'Source write key (optional)',
+          })}
+        </Label>
         <Input
           id="segment-write-key"
           type="password"
@@ -66,7 +84,10 @@ export function SegmentConnectionActions(props: { integrationId?: string; isConn
           onCheckedChange={(checked) => setOutgoingEnabled(checked === true)}
           data-in-label
         />
-        Push segment membership changes back to Segment
+        {intl.formatMessage({
+          id: 'admin.settings.integrations.segment.pushMembership',
+          defaultMessage: 'Push segment membership changes back to Segment',
+        })}
       </label>
       {error && (
         <p className="text-sm text-destructive" role="alert">

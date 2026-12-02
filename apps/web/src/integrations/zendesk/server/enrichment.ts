@@ -14,8 +14,18 @@ export async function zendeskContext(params: {
   if (!user) return null
 
   const fields = []
-  if (user.role) fields.push({ label: 'Role', value: user.role })
-  if (user.tags?.length) fields.push({ label: 'Tags', value: user.tags.join(', ') })
+  if (user.role)
+    fields.push({
+      label: 'Role',
+      labelId: 'admin.feedback.customerContext.field.role',
+      value: user.role,
+    })
+  if (user.tags?.length)
+    fields.push({
+      label: 'Tags',
+      labelId: 'admin.feedback.customerContext.field.tags',
+      value: user.tags.join(', '),
+    })
 
   return {
     provider: 'zendesk',

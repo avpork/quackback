@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input'
 import { SearchIcon, XIcon, Loader2Icon } from 'lucide-react'
 import { useAppContext } from './use-app-context'
 import { SidebarPostRow, type PostRowData } from './sidebar-post-row'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface SidebarSearchProps {
   linkedPostIds: Set<string>
@@ -18,6 +19,7 @@ export function SidebarSearch({
   onCreateFromSearch,
 }: SidebarSearchProps) {
   const { appFetch } = useAppContext()
+  const intl = useOptionalIntl()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<PostRowData[]>([])
   const [loading, setLoading] = useState(false)
@@ -76,7 +78,10 @@ export function SidebarSearch({
       <div className="relative">
         <SearchIcon className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search posts..."
+          placeholder={intl.formatMessage({
+            id: 'admin.zendesk.searchPlaceholder',
+            defaultMessage: 'Search posts...',
+          })}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-9 pl-8 pr-8 text-sm"
@@ -96,12 +101,15 @@ export function SidebarSearch({
           {loading ? (
             <div className="flex items-center justify-center py-4 text-sm text-muted-foreground">
               <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />
-              Searching...
+              {intl.formatMessage({
+                id: 'admin.zendesk.searching',
+                defaultMessage: 'Searching...',
+              })}
             </div>
           ) : results.length > 0 ? (
             <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Results
+                {intl.formatMessage({ id: 'admin.zendesk.results', defaultMessage: 'Results' })}
               </h3>
               <div className="space-y-2">
                 {results.map((post) => {
@@ -119,7 +127,10 @@ export function SidebarSearch({
             </div>
           ) : (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              No posts found for "{query}"
+              {intl.formatMessage(
+                { id: 'admin.zendesk.noResults', defaultMessage: 'No posts found for "{query}"' },
+                { query }
+              )}
             </p>
           )}
 
@@ -128,7 +139,13 @@ export function SidebarSearch({
               onClick={() => onCreateFromSearch(query.trim())}
               className="mt-3 flex w-full items-center justify-center rounded-lg border border-dashed p-3 text-sm text-muted-foreground hover:border-foreground/30 hover:text-foreground"
             >
-              + Create "{query.trim()}" as new post
+              {intl.formatMessage(
+                {
+                  id: 'admin.zendesk.createFromQuery',
+                  defaultMessage: '+ Create "{query}" as new post',
+                },
+                { query: query.trim() }
+              )}
             </button>
           )}
         </div>

@@ -28,6 +28,7 @@ import { WorkspaceDangerCard } from '@/components/admin/settings/workspace-dange
 import { WorkspaceIdentityCard } from '@/components/admin/settings/workspace-identity-card'
 import { readBatch } from '@/lib/client/queries/read-batch'
 import { useManagedFieldPaths, useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 const searchSchema = z.object({
@@ -51,6 +52,7 @@ export const Route = createFileRoute('/admin/settings/general')({
 })
 
 function GeneralSettingsPage() {
+  const intl = useOptionalIntl()
   const settings = useWorkspaceSettings()
   const managedFieldPaths = useManagedFieldPaths()
   const { cloudIdentity } = Route.useLoaderData()
@@ -138,8 +140,14 @@ function GeneralSettingsPage() {
       />
 
       <SettingsCard
-        title="Modules"
-        description="Choose the Quackback modules available to your team and customers."
+        title={intl.formatMessage({
+          id: 'admin.routes.general.modules',
+          defaultMessage: 'Modules',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.routes.general.modulesHint',
+          defaultMessage: 'Choose the Quackback modules available to your team and customers.',
+        })}
       >
         <SettingRows>
           {PRODUCT_DEFINITIONS.map((product) => {
@@ -155,7 +163,10 @@ function GeneralSettingsPage() {
                 control={
                   alwaysOn ? (
                     <Badge id={`product-${product.id}`} variant="secondary">
-                      Always on
+                      {intl.formatMessage({
+                        id: 'automation.agent.guidance.alwaysOn',
+                        defaultMessage: 'Always on',
+                      })}
                     </Badge>
                   ) : (
                     <Switch

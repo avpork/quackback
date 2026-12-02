@@ -13,6 +13,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+
+/** Catalog ids for the priority labels, keyed by value. */
+const PRIORITY_LABEL_IDS: Record<ConversationPriority, string> = {
+  none: 'inbox.priority.none',
+  low: 'inbox.priority.low',
+  medium: 'inbox.priority.medium',
+  high: 'inbox.priority.high',
+  urgent: 'inbox.priority.urgent',
+}
 
 /** A small colored dot for a conversation's priority (hidden for 'none'). */
 export function PriorityDot({
@@ -22,13 +32,22 @@ export function PriorityDot({
   priority: ConversationPriority
   className?: string
 }) {
+  const intl = useOptionalIntl()
   if (priority === 'none') return null
   const meta = priorityMeta(priority)
   return (
     <span
       className={cn('inline-block size-2 shrink-0 rounded-full', className)}
       style={{ backgroundColor: meta.color }}
-      aria-label={`${meta.label} priority`}
+      aria-label={intl.formatMessage(
+        { id: 'admin.inbox.priority.dotAria', defaultMessage: '{priority} priority' },
+        {
+          priority: intl.formatMessage({
+            id: PRIORITY_LABEL_IDS[priority],
+            defaultMessage: meta.label,
+          }),
+        }
+      )}
     />
   )
 }
@@ -45,6 +64,7 @@ export function PriorityMenuItems({
   selected?: ConversationPriority
   onSelect: (priority: ConversationPriority) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <>
       {PRIORITY_OPTIONS.map((opt) => (
@@ -57,7 +77,10 @@ export function PriorityMenuItems({
             className="inline-block size-2 shrink-0 rounded-full"
             style={{ backgroundColor: opt.color }}
           />
-          {opt.label}
+          {intl.formatMessage({
+            id: PRIORITY_LABEL_IDS[opt.value],
+            defaultMessage: opt.label,
+          })}
           {opt.value === selected && <CheckIcon className="ml-auto h-3.5 w-3.5 text-primary" />}
         </DropdownMenuItem>
       ))}
@@ -75,12 +98,19 @@ export const PriorityControl = memo(function PriorityControl({
   value: ConversationPriority
   onChanged?: () => void
 }) {
+  const intl = useOptionalIntl()
   const meta = priorityMeta(value)
   const mutation = useMutation({
     mutationFn: (priority: ConversationPriority) =>
       setConversationPriorityFn({ data: { conversationId, priority } }),
     onSuccess: () => onChanged?.(),
-    onError: () => toast.error('Failed to set priority'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.inbox.ticketControls.priorityFailed',
+          defaultMessage: 'Failed to set priority',
+        })
+      ),
   })
 
   return (
@@ -92,7 +122,12 @@ export const PriorityControl = memo(function PriorityControl({
           className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted"
         >
           <PriorityDot priority={value} />
-          {value === 'none' ? 'Priority' : meta.label}
+          {value === 'none'
+            ? intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })
+            : intl.formatMessage({
+                id: PRIORITY_LABEL_IDS[value],
+                defaultMessage: meta.label,
+              })}
           <ChevronDownIcon className="size-3.5" />
         </button>
       </DropdownMenuTrigger>

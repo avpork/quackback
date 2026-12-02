@@ -20,6 +20,7 @@ import {
 } from '@/components/admin/settings/integrations/status-sync-config'
 import { TicketStatusSyncConfig } from '@/components/admin/settings/integrations/ticket-status-sync-config'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   fetchAzureDevOpsProjectsFn,
   fetchAzureDevOpsWorkItemTypesFn,
@@ -43,7 +44,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'Create work item from new feedback',
+    labelId: 'admin.settings.integrations.azureDevOps.eventCreateLabel',
     description: 'Automatically create an Azure DevOps work item when new feedback is submitted',
+    descriptionId: 'admin.settings.integrations.azureDevOps.eventCreateHint',
   },
 ]
 
@@ -62,6 +65,7 @@ export function AzureDevOpsConfig({
   enabled,
 }: AzureDevOpsConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
 
   const { projectName: initialProjectName, workItemType: initialWorkItemType } = parseChannelId(
     (initialConfig.channelId as string) || ''
@@ -163,10 +167,16 @@ export function AzureDevOpsConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all Azure DevOps work item creation
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.enabledHint',
+              defaultMessage: 'Turn off to pause all Azure DevOps work item creation',
+            })}
           </p>
         </div>
         <Switch
@@ -179,7 +189,12 @@ export function AzureDevOpsConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="project-select">Project</Label>
+          <Label htmlFor="project-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.project',
+              defaultMessage: 'Project',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -188,7 +203,10 @@ export function AzureDevOpsConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingProjects ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {projectError ? (
@@ -203,10 +221,20 @@ export function AzureDevOpsConfig({
               {loadingProjects ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading projects...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.azureDevOps.loadingProjects',
+                      defaultMessage: 'Loading projects...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a project" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.azureDevOps.selectProject',
+                    defaultMessage: 'Select a project',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -222,12 +250,20 @@ export function AzureDevOpsConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New work items will be created in this project.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.projectHint',
+            defaultMessage: 'New work items will be created in this project.',
+          })}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="work-item-type-select">Work item type</Label>
+        <Label htmlFor="work-item-type-select">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.workItemType',
+            defaultMessage: 'Work item type',
+          })}
+        </Label>
         {workItemTypeError ? (
           <p className="text-sm text-destructive">{workItemTypeError}</p>
         ) : (
@@ -240,12 +276,25 @@ export function AzureDevOpsConfig({
               {loadingWorkItemTypes ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading work item types...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.azureDevOps.loadingWorkItemTypes',
+                      defaultMessage: 'Loading work item types...',
+                    })}
+                  </span>
                 </div>
               ) : (
                 <SelectValue
                   placeholder={
-                    selectedProject ? 'Select a work item type' : 'Select a project first'
+                    selectedProject
+                      ? intl.formatMessage({
+                          id: 'admin.settings.integrations.azureDevOps.selectWorkItemType',
+                          defaultMessage: 'Select a work item type',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.settings.integrations.azureDevOps.selectProjectFirst',
+                          defaultMessage: 'Select a project first',
+                        })
                   }
                 />
               )}
@@ -260,14 +309,25 @@ export function AzureDevOpsConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          The work item type used when creating items from feedback.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.workItemTypeHint',
+            defaultMessage: 'The work item type used when creating items from feedback.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
         <p className="text-xs text-muted-foreground">
-          Choose which events trigger work item creation
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.eventsHint',
+            defaultMessage: 'Choose which events trigger work item creation',
+          })}
         </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
@@ -276,8 +336,15 @@ export function AzureDevOpsConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -292,7 +359,12 @@ export function AzureDevOpsConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.azureDevOps.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

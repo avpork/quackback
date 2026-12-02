@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PortalNavEditor } from '@/components/admin/settings/branding/portal-nav-editor'
 import type { PortalNavItemConfig } from '@/lib/shared/types/settings'
 import type { PortalSection } from '@/lib/shared/custom-domains'
@@ -51,13 +52,17 @@ export function HeaderTabsSection({
   sectionHosts,
   linkSectionHosts,
 }: HeaderTabsSectionProps) {
+  const intl = useOptionalIntl()
   const nameId = useId()
   return (
     <div className="space-y-4">
       <LogoTiles workspaceName={headerName.trim() || workspaceName} {...logo} />
       <div className="space-y-1.5">
         <label htmlFor={nameId} className="text-[13px] font-medium">
-          Name in the header
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.header.nameInHeader',
+            defaultMessage: 'Name in the header',
+          })}
         </label>
         <Input
           id={nameId}
@@ -68,17 +73,32 @@ export function HeaderTabsSection({
           className="h-8"
         />
         <p className="text-xs text-muted-foreground">
-          Emails and sign-in use the workspace name, {workspaceName}. Change it in{' '}
-          <Link to="/admin/settings/general" className="underline underline-offset-2">
-            General
-          </Link>
-          .
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.header.workspaceNameNote',
+              defaultMessage:
+                'Emails and sign-in use the workspace name, {workspaceName}. Change it in <link>General</link>.',
+            },
+            {
+              workspaceName,
+              link: (chunks) => (
+                <Link to="/admin/settings/general" className="underline underline-offset-2">
+                  {chunks}
+                </Link>
+              ),
+            }
+          )}
         </p>
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between">
-          <span className="text-[13px] font-medium">Tabs</span>
+          <span className="text-[13px] font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.header.tabs',
+              defaultMessage: 'Tabs',
+            })}
+          </span>
         </div>
         <PortalNavEditor
           items={nav}
@@ -89,8 +109,11 @@ export function HeaderTabsSection({
           linkSectionHosts={linkSectionHosts}
         />
         <p className="text-xs text-muted-foreground">
-          A new link shows once it has an address. Renamed tabs show your text in every language.
-          The Help Center adds its own links on its pages.
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.header.tabsNote',
+            defaultMessage:
+              'A new link shows once it has an address. Renamed tabs show your text in every language. The Help Center adds its own links on its pages.',
+          })}
         </p>
       </div>
     </div>

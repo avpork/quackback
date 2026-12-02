@@ -21,6 +21,7 @@ import {
   type RequireApprovalLevel,
 } from '@/lib/shared/moderation-policy'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /**
  * Per-board moderation form (R4 design, standalone page).
@@ -41,25 +42,33 @@ const AUTOSAVE_DELAY_MS = 400
 
 interface ModerationRuleMeta {
   id: ModerationAxis
+  labelId: string
   label: string
-  sub: string
+  descriptionId: string
+  description: string
 }
 
 const MOD_RULES: readonly ModerationRuleMeta[] = [
   {
     id: 'anonPosts',
+    labelId: 'admin.settings.boards.moderation.anonPosts.label',
     label: 'Require approval for anonymous posts',
-    sub: 'Posts from visitors without an account wait for review before they appear.',
+    descriptionId: 'admin.settings.boards.moderation.anonPosts.description',
+    description: 'Posts from visitors without an account wait for review before they appear.',
   },
   {
     id: 'signedPosts',
+    labelId: 'admin.settings.boards.moderation.signedPosts.label',
     label: 'Require approval for signed-in posts',
-    sub: 'Posts from signed-in users wait for review before they appear.',
+    descriptionId: 'admin.settings.boards.moderation.signedPosts.description',
+    description: 'Posts from signed-in users wait for review before they appear.',
   },
   {
     id: 'comments',
+    labelId: 'admin.settings.boards.moderation.comments.label',
     label: 'Require approval for new comments',
-    sub: 'Comments wait for review before they appear under a post.',
+    descriptionId: 'admin.settings.boards.moderation.comments.description',
+    description: 'Comments wait for review before they appear under a post.',
   },
 ] as const
 
@@ -77,6 +86,7 @@ interface BoardModerationFormProps {
 type ModerationShape = BoardAccess['moderation']
 
 export function BoardModerationForm({ board }: BoardModerationFormProps) {
+  const intl = useOptionalIntl()
   const mutation = useUpdateBoardAccess()
   const canOpenModeration = useCanOpenSettingsPage('/admin/settings/moderation')
 
@@ -136,11 +146,28 @@ export function BoardModerationForm({ board }: BoardModerationFormProps) {
         <div className="flex-1 text-[13px] text-foreground/90">
           {anyOverridden ? (
             <>
-              This board <span className="font-medium text-primary">overrides</span> some workspace
-              defaults.
+              {intl.formatMessage({
+                id: 'admin.settings.boards.moderation.thisBoard',
+                defaultMessage: 'This board',
+              })}{' '}
+              <span className="font-medium text-primary">
+                {intl.formatMessage({
+                  id: 'admin.settings.boards.moderation.overrides',
+                  defaultMessage: 'overrides',
+                })}
+              </span>{' '}
+              {intl.formatMessage({
+                id: 'admin.settings.boards.moderation.overridesTail',
+                defaultMessage: 'some workspace defaults.',
+              })}
             </>
           ) : (
-            <>Inheriting all workspace defaults.</>
+            <>
+              {intl.formatMessage({
+                id: 'admin.settings.boards.moderation.inheriting',
+                defaultMessage: 'Inheriting all workspace defaults.',
+              })}
+            </>
           )}
         </div>
         {canOpenModeration && (
@@ -148,7 +175,10 @@ export function BoardModerationForm({ board }: BoardModerationFormProps) {
             to="/admin/settings/moderation"
             className={`${INLINE_LINK} text-[13px] whitespace-nowrap`}
           >
-            Workspace moderation →
+            {intl.formatMessage({
+              id: 'admin.settings.boards.moderation.workspaceModeration',
+              defaultMessage: 'Workspace moderation →',
+            })}
           </Link>
         )}
       </div>
@@ -168,9 +198,15 @@ export function BoardModerationForm({ board }: BoardModerationFormProps) {
       </SettingRows>
 
       <p className="pt-2 text-[13px] text-muted-foreground">
-        Held posts and comments appear in the{' '}
+        {intl.formatMessage({
+          id: 'admin.settings.boards.moderation.heldPrefix',
+          defaultMessage: 'Held posts and comments appear in the',
+        })}{' '}
         <Link to="/admin/feedback/moderation" className={INLINE_LINK}>
-          review queue
+          {intl.formatMessage({
+            id: 'admin.settings.boards.moderation.reviewQueue',
+            defaultMessage: 'review queue',
+          })}
         </Link>
         .
       </p>
@@ -188,24 +224,56 @@ interface ModerationRuleRowProps {
 }
 
 function ModerationRuleRow({ rule, value, workspaceDefault, onChange }: ModerationRuleRowProps) {
+  const intl = useOptionalIntl()
   const options: ReadonlyArray<{ value: ModerationRuleValue; label: string }> = [
-    { value: 'inherit', label: `Inherit (${workspaceDefault === 'on' ? 'On' : 'Off'})` },
-    { value: 'on', label: 'On' },
-    { value: 'off', label: 'Off' },
+    {
+      value: 'inherit',
+      label: intl.formatMessage(
+        {
+          id: 'admin.settings.boards.moderation.inheritOption',
+          defaultMessage: 'Inherit ({state})',
+        },
+        {
+          state:
+            workspaceDefault === 'on'
+              ? intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.detail.on',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.detail.off',
+                }),
+        }
+      ),
+    },
+    {
+      value: 'on',
+      label: intl.formatMessage({ id: 'admin.settings.security.identityProviders.detail.on' }),
+    },
+    {
+      value: 'off',
+      label: intl.formatMessage({ id: 'admin.settings.security.identityProviders.detail.off' }),
+    },
   ]
+  const ruleLabel = intl.formatMessage({ id: rule.labelId, defaultMessage: rule.label })
   return (
     <SettingRow
-      label={rule.label}
-      description={rule.sub}
+      label={ruleLabel}
+      description={intl.formatMessage({
+        id: rule.descriptionId,
+        defaultMessage: rule.description,
+      })}
       badge={
         value !== 'inherit' ? (
           <Badge variant="outline" size="sm">
-            Override
+            {intl.formatMessage({
+              id: 'admin.settings.boards.moderation.override',
+              defaultMessage: 'Override',
+            })}
           </Badge>
         ) : undefined
       }
       control={
-        <SegmentedControl label={rule.label} options={options} value={value} onChange={onChange} />
+        <SegmentedControl label={ruleLabel} options={options} value={value} onChange={onChange} />
       }
     />
   )

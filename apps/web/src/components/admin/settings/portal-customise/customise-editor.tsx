@@ -18,6 +18,7 @@ import {
   SunIcon,
 } from '@heroicons/react/24/solid'
 import { Button, NewTabHint } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useStableCallback } from '@/lib/client/hooks/use-stable-callback'
 import {
   Select,
@@ -155,6 +156,7 @@ export function CustomiseEditor({
   canChangeIcon = false,
   takeLinkedImport,
 }: CustomiseEditorProps) {
+  const intl = useOptionalIntl()
   const editor = usePortalEditor(loaded)
   const { draft, baseline, update } = editor
   // The look the preview shows: the draft, or Before or Live to compare with.
@@ -322,8 +324,19 @@ export function CustomiseEditor({
   }, [quietly, stepForward])
   const resetTheme = useCallback(() => {
     update((d) => editTheme.setCssText(d, buildInitialCss('', {})))
-    toast('Default theme restored.', { action: { label: 'Undo', onClick: undo } })
-  }, [update, undo])
+    toast(
+      intl.formatMessage({
+        id: 'admin.settings.portalCustomise.toast.defaultThemeRestored',
+        defaultMessage: 'Default theme restored.',
+      }),
+      {
+        action: {
+          label: intl.formatMessage({ id: 'admin.team.addPeople.undo', defaultMessage: 'Undo' }),
+          onClick: undo,
+        },
+      }
+    )
+  }, [update, undo, intl])
 
   // ---- Keyboard: publish, undo, redo ----
   useEditorShortcuts(editor.publish, undo, redo)
@@ -481,7 +494,18 @@ export function CustomiseEditor({
   const discard = useStableCallback(() => {
     quietly()
     editor.discard()
-    toast('Changes discarded.', { action: { label: 'Undo', onClick: undo } })
+    toast(
+      intl.formatMessage({
+        id: 'admin.settings.portalCustomise.toast.changesDiscarded',
+        defaultMessage: 'Changes discarded.',
+      }),
+      {
+        action: {
+          label: intl.formatMessage({ id: 'admin.team.addPeople.undo', defaultMessage: 'Undo' }),
+          onClick: undo,
+        },
+      }
+    )
   })
   const publish = useStableCallback(() => void editor.publish())
   const togglePreviewMode = useCallback(
@@ -513,10 +537,18 @@ export function CustomiseEditor({
           )}
         >
           <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 pb-6', chatOpen && 'hidden')}>
-            <GroupLabel>Whole portal</GroupLabel>
+            <GroupLabel>
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.group.wholePortal',
+                defaultMessage: 'Whole portal',
+              })}
+            </GroupLabel>
             <PanelSection
               id="import"
-              title="Import your brand"
+              title={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.section.importYourBrand',
+                defaultMessage: 'Import your brand',
+              })}
               open={open}
               onToggle={openSection}
               changed={false}
@@ -539,7 +571,10 @@ export function CustomiseEditor({
             </PanelSection>
             <PanelSection
               id="colours"
-              title="Colours"
+              title={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.section.colours',
+                defaultMessage: 'Colours',
+              })}
               open={open}
               onToggle={openSection}
               changed={changed('colours')}
@@ -565,7 +600,10 @@ export function CustomiseEditor({
             </PanelSection>
             <PanelSection
               id="font"
-              title="Font and shape"
+              title={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.section.fontAndShape',
+                defaultMessage: 'Font and shape',
+              })}
               open={open}
               onToggle={openSection}
               changed={changed('font')}
@@ -591,7 +629,10 @@ export function CustomiseEditor({
             </PanelSection>
             <PanelSection
               id="header"
-              title="Header and tabs"
+              title={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.section.headerAndTabs',
+                defaultMessage: 'Header and tabs',
+              })}
               open={open}
               onToggle={openSection}
               changed={changed('header')}
@@ -612,7 +653,10 @@ export function CustomiseEditor({
             </PanelSection>
             <PanelSection
               id="css"
-              title="Advanced CSS"
+              title={intl.formatMessage({
+                id: 'admin.settings.portalCustomise.advancedCss.title',
+                defaultMessage: 'Advanced CSS',
+              })}
               open={open}
               onToggle={openSection}
               changed={changed('css')}
@@ -624,12 +668,19 @@ export function CustomiseEditor({
             {page ? (
               <>
                 <GroupLabel>
-                  This page <span className="font-normal text-foreground">· {page.label}</span>
+                  {intl.formatMessage({
+                    id: 'admin.settings.portalCustomise.group.thisPage',
+                    defaultMessage: 'This page',
+                  })}{' '}
+                  <span className="font-normal text-foreground">· {page.label}</span>
                 </GroupLabel>
                 {page.section === 'welcome' ? (
                   <PanelSection
                     id="welcome"
-                    title="Welcome message"
+                    title={intl.formatMessage({
+                      id: 'admin.settings.portalCustomise.section.welcomeMessage',
+                      defaultMessage: 'Welcome message',
+                    })}
                     open={open}
                     onToggle={openSection}
                     changed={changed('welcome')}
@@ -641,7 +692,10 @@ export function CustomiseEditor({
                   draft.helpCenter ? (
                     <PanelSection
                       id="hc-home"
-                      title="Help Center home"
+                      title={intl.formatMessage({
+                        id: 'admin.settings.portalCustomise.section.helpCenterHome',
+                        defaultMessage: 'Help Center home',
+                      })}
                       open={open}
                       onToggle={openSection}
                       changed={changed('hc-home')}
@@ -651,7 +705,11 @@ export function CustomiseEditor({
                     </PanelSection>
                   ) : (
                     <p className="py-3 text-xs text-muted-foreground">
-                      The Help Center home is set by people who manage the Help Center.
+                      {intl.formatMessage({
+                        id: 'admin.settings.portalCustomise.helpCenter.managedNote',
+                        defaultMessage:
+                          'The Help Center home is set by people who manage the Help Center.',
+                      })}
                     </p>
                   )
                 ) : (
@@ -793,10 +851,14 @@ const MobileViewTabs = memo(function MobileViewTabs({
   view: 'edit' | 'preview'
   onView: (view: 'edit' | 'preview') => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div
       role="tablist"
-      aria-label="Customise"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.customise',
+        defaultMessage: 'Customise',
+      })}
       className="flex h-10 shrink-0 items-stretch border-b border-border px-3 md:hidden"
     >
       {(['edit', 'preview'] as const).map((id) => (
@@ -813,7 +875,15 @@ const MobileViewTabs = memo(function MobileViewTabs({
               : 'border-transparent text-muted-foreground'
           )}
         >
-          {id === 'edit' ? 'Edit' : 'Preview'}
+          {id === 'edit'
+            ? intl.formatMessage({
+                id: 'admin.settings.portalCustomise.mobile.edit',
+                defaultMessage: 'Edit',
+              })
+            : intl.formatMessage({
+                id: 'admin.settings.portalCustomise.mobile.preview',
+                defaultMessage: 'Preview',
+              })}
         </button>
       ))}
     </div>
@@ -844,6 +914,7 @@ function PanelSection({
 }) {
   const isOpen = open === id
   const panelId = `customise-section-${id}`
+  const intl = useOptionalIntl()
   return (
     <section className="border-b border-border" data-section={id}>
       <button
@@ -855,7 +926,13 @@ function PanelSection({
       >
         <span className="text-sm font-medium">{title}</span>
         {changed ? (
-          <span className="size-1.5 rounded-full bg-primary" aria-label="Changed" />
+          <span
+            className="size-1.5 rounded-full bg-primary"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.portalCustomise.section.changed',
+              defaultMessage: 'Changed',
+            })}
+          />
         ) : null}
         <span className="ms-auto flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
           <span className="truncate">{value}</span>
@@ -875,10 +952,30 @@ function PanelSection({
   )
 }
 
-const DEVICES: Array<{ value: PreviewDevice; label: string; icon: typeof ComputerDesktopIcon }> = [
-  { value: 'desktop', label: 'Desktop', icon: ComputerDesktopIcon },
-  { value: 'tablet', label: 'Tablet', icon: DeviceTabletIcon },
-  { value: 'mobile', label: 'Mobile', icon: DevicePhoneMobileIcon },
+const DEVICES: Array<{
+  value: PreviewDevice
+  labelId: string
+  label: string
+  icon: typeof ComputerDesktopIcon
+}> = [
+  {
+    value: 'desktop',
+    labelId: 'admin.settings.portalCustomise.device.desktop',
+    label: 'Desktop',
+    icon: ComputerDesktopIcon,
+  },
+  {
+    value: 'tablet',
+    labelId: 'admin.settings.portalCustomise.device.tablet',
+    label: 'Tablet',
+    icon: DeviceTabletIcon,
+  },
+  {
+    value: 'mobile',
+    labelId: 'admin.settings.portalCustomise.device.mobile',
+    label: 'Mobile',
+    icon: DevicePhoneMobileIcon,
+  },
 ]
 
 /** Page, device, Before/After/Live, light or dark, the zoom, and the live portal. */
@@ -917,6 +1014,7 @@ function CanvasToolbar({
   canLive: boolean
   onView: (view: CompareView) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-background px-3 md:gap-3">
       <PagePicker pages={pages} pageId={pageId} onPage={onPage} />
@@ -931,7 +1029,13 @@ function CanvasToolbar({
       />
       {fit ? (
         <span className="text-xs tabular-nums text-muted-foreground max-md:hidden">
-          {fit.width}px · {Math.round(fit.scale * 100)}%
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.portalCustomise.canvas.zoom',
+              defaultMessage: '{width}px · {scale}%',
+            },
+            { width: fit.width, scale: Math.round(fit.scale * 100) }
+          )}
         </span>
       ) : null}
       <LivePortalLink />
@@ -948,9 +1052,16 @@ const PagePicker = memo(function PagePicker({
   pageId: CustomisePageId
   onPage: (id: CustomisePageId) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <Select value={pageId} onValueChange={(id) => onPage(id as CustomisePageId)}>
-      <SelectTrigger className="h-8 w-32 md:w-40" aria-label="Page">
+      <SelectTrigger
+        className="h-8 w-32 md:w-40"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.canvas.page',
+          defaultMessage: 'Page',
+        })}
+      >
         <SelectValue>{pages.find((p) => p.id === pageId)?.label}</SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -971,6 +1082,7 @@ const DevicePicker = memo(function DevicePicker({
   device: PreviewDevice
   onDevice: (device: PreviewDevice) => void
 }) {
+  const intl = useOptionalIntl()
   const onDeviceKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
     if (!step) return
@@ -983,11 +1095,14 @@ const DevicePicker = memo(function DevicePicker({
   return (
     <div
       role="radiogroup"
-      aria-label="Device"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.portalCustomise.canvas.device',
+        defaultMessage: 'Device',
+      })}
       onKeyDown={onDeviceKey}
       className="flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5"
     >
-      {DEVICES.map(({ value, label, icon: Icon }) => {
+      {DEVICES.map(({ value, labelId, label, icon: Icon }) => {
         const selected = value === device
         return (
           <Tooltip key={value}>
@@ -996,7 +1111,7 @@ const DevicePicker = memo(function DevicePicker({
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                aria-label={label}
+                aria-label={intl.formatMessage({ id: labelId, defaultMessage: label })}
                 data-device={value}
                 tabIndex={selected ? 0 : -1}
                 onClick={() => onDevice(value)}
@@ -1010,7 +1125,9 @@ const DevicePicker = memo(function DevicePicker({
                 <Icon className="size-4" aria-hidden="true" />
               </button>
             </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
+            <TooltipContent>
+              {intl.formatMessage({ id: labelId, defaultMessage: label })}
+            </TooltipContent>
           </Tooltip>
         )
       })}
@@ -1027,14 +1144,27 @@ const PreviewModeToggle = memo(function PreviewModeToggle({
   forcedMode: 'light' | 'dark' | null
   onToggleMode: () => void
 }) {
+  const intl = useOptionalIntl()
   const ModeIcon = previewMode === 'dark' ? MoonIcon : SunIcon
   const modeLabel = forcedMode
     ? forcedMode === 'dark'
-      ? 'Always dark'
-      : 'Always light'
+      ? intl.formatMessage({
+          id: 'admin.settings.portalCustomise.previewMode.alwaysDark',
+          defaultMessage: 'Always dark',
+        })
+      : intl.formatMessage({
+          id: 'admin.settings.portalCustomise.previewMode.alwaysLight',
+          defaultMessage: 'Always light',
+        })
     : previewMode === 'dark'
-      ? 'Preview in light mode'
-      : 'Preview in dark mode'
+      ? intl.formatMessage({
+          id: 'admin.settings.portalCustomise.previewMode.previewInLight',
+          defaultMessage: 'Preview in light mode',
+        })
+      : intl.formatMessage({
+          id: 'admin.settings.portalCustomise.previewMode.previewInDark',
+          defaultMessage: 'Preview in dark mode',
+        })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -1057,9 +1187,18 @@ const PreviewModeToggle = memo(function PreviewModeToggle({
 })
 
 const LivePortalLink = memo(function LivePortalLink() {
+  const intl = useOptionalIntl()
   return (
     <Button variant="ghost" size="icon-sm" asChild className="ms-auto">
-      <a href="/" target="_blank" rel="noopener noreferrer" aria-label="Open the live portal">
+      <a
+        href="/"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.livePortal.open',
+          defaultMessage: 'Open the live portal',
+        })}
+      >
         <ArrowTopRightOnSquareIcon className="size-4" aria-hidden="true" />
         <NewTabHint />
       </a>

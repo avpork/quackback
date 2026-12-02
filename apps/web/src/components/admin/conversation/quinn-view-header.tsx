@@ -2,15 +2,20 @@ import { Link } from '@tanstack/react-router'
 import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 type QuinnBucket = 'resolved' | 'escalated' | 'pending'
 
 /** Quinn-view outcome sub-filter. */
-const QUINN_BUCKETS: { value: QuinnBucket | undefined; label: string }[] = [
-  { value: undefined, label: 'All' },
-  { value: 'pending', label: 'Pending' },
-  { value: 'escalated', label: 'Escalated' },
-  { value: 'resolved', label: 'Resolved' },
+const QUINN_BUCKETS: {
+  value: QuinnBucket | undefined
+  labelId: string
+  label: string
+}[] = [
+  { value: undefined, labelId: 'inbox.filter.all', label: 'All' },
+  { value: 'pending', labelId: 'admin.inbox.aiOutcome.pending', label: 'Pending' },
+  { value: 'escalated', labelId: 'admin.inbox.aiOutcome.escalated', label: 'Escalated' },
+  { value: 'resolved', labelId: 'admin.inbox.resolved', label: 'Resolved' },
 ]
 
 /**
@@ -27,6 +32,7 @@ export function QuinnViewHeader({
   onChange: (value?: QuinnBucket) => void
 }) {
   const canConfigure = usePermission(PERMISSIONS.AI_CUSTOMER_MANAGE)
+  const intl = useOptionalIntl()
   const countFor = (v?: QuinnBucket): number | undefined => {
     if (!counts) return undefined
     return v ? counts[v] : counts.resolved + counts.escalated + counts.pending
@@ -48,7 +54,7 @@ export function QuinnViewHeader({
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            {b.label}
+            {intl.formatMessage({ id: b.labelId, defaultMessage: b.label })}
             {n != null && <span className="tabular-nums opacity-70">{n}</span>}
           </button>
         )
@@ -58,7 +64,10 @@ export function QuinnViewHeader({
           to="/admin/settings/agent"
           className="ms-auto rounded-full px-2.5 py-1 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          Configure the agent
+          {intl.formatMessage({
+            id: 'admin.inbox.quinn.configureAgent',
+            defaultMessage: 'Configure the agent',
+          })}
         </Link>
       )}
     </div>

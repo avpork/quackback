@@ -9,6 +9,7 @@ import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { TimeAgo } from '@/components/ui/time-ago'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { GitHubConnectionActions } from '@/integrations/github/ui/github-connection-actions'
 import { githubChannelStatusQuery } from '@/integrations/github/ui/github-channel-status-query'
 import { useSetGitHubInbox } from '@/integrations/github/ui/use-github-inbox'
@@ -16,6 +17,7 @@ import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 
 export function GitHubChannelPage() {
+  const intl = useOptionalIntl()
   const query = useQuery(githubChannelStatusQuery())
   const setInbox = useSetGitHubInbox()
   // Connecting GitHub and its integration page need integration.manage.
@@ -32,10 +34,19 @@ export function GitHubChannelPage() {
   return (
     <SettingsPage
       page="/admin/settings/channels/github"
-      description="Issues as conversations."
+      description={intl.formatMessage({
+        id: 'admin.settings.email.githubPageDescription',
+        defaultMessage: 'Issues as conversations.',
+      })}
       crumbs={[
         moduleCrumb('/admin/settings/support'),
-        { label: 'Channels', to: '/admin/settings/channels' },
+        {
+          label: intl.formatMessage({
+            id: 'admin.automation.builder.channels',
+            defaultMessage: 'Channels',
+          }),
+          to: '/admin/settings/channels',
+        },
       ]}
     >
       {attention && status?.lastError && (
@@ -43,18 +54,25 @@ export function GitHubChannelPage() {
           <ExclamationTriangleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
           <div className="min-w-0">
             <p className="text-xs font-medium text-destructive">
-              Comments may not be reaching the inbox
+              {intl.formatMessage({
+                id: 'admin.settings.email.commentsNotReachingInbox',
+                defaultMessage: 'Comments may not be reaching the inbox',
+              })}
             </p>
             <p className="mt-0.5 text-xs text-destructive/90">
               {status.lastError}
               {canManageIntegration && (
                 <>
+                  {' '}
                   <Link
                     to="/admin/settings/integrations/$type"
                     params={{ type: 'github' }}
                     className="font-medium underline"
                   >
-                    Manage integration
+                    {intl.formatMessage({
+                      id: 'admin.settings.email.manageIntegration',
+                      defaultMessage: 'Manage integration',
+                    })}
                   </Link>
                 </>
               )}
@@ -67,7 +85,11 @@ export function GitHubChannelPage() {
         <SettingsCard>
           <div className="flex flex-col items-start gap-4">
             <p className="text-sm">
-              Connect a GitHub account to bring issues and comments into the inbox as conversations.
+              {intl.formatMessage({
+                id: 'admin.settings.email.githubConnectPrompt',
+                defaultMessage:
+                  'Connect a GitHub account to bring issues and comments into the inbox as conversations.',
+              })}
             </p>
             {canManageIntegration && (
               <GitHubConnectionActions
@@ -76,26 +98,54 @@ export function GitHubChannelPage() {
               />
             )}
             <p className="text-xs text-muted-foreground">
-              One connection per workspace, shared with the Feedback tracker integration.
+              {intl.formatMessage({
+                id: 'admin.settings.email.githubOneConnection',
+                defaultMessage:
+                  'One connection per workspace, shared with the Feedback tracker integration.',
+              })}
             </p>
           </div>
         </SettingsCard>
       ) : (
         <>
-          <SettingsCard title="Connection">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.connectionCard.title',
+              defaultMessage: 'Connection',
+            })}
+          >
             <SettingRows>
               <SettingRow
-                label={status?.repo ?? 'No repository'}
+                label={
+                  status?.repo ??
+                  intl.formatMessage({
+                    id: 'admin.settings.email.noRepository',
+                    defaultMessage: 'No repository',
+                  })
+                }
                 description={
                   status?.username
-                    ? `Connected as @${status.username}, shared with the Feedback tracker`
-                    : 'Shared with the Feedback tracker'
+                    ? intl.formatMessage(
+                        {
+                          id: 'admin.settings.email.connectedAs',
+                          defaultMessage:
+                            'Connected as @{username}, shared with the Feedback tracker',
+                        },
+                        { username: status.username }
+                      )
+                    : intl.formatMessage({
+                        id: 'admin.settings.email.sharedWithTracker',
+                        defaultMessage: 'Shared with the Feedback tracker',
+                      })
                 }
                 control={
                   canManageIntegration ? (
                     <Button variant="ghost" size="sm" asChild>
                       <Link to="/admin/settings/integrations/$type" params={{ type: 'github' }}>
-                        Manage integration
+                        {intl.formatMessage({
+                          id: 'admin.settings.email.manageIntegration',
+                          defaultMessage: 'Manage integration',
+                        })}
                         <ArrowTopRightOnSquareIcon className="size-3.5" />
                       </Link>
                     </Button>
@@ -105,11 +155,23 @@ export function GitHubChannelPage() {
             </SettingRows>
           </SettingsCard>
 
-          <SettingsCard title="Inbox">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'admin.settings.email.inboxTitle',
+              defaultMessage: 'Inbox',
+            })}
+          >
             <SettingRows>
               <SettingRow
-                label="Open issues and comments in the inbox"
-                description="New issues start conversations. Replies post as public comments on the issue."
+                label={intl.formatMessage({
+                  id: 'admin.settings.email.openIssuesInInbox',
+                  defaultMessage: 'Open issues and comments in the inbox',
+                })}
+                description={intl.formatMessage({
+                  id: 'admin.settings.email.githubInboxDescription',
+                  defaultMessage:
+                    'New issues start conversations. Replies post as public comments on the issue.',
+                })}
                 htmlFor="github-inbox"
                 control={
                   <Switch
@@ -123,15 +185,42 @@ export function GitHubChannelPage() {
             </SettingRows>
           </SettingsCard>
 
-          <SettingsCard title="Sync">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'admin.settings.email.syncTitle',
+              defaultMessage: 'Sync',
+            })}
+          >
             <SettingRows>
               <SettingRow
-                label="Last sent"
-                control={<SyncTime at={status?.lastOutboundAt} emptyLabel="No deliveries yet" />}
+                label={intl.formatMessage({
+                  id: 'admin.settings.email.lastSent',
+                  defaultMessage: 'Last sent',
+                })}
+                control={
+                  <SyncTime
+                    at={status?.lastOutboundAt}
+                    emptyLabel={intl.formatMessage({
+                      id: 'admin.settings.integrations.health.noDeliveriesYet',
+                      defaultMessage: 'No deliveries yet',
+                    })}
+                  />
+                }
               />
               <SettingRow
-                label="Last received"
-                control={<SyncTime at={status?.lastInboundAt} emptyLabel="None received" />}
+                label={intl.formatMessage({
+                  id: 'admin.settings.email.lastReceived',
+                  defaultMessage: 'Last received',
+                })}
+                control={
+                  <SyncTime
+                    at={status?.lastInboundAt}
+                    emptyLabel={intl.formatMessage({
+                      id: 'admin.settings.integrations.health.noneReceived',
+                      defaultMessage: 'None received',
+                    })}
+                  />
+                }
               />
             </SettingRows>
           </SettingsCard>

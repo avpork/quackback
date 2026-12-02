@@ -7,6 +7,7 @@
 import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { StateBadge } from '@/components/shared/state-badge'
 import { PERMISSIONS } from '@/lib/shared/permissions'
@@ -38,6 +39,7 @@ export function SectionDomainCard({
   /** Holds settings.custom_domain: may change it on Settings > Portal, Custom domains. */
   canManage: boolean
 }) {
+  const intl = useOptionalIntl()
   const entry = map[section]
   const state = entry ? sectionDomainState(entry) : null
   const note = entry ? (notAnsweringNote(entry) ?? reachWarningNote(entry)) : null
@@ -47,7 +49,10 @@ export function SectionDomainCard({
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm">
         <span className="flex flex-col gap-0.5">
           <span className="flex items-center gap-2 font-medium">
-            Custom domain
+            {intl.formatMessage({
+              id: 'admin.settings.domains.customDomainLabel',
+              defaultMessage: 'Custom domain',
+            })}
             {state === 'pending' && <StateBadge state="pending" />}
             {state === 'not-answering' && <StateBadge state="attention" />}
           </span>
@@ -63,7 +68,10 @@ export function SectionDomainCard({
               search={CUSTOM_DOMAINS_LINK.search}
               className={`${INLINE_LINK} text-[13px]`}
             >
-              Custom domains
+              {intl.formatMessage({
+                id: 'ask.destination.settings_portal_custom-domains',
+                defaultMessage: 'Custom domains',
+              })}
             </Link>
           )}
         </span>

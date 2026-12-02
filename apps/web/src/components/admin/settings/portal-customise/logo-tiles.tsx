@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { TrashIcon } from '@heroicons/react/20/solid'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ImageCropper } from '@/components/ui/image-cropper'
 import { cn } from '@/lib/shared/utils'
 import { nameInitial } from '@/lib/shared/utils/initial'
@@ -81,6 +82,7 @@ export function LogoTiles({
   onShowIconAndName,
   onRemoveLogo,
 }: LogoTilesProps) {
+  const intl = useOptionalIntl()
   const logoInput = useRef<HTMLInputElement>(null)
   const darkInput = useRef<HTMLInputElement>(null)
   const iconInput = useRef<HTMLInputElement>(null)
@@ -178,12 +180,26 @@ export function LogoTiles({
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
-        <Artwork label="Logo" hint="Your full logo">
+        <Artwork
+          label={intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.signIn.logo',
+            defaultMessage: 'Logo',
+          })}
+          hint={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.logo.fullLogoHint',
+            defaultMessage: 'Your full logo',
+          })}
+        >
           <ArtworkFrame>
             {logoSrc ? (
               <img src={logoSrc} alt="" className={cn(WIDE_LOGO_CLASS, 'h-6 max-w-full')} />
             ) : (
-              <span className="text-xs text-muted-foreground">None yet</span>
+              <span className="text-xs text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.logo.noneYet',
+                  defaultMessage: 'None yet',
+                })}
+              </span>
             )}
           </ArtworkFrame>
           <div className="flex items-center gap-1">
@@ -201,7 +217,10 @@ export function LogoTiles({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Remove logo"
+                aria-label={intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.logo.removeLogo',
+                  defaultMessage: 'Remove logo',
+                })}
                 onClick={onRemoveLogo}
               >
                 <TrashIcon className="size-4" aria-hidden="true" />
@@ -210,7 +229,16 @@ export function LogoTiles({
           </div>
         </Artwork>
 
-        <Artwork label="Icon" hint="Square, for small places">
+        <Artwork
+          label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.asset.icon',
+            defaultMessage: 'Icon',
+          })}
+          hint={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.logo.iconHint',
+            defaultMessage: 'Square, for small places',
+          })}
+        >
           <ArtworkFrame>{iconMark}</ArtworkFrame>
           {canChangeIcon ? (
             <div className="flex items-center gap-1">
@@ -226,16 +254,35 @@ export function LogoTiles({
             </div>
           ) : (
             <p className="text-[11px] leading-tight text-muted-foreground">
-              Only an owner can change the icon.
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.logo.ownerOnly',
+                defaultMessage: 'Only an owner can change the icon.',
+              })}
             </p>
           )}
         </Artwork>
       </div>
 
       {logo.wideKey ? (
-        <div role="group" aria-label="Dark mode version" className="space-y-1.5">
+        <div
+          role="group"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.logo.darkModeVersion',
+            defaultMessage: 'Dark mode version',
+          })}
+          className="space-y-1.5"
+        >
           <span className="text-[13px] font-medium">
-            Dark mode version <span className="font-normal text-muted-foreground">Optional</span>
+            {intl.formatMessage({
+              id: 'admin.settings.portalCustomise.logo.darkModeVersion',
+              defaultMessage: 'Dark mode version',
+            })}{' '}
+            <span className="font-normal text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.logo.optional',
+                defaultMessage: 'Optional',
+              })}
+            </span>
           </span>
           {darkSrc ? (
             <div
@@ -250,12 +297,17 @@ export function LogoTiles({
                 className="ms-auto h-7"
                 onClick={onRemoveDark}
               >
-                Remove
+                {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
               </Button>
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-md border border-dashed border-border px-2.5 py-1.5 text-xs text-muted-foreground">
-              <span className="min-w-0 flex-1">Uses the logo above until you add one</span>
+              <span className="min-w-0 flex-1">
+                {intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.logo.usesLogoAbove',
+                  defaultMessage: 'Uses the logo above until you add one',
+                })}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
@@ -270,27 +322,57 @@ export function LogoTiles({
           )}
           {hardToSee ? (
             <p role="status" className="text-xs text-warning">
-              Your logo is hard to see in dark mode. Add a dark mode version.
+              {intl.formatMessage({
+                id: 'admin.settings.portalCustomise.logo.hardToSee',
+                defaultMessage: 'Your logo is hard to see in dark mode. Add a dark mode version.',
+              })}
             </p>
           ) : null}
         </div>
       ) : null}
 
-      <div role="group" aria-label="In the header" className="space-y-1.5">
-        <span className="text-[13px] font-medium">In the header</span>
+      <div
+        role="group"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.logo.inTheHeader',
+          defaultMessage: 'In the header',
+        })}
+        className="space-y-1.5"
+      >
+        <span className="text-[13px] font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.portalCustomise.logo.inTheHeader',
+            defaultMessage: 'In the header',
+          })}
+        </span>
         <div className="grid grid-cols-2 gap-2">
           <Tile
-            title="Logo"
+            title={intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.signIn.logo',
+              defaultMessage: 'Logo',
+            })}
             pressed={showsLogo}
             onClick={() => (logo.wideKey ? onShowLogo() : logoInput.current?.click())}
           >
             {logoSrc ? (
               <img src={logoSrc} alt="" className={cn(WIDE_LOGO_CLASS, 'h-5 max-w-full')} />
             ) : (
-              <span className="text-xs text-muted-foreground">Your logo</span>
+              <span className="text-xs text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.portalCustomise.logo.yourLogo',
+                  defaultMessage: 'Your logo',
+                })}
+              </span>
             )}
           </Tile>
-          <Tile title="Icon and name" pressed={!showsLogo} onClick={onShowIconAndName}>
+          <Tile
+            title={intl.formatMessage({
+              id: 'admin.settings.portalCustomise.logo.iconAndName',
+              defaultMessage: 'Icon and name',
+            })}
+            pressed={!showsLogo}
+            onClick={onShowIconAndName}
+          >
             {iconMark}
             <span className="truncate text-xs font-semibold">{workspaceName}</span>
           </Tile>
@@ -302,13 +384,21 @@ export function LogoTiles({
           {refusal}
         </p>
       ) : null}
-      <p className="text-xs text-muted-foreground">Both go live when you publish.</p>
+      <p className="text-xs text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.settings.portalCustomise.logo.bothGoLive',
+          defaultMessage: 'Both go live when you publish.',
+        })}
+      </p>
 
       <input
         ref={logoInput}
         type="file"
         accept={LOGO_TYPES.join(',')}
-        aria-label="Logo file"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.logo.logoFile',
+          defaultMessage: 'Logo file',
+        })}
         className="hidden"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0]
@@ -320,7 +410,10 @@ export function LogoTiles({
         ref={darkInput}
         type="file"
         accept={LOGO_TYPES.join(',')}
-        aria-label="Dark mode version file"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.portalCustomise.logo.darkModeFile',
+          defaultMessage: 'Dark mode version file',
+        })}
         className="hidden"
         onChange={(event) => {
           const file = event.currentTarget.files?.[0]
@@ -333,7 +426,10 @@ export function LogoTiles({
           ref={iconInput}
           type="file"
           accept={ICON_TYPES.join(',')}
-          aria-label="Icon file"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.logo.iconFile',
+            defaultMessage: 'Icon file',
+          })}
           className="hidden"
           onChange={(event) => {
             const file = event.currentTarget.files?.[0]
@@ -355,7 +451,10 @@ export function LogoTiles({
           }}
           aspectRatio={1}
           maxOutputSize={512}
-          title="Crop your icon"
+          title={intl.formatMessage({
+            id: 'admin.settings.portalCustomise.logo.cropIcon',
+            defaultMessage: 'Crop your icon',
+          })}
         />
       ) : null}
     </div>

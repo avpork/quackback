@@ -20,6 +20,7 @@ import {
 import type { CheckResult } from '@/components/admin/settings/section-domain-record'
 import type { DnsRecordRow } from '@/components/shared/dns-record-table'
 import { StateBadge, type BadgeState } from '@/components/shared/state-badge'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { errorText } from '@/lib/client/error-text'
 import { CUSTOM_DOMAINS_ANCHOR, VERIFIED_DOMAINS_PATH } from '@/lib/shared/section-domains'
 import {
@@ -143,6 +144,7 @@ export function SectionDomainsCard({
   /** Cloud: asks the control plane to look at a custom domain again, before Verify reads it. */
   refreshCloudDomain?: (hostname: string) => Promise<unknown>
 }) {
+  const intl = useOptionalIntl()
   const map = view.sectionDomains
   const primary = view.primaryHost ?? ''
   const [dialog, setDialog] = useState<{ initial: CustomDomainUsedFor | null } | null>(null)
@@ -157,10 +159,25 @@ export function SectionDomainsCard({
     try {
       // A refusal comes back as a value whose words are written for this page.
       const { ok, message: refusal } = await action()
-      if (!ok) setError(refusal ?? "Couldn't update the custom domain.")
+      if (!ok)
+        setError(
+          refusal ??
+            intl.formatMessage({
+              id: 'admin.settings.domains.customDomainUpdateFailed',
+              defaultMessage: "Couldn't update the custom domain.",
+            })
+        )
       else onChanged()
     } catch (err) {
-      setError(errorText(err, "Couldn't update the custom domain."))
+      setError(
+        errorText(
+          err,
+          intl.formatMessage({
+            id: 'admin.settings.domains.customDomainUpdateFailed',
+            defaultMessage: "Couldn't update the custom domain.",
+          })
+        )
+      )
     } finally {
       setBusy(false)
     }
@@ -190,7 +207,10 @@ export function SectionDomainsCard({
     .join(', ')
   const add = canAdd ? (
     <Button size="sm" variant="outline" onClick={() => setDialog({ initial: null })}>
-      Add custom domain
+      {intl.formatMessage({
+        id: 'admin.settings.domains.addCustomDomain',
+        defaultMessage: 'Add custom domain',
+      })}
     </Button>
   ) : undefined
 
@@ -205,7 +225,23 @@ export function SectionDomainsCard({
       <SettingsList>
         <SettingsListRow
           title={usedForLabel('portal')}
-          meta={alsoServes ? `Primary domain · Also serves ${alsoServes}` : 'Primary domain'}
+          meta={
+            alsoServes
+              ? `${intl.formatMessage({
+                  id: 'admin.settings.domains.primaryDomain',
+                  defaultMessage: 'Primary domain',
+                })} · ${intl.formatMessage(
+                  {
+                    id: 'admin.settings.domains.primaryAlsoServes',
+                    defaultMessage: 'Also serves {sections}',
+                  },
+                  { sections: alsoServes }
+                )}`
+              : intl.formatMessage({
+                  id: 'admin.settings.domains.primaryDomain',
+                  defaultMessage: 'Primary domain',
+                })
+          }
           wrapMeta
           trailing={
             <>
@@ -213,7 +249,12 @@ export function SectionDomainsCard({
               {cloud && canAdd ? (
                 <RowActions
                   label={usedForLabel('portal')}
-                  items={[{ label: 'Change', onSelect: () => setDialog({ initial: 'portal' }) }]}
+                  items={[
+                    {
+                      label: intl.formatMessage({ id: 'admin.channels.change', defaultMessage: 'Change' }),
+                      onSelect: () => setDialog({ initial: 'portal' }),
+                    },
+                  ]}
                 />
               ) : (
                 MENU_SPACE
@@ -240,9 +281,19 @@ export function SectionDomainsCard({
               : warning
                 ? warning
                 : state === 'pending' && checks[section]?.verified === false
-                  ? 'Not verified yet. DNS changes can take a while to show.'
+                  ? intl.formatMessage({
+                      id: 'admin.settings.domains.notVerifiedDnsDelay',
+                      defaultMessage: 'Not verified yet. DNS changes can take a while to show.',
+                    })
                   : off
-                    ? `Turn ${label} on in Settings > General to use this domain.`
+                    ? intl.formatMessage(
+                        {
+                          id: 'admin.settings.domains.turnSectionOn',
+                          defaultMessage:
+                            'Turn {section} on in Settings > General to use this domain.',
+                        },
+                        { section: label }
+                      )
                     : undefined
           return (
             <Fragment key={section}>
@@ -273,18 +324,36 @@ export function SectionDomainsCard({
                         onClick={() => void verify(section)}
                         disabled={busy}
                       >
-                        Verify
+                        {intl.formatMessage({
+                          id: 'admin.settings.security.identityProviders.domains.verify',
+                          defaultMessage: 'Verify',
+                        })}
                       </Button>
                     )}
                     <RowActions
                       label={label}
                       items={[
-                        { label: 'Verify', onSelect: () => void verify(section), disabled: busy },
+                        {
+                          label: intl.formatMessage({
+                            id: 'admin.settings.security.identityProviders.domains.verify',
+                            defaultMessage: 'Verify',
+                          }),
+                          onSelect: () => void verify(section),
+                          disabled: busy,
+                        },
                         ...(canAdd
-                          ? [{ label: 'Change', onSelect: () => setDialog({ initial: section }) }]
+                          ? [
+                              {
+                                label: intl.formatMessage({
+                                  id: 'admin.channels.change',
+                                  defaultMessage: 'Change',
+                                }),
+                                onSelect: () => setDialog({ initial: section }),
+                              },
+                            ]
                           : []),
                         {
-                          label: 'Remove',
+                          label: intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' }),
                           onSelect: () => setRemoving(section),
                           destructive: true,
                           disabled: busy,
@@ -307,7 +376,12 @@ export function SectionDomainsCard({
       </SettingsList>
       {own.length === 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/50 px-4 py-3 sm:px-6">
-          <p className="text-[13px] text-muted-foreground">No section has its own domain yet.</p>
+          <p className="text-[13px] text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.domains.noSectionDomain',
+              defaultMessage: 'No section has its own domain yet.',
+            })}
+          </p>
           {add}
         </div>
       )}
@@ -352,11 +426,23 @@ export function SectionDomainsCard({
             onOpenChange={(open) => !open && setRemoving(null)}
             title={
               removingEntry
-                ? `Stop using ${removingEntry.hostname} for ${usedForLabel(removing)}?`
+                ? intl.formatMessage(
+                    {
+                      id: 'admin.settings.domains.stopUsingHost',
+                      defaultMessage: 'Stop using {hostname} for {purpose}?',
+                    },
+                    { hostname: removingEntry.hostname, purpose: usedForLabel(removing) }
+                  )
                 : ''
             }
-            description={`${usedForLabel(removing)} goes back to the primary domain.`}
-            confirmLabel="Remove"
+            description={intl.formatMessage(
+              {
+                id: 'admin.settings.domains.goesBackToPrimary',
+                defaultMessage: '{purpose} goes back to the primary domain.',
+              },
+              { purpose: usedForLabel(removing) }
+            )}
+            confirmLabel={intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
             variant="destructive"
             isPending={busy}
             onConfirm={() => {

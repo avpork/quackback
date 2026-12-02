@@ -34,6 +34,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import {
   builtInNavDefinition,
@@ -96,6 +97,7 @@ export const PortalNavEditor = memo(function PortalNavEditor({
   sectionHosts,
   linkSectionHosts = false,
 }: PortalNavEditorProps) {
+  const intl = useOptionalIntl()
   const dndId = useId()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -153,10 +155,16 @@ export const PortalNavEditor = memo(function PortalNavEditor({
       <div className="mt-3 flex items-center gap-2">
         <Button variant="outline" size="sm" onClick={addLink}>
           <PlusIcon className="size-3.5 me-1.5" />
-          Add link
+          {intl.formatMessage({
+            id: 'admin.settings.branding.nav.addLink',
+            defaultMessage: 'Add link',
+          })}
         </Button>
         <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={onReset}>
-          Reset to defaults
+          {intl.formatMessage({
+            id: 'automation.builtinTools.reset',
+            defaultMessage: 'Reset to defaults',
+          })}
         </Button>
       </div>
     </TooltipProvider>
@@ -180,6 +188,7 @@ function NavRow({
   onPatch: (patch: Partial<PortalNavItemConfig>) => void
   onRemove: () => void
 }) {
+  const intl = useOptionalIntl()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   })
@@ -241,7 +250,10 @@ function NavRow({
           <Input
             value={item.url ?? ''}
             placeholder="https://…"
-            aria-label="Link URL"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.branding.nav.linkUrl',
+              defaultMessage: 'Link URL',
+            })}
             onChange={(e) => onPatch({ url: e.target.value })}
             className={cn('h-7 w-40 px-1.5 text-[13px]', urlInvalid && 'border-destructive/60')}
           />
@@ -252,13 +264,19 @@ function NavRow({
             <TooltipTrigger asChild>
               <span>
                 <Badge size="sm" variant="outline" className="text-muted-foreground">
-                  Product off
+                  {intl.formatMessage({
+                    id: 'admin.settings.branding.nav.productOff',
+                    defaultMessage: 'Product off',
+                  })}
                 </Badge>
               </span>
             </TooltipTrigger>
             <TooltipContent side="top">
-              This tab shows once its product is enabled (Settings → General). Your order and label
-              are kept.
+              {intl.formatMessage({
+                id: 'admin.settings.branding.nav.productOffHint',
+                defaultMessage:
+                  'This tab shows once its product is enabled (Settings → General). Your order and label are kept.',
+              })}
             </TooltipContent>
           </Tooltip>
         )}
@@ -267,7 +285,10 @@ function NavRow({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Remove link"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.branding.nav.removeLink',
+              defaultMessage: 'Remove link',
+            })}
             className="text-muted-foreground hover:text-destructive"
             onClick={onRemove}
           >
@@ -276,7 +297,12 @@ function NavRow({
         )}
 
         {item.type === 'feedback' ? (
-          <Badge variant="secondary">Always on</Badge>
+          <Badge variant="secondary">
+            {intl.formatMessage({
+              id: 'automation.agent.guidance.alwaysOn',
+              defaultMessage: 'Always on',
+            })}
+          </Badge>
         ) : (
           <Switch
             checked={item.enabled !== false}

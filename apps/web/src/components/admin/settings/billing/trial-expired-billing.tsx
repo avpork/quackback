@@ -13,6 +13,7 @@ import {
 } from '@/lib/shared/billing/plan-action'
 import { SubscribeDialog } from './subscribe-dialog'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { PlanLimitsPage } from '@/lib/server/domains/plan-limits/plan-limits.page'
 
 // Both load only when they show: the dialog on a click, the list for a
@@ -24,14 +25,39 @@ const PlanLimitsOverList = lazy(() => import('./plan-limits-over-list'))
 
 /** What happened and what is being asked. */
 function TrialChoiceLead(props: { trialPlanName: string | null }) {
+  const intl = useOptionalIntl()
   const name = props.trialPlanName
   return (
     <div className="space-y-1.5">
       <h2 className="text-base font-semibold">
-        {name ? `Your ${name} trial has ended` : 'Your trial has ended'}
+        {name
+          ? intl.formatMessage(
+              {
+                id: 'admin.settings.billing.trialExpired.trialEndedForPlan',
+                defaultMessage: 'Your {plan} trial has ended',
+              },
+              { plan: name }
+            )
+          : intl.formatMessage({
+              id: 'admin.settings.billing.trialExpired.trialEnded',
+              defaultMessage: 'Your trial has ended',
+            })}
       </h2>
       <p className="text-sm text-muted-foreground">
-        {`Choose how this workspace continues: ${name ? `upgrade to ${name}` : 'upgrade to a paid plan'}, or downgrade to Free once anything over Free's limits is fixed. Everything you built is still here.`}
+        {name
+          ? intl.formatMessage(
+              {
+                id: 'admin.settings.billing.trialExpired.choiceLeadForPlan',
+                defaultMessage:
+                  "Choose how this workspace continues: upgrade to {plan}, or downgrade to Free once anything over Free's limits is fixed. Everything you built is still here.",
+              },
+              { plan: name }
+            )
+          : intl.formatMessage({
+              id: 'admin.settings.billing.trialExpired.choiceLead',
+              defaultMessage:
+                "Choose how this workspace continues: upgrade to a paid plan, or downgrade to Free once anything over Free's limits is fixed. Everything you built is still here.",
+            })}
       </p>
     </div>
   )
@@ -43,6 +69,7 @@ export function TrialExpiredBilling(props: {
   catalogueError: string | null
   limits?: PlanLimitsPage | null
 }) {
+  const intl = useOptionalIntl()
   const [period, setPeriod] = useState<'monthly' | 'annual'>('annual')
   const [selectedId, setSelectedId] = useState<PaidPlanId | 'free'>(
     (props.overview.trialPlanId as PaidPlanId | undefined) ?? 'pro'
@@ -72,8 +99,18 @@ export function TrialExpiredBilling(props: {
         <div className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] font-medium text-muted-foreground">1 Configure plan</p>
-              <h2 className="mt-1 text-base font-semibold">Billing cycle</h2>
+              <p className="text-[11px] font-medium text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.configurePlanStep',
+                  defaultMessage: '1 Configure plan',
+                })}
+              </p>
+              <h2 className="mt-1 text-base font-semibold">
+                {intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.billingCycle',
+                  defaultMessage: 'Billing cycle',
+                })}
+              </h2>
             </div>
             <PeriodToggle
               value={period}
@@ -84,7 +121,14 @@ export function TrialExpiredBilling(props: {
 
           {props.catalogueError ? (
             <p role="alert" className="text-[13px] text-destructive">
-              Couldn’t load plans. {props.catalogueError}
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.billing.trialExpired.loadPlansFailed',
+                  defaultMessage: "Couldn’t load plans.",
+                },
+                {}
+              )}{' '}
+              {props.catalogueError}
             </p>
           ) : null}
 
@@ -114,7 +158,10 @@ export function TrialExpiredBilling(props: {
                       <span className="text-sm font-semibold">{plan.name}</span>
                       {isCurrent ? (
                         <Badge size="sm" variant="secondary">
-                          Current
+                          {intl.formatMessage({
+                            id: 'admin.automation.builder.current',
+                            defaultMessage: 'Current',
+                          })}
                         </Badge>
                       ) : null}
                     </div>
@@ -127,7 +174,10 @@ export function TrialExpiredBilling(props: {
                           setFreeOpen(true)
                         }}
                       >
-                        Downgrade to Free plan
+                        {intl.formatMessage({
+                          id: 'admin.settings.billing.trialExpired.downgradeToFreePlan',
+                          defaultMessage: 'Downgrade to Free plan',
+                        })}
                       </span>
                     ) : null}
                   </div>
@@ -136,7 +186,15 @@ export function TrialExpiredBilling(props: {
                       {formatUsd(monthly, 0)}
                     </span>
                     <span className="block text-[12px] text-muted-foreground">
-                      {plan.id === 'free' ? 'forever' : '/mo'}
+                      {plan.id === 'free'
+                        ? intl.formatMessage({
+                            id: 'admin.settings.billing.trialExpired.forever',
+                            defaultMessage: 'forever',
+                          })
+                        : intl.formatMessage({
+                            id: 'portal.profile.teamStrip.mrrSuffix',
+                            defaultMessage: '/mo',
+                          })}
                     </span>
                   </p>
                   {action.kind === 'subscribe' || action.kind === 'current' ? (
@@ -149,23 +207,43 @@ export function TrialExpiredBilling(props: {
         </div>
 
         <aside className="space-y-3 lg:pt-8">
-          <p className="text-[11px] font-medium text-muted-foreground">2 Payment</p>
+          <p className="text-[11px] font-medium text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.billing.trialExpired.paymentStep',
+              defaultMessage: '2 Payment',
+            })}
+          </p>
           <div data-settings-card="" className="rounded-xl border bg-card p-5">
-            <h3 className="text-sm font-semibold">Order summary</h3>
+            <h3 className="text-sm font-semibold">
+              {intl.formatMessage({
+                id: 'admin.settings.billing.trialExpired.orderSummary',
+                defaultMessage: 'Order summary',
+              })}
+            </h3>
             {paidSelected ? (
               <OrderSummary plan={paidSelected} period={period} />
             ) : (
               <p className="mt-3 text-[13px] text-muted-foreground">
-                Free has no charge. Fix anything over the Free plan, then downgrade.
+                {intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.freeNoCharge',
+                  defaultMessage:
+                    'Free has no charge. Fix anything over the Free plan, then downgrade.',
+                })}
               </p>
             )}
             {paidSelected ? (
               <Button className="mt-4 w-full" type="button" onClick={() => setSubscribeOpen(true)}>
-                Continue to payment
+                {intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.continueToPayment',
+                  defaultMessage: 'Continue to payment',
+                })}
               </Button>
             ) : (
               <Button className="mt-4 w-full" type="button" onClick={() => setFreeOpen(true)}>
-                Downgrade to Free
+                {intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.downgradeToFree',
+                  defaultMessage: 'Downgrade to Free',
+                })}
               </Button>
             )}
           </div>
@@ -194,32 +272,76 @@ function OrderSummary(props: {
   plan: BillingCatalogue['plans'][number]
   period: 'monthly' | 'annual'
 }) {
+  const intl = useOptionalIntl()
   const yearly = props.period === 'annual'
   const unit = yearly ? props.plan.priceYearlyCents : props.plan.priceMonthlyCents
   const monthly = yearly ? Math.round(unit / 12) : unit
+  const perPeriod = yearly
+    ? intl.formatMessage({
+        id: 'admin.settings.billing.trialExpired.perYearSuffix',
+        defaultMessage: '/year',
+      })
+    : intl.formatMessage({
+        id: 'portal.profile.teamStrip.mrrSuffix',
+        defaultMessage: '/mo',
+      })
   return (
     <dl className="mt-4 space-y-2 text-[13px]">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <dt className="font-medium">{props.plan.name} plan</dt>
-          <dd className="text-muted-foreground">{yearly ? 'Billed yearly' : 'Billed monthly'}</dd>
+          <dt className="font-medium">
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.billing.trialExpired.planLabel',
+                defaultMessage: '{plan} plan',
+              },
+              { plan: props.plan.name }
+            )}
+          </dt>
+          <dd className="text-muted-foreground">
+            {yearly
+              ? intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.billedYearly',
+                  defaultMessage: 'Billed yearly',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.billing.trialExpired.billedMonthly',
+                  defaultMessage: 'Billed monthly',
+                })}
+          </dd>
         </div>
         <dd className="font-medium tabular-nums">
           {formatUsd(unit, 0)}
-          {yearly ? '/year' : '/mo'}
+          {perPeriod}
         </dd>
       </div>
       <div className="flex items-center justify-between border-t border-border/50 pt-2">
-        <dt className="font-medium">Total</dt>
+        <dt className="font-medium">
+          {intl.formatMessage({
+            id: 'admin.status.subscribers.total',
+            defaultMessage: 'Total',
+          })}
+        </dt>
         <dd className="font-medium tabular-nums">
           {formatUsd(unit, 0)}
-          {yearly ? '/year' : '/mo'}
+          {perPeriod}
         </dd>
       </div>
       {yearly ? (
         <div className="flex items-center justify-between text-muted-foreground">
-          <dt>Monthly equivalent</dt>
-          <dd className="tabular-nums">{formatUsd(monthly, 0)}/mo</dd>
+          <dt>
+            {intl.formatMessage({
+              id: 'admin.settings.billing.trialExpired.monthlyEquivalent',
+              defaultMessage: 'Monthly equivalent',
+            })}
+          </dt>
+          <dd className="tabular-nums">
+            {formatUsd(monthly, 0)}
+            {intl.formatMessage({
+              id: 'portal.profile.teamStrip.mrrSuffix',
+              defaultMessage: '/mo',
+            })}
+          </dd>
         </div>
       ) : null}
     </dl>
@@ -231,10 +353,14 @@ function PeriodToggle(props: {
   savingsLabel: string | null
   onChange: (next: 'monthly' | 'annual') => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div
       role="radiogroup"
-      aria-label="Billing period"
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.billing.trialExpired.billingPeriodLabel',
+        defaultMessage: 'Billing period',
+      })}
       className="inline-flex items-center rounded-full border border-border/50 bg-muted/30 p-0.5"
     >
       {(['monthly', 'annual'] as const).map((option) => (
@@ -253,7 +379,10 @@ function PeriodToggle(props: {
         >
           {option === 'annual' ? (
             <>
-              Yearly
+              {intl.formatMessage({
+                id: 'admin.settings.billing.trialExpired.yearly',
+                defaultMessage: 'Yearly',
+              })}
               {props.savingsLabel ? (
                 <span className="ms-1.5 text-[11px] font-semibold text-primary">
                   {props.savingsLabel}
@@ -261,7 +390,10 @@ function PeriodToggle(props: {
               ) : null}
             </>
           ) : (
-            'Monthly'
+            intl.formatMessage({
+              id: 'admin.settings.billing.trialExpired.monthly',
+              defaultMessage: 'Monthly',
+            })
           )}
         </button>
       ))}

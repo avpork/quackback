@@ -7,6 +7,7 @@ import { billingQueries } from '@/lib/client/queries/billing'
 import { parseCheckoutSearch, type CheckoutSearch } from '@/lib/shared/billing/checkout-path'
 import type { BillingCatalogue } from '@/lib/server/control-plane/client'
 import { useBillingEnabled } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 // The trailing underscore on "billing_" keeps this a sibling of Plans &
@@ -27,6 +28,7 @@ export const Route = createFileRoute('/admin/settings/billing_/checkout')({
 })
 
 function CheckoutPage() {
+  const intl = useOptionalIntl()
   const billingEnabled = useBillingEnabled()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -42,12 +44,21 @@ function CheckoutPage() {
 
   return (
     <SettingsPage
-      title="Configure your plan"
-      description="Choose a plan and billing cycle. Payment happens on the next step."
+      title={intl.formatMessage({
+        id: 'admin.routes.billing.configurePlan',
+        defaultMessage: 'Configure your plan',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.routes.billing.configurePlanHint',
+        defaultMessage: 'Choose a plan and billing cycle. Payment happens on the next step.',
+      })}
       width="wide"
       crumbs={[
         {
-          label: 'Plan & billing',
+          label: intl.formatMessage({
+            id: 'ask.destination.settings_billing',
+            defaultMessage: 'Plan & billing',
+          }),
           to: '/admin/settings/billing',
           search: { checkout: undefined, billing_error: undefined },
         },
@@ -55,13 +66,24 @@ function CheckoutPage() {
     >
       {!billingEnabled || !overview ? (
         <p className="text-sm text-muted-foreground">
-          Plan and billing are not enabled for this workspace.
+          {intl.formatMessage({
+            id: 'admin.routes.billing.notEnabled',
+            defaultMessage: 'Plan and billing are not enabled for this workspace.',
+          })}
         </p>
       ) : catalogue.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading plans…</p>
+        <p className="text-sm text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.routes.billing.loadingPlans',
+            defaultMessage: 'Loading plans…',
+          })}
+        </p>
       ) : !catalogueData ? (
         <p role="alert" className="text-[13px] text-destructive">
-          Couldn’t load plans. Try again in a moment.
+          {intl.formatMessage({
+            id: 'admin.routes.billing.plansLoadFailed',
+            defaultMessage: 'Couldn’t load plans. Try again in a moment.',
+          })}
         </p>
       ) : (
         <CheckoutBuilder

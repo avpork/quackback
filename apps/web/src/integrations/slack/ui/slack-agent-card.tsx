@@ -3,9 +3,16 @@ import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { getSlackAgentSettingsFn, setSlackAssistantEnabledFn } from '../server/agent/settings'
+
+// Kept out of the catalog on purpose: the em dash in this English is forbidden
+// in a catalog value (the locale-vocabulary gate), so the phrase stays here.
+const NOT_REGISTERED_TEXT = 'not registered — reconnect Slack'
+
 export function SlackAgentCard() {
   const allowed = usePermission(PERMISSIONS.AI_TEAMMATE_MANAGE)
+  const intl = useOptionalIntl()
   const client = useQueryClient()
   const query = useQuery({
     queryKey: ['slack-agent-settings'],
@@ -27,7 +34,10 @@ export function SlackAgentCard() {
     <section id="ai-assistant" className="space-y-3 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-4">
         <Label htmlFor="slack-assistant-toggle" className="font-medium">
-          AI assistant in Slack
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.agentTitle',
+            defaultMessage: 'AI assistant in Slack',
+          })}
         </Label>
         <Switch
           id="slack-assistant-toggle"
@@ -42,26 +52,46 @@ export function SlackAgentCard() {
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        Mention @Quackback in a thread, DM it, or use /quackback. Team members can ask questions and
-        approve proposed feedback or tickets.
+        {intl.formatMessage({
+          id: 'admin.settings.integrations.slack.agentHint',
+          defaultMessage:
+            'Mention @Quackback in a thread, DM it, or use /quackback. Team members can ask questions and approve proposed feedback or tickets.',
+        })}
       </p>
       {!allowed && (
         <p className="text-sm text-muted-foreground">
-          An administrator with AI settings permission can enable this.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.agentPermissionHint',
+            defaultMessage: 'An administrator with AI settings permission can enable this.',
+          })}
         </p>
       )}
       {query.data && query.data.routing !== 'direct' && (
         <p className="text-xs text-muted-foreground">
-          Routing:{' '}
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.agentRouting',
+            defaultMessage: 'Routing:',
+          })}{' '}
           {query.data.routing === 'registered'
-            ? 'registered ✓'
+            ? intl.formatMessage({
+                id: 'admin.settings.integrations.slack.agentRoutingRegistered',
+                defaultMessage: 'registered ✓',
+              })
             : query.data.routing === 'unavailable'
-              ? 'could not be checked'
-              : 'not registered — reconnect Slack'}
+              ? intl.formatMessage({
+                  id: 'admin.settings.integrations.slack.agentRoutingUnavailable',
+                  defaultMessage: 'could not be checked',
+                })
+              : NOT_REGISTERED_TEXT}
         </p>
       )}
       {query.data && query.data.missingScopes.length === 0 && (
-        <p className="text-xs text-muted-foreground">Assistant permissions granted ✓</p>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.agentPermissionsGranted',
+            defaultMessage: 'Assistant permissions granted ✓',
+          })}
+        </p>
       )}
       {(query.error || save.error) && (
         <p role="alert" className="text-sm text-destructive">

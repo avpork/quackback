@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { ArrowUpIcon, LinkIcon, UnlinkIcon, CheckIcon, Loader2Icon } from 'lucide-react'
 import { useState } from 'react'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface PostRowData {
   id: string
@@ -21,6 +22,7 @@ interface SidebarPostRowProps {
 
 export function SidebarPostRow({ post, linked, onLink, onUnlink }: SidebarPostRowProps) {
   const [loading, setLoading] = useState(false)
+  const intl = useOptionalIntl()
 
   async function handleAction() {
     setLoading(true)
@@ -50,7 +52,7 @@ export function SidebarPostRow({ post, linked, onLink, onUnlink }: SidebarPostRo
           ) : (
             <>
               <UnlinkIcon className="mr-1 h-3 w-3" />
-              Unlink
+              {intl.formatMessage({ id: 'admin.zendesk.unlink', defaultMessage: 'Unlink' })}
             </>
           )}
         </Button>
@@ -71,7 +73,7 @@ export function SidebarPostRow({ post, linked, onLink, onUnlink }: SidebarPostRo
           ) : (
             <>
               <LinkIcon className="mr-1 h-3 w-3" />
-              Link
+              {intl.formatMessage({ id: 'admin.zendesk.link', defaultMessage: 'Link' })}
             </>
           )}
         </Button>
@@ -81,7 +83,7 @@ export function SidebarPostRow({ post, linked, onLink, onUnlink }: SidebarPostRo
     return (
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
         <CheckIcon className="h-3 w-3" />
-        Linked
+        {intl.formatMessage({ id: 'admin.zendesk.linked', defaultMessage: 'Linked' })}
       </span>
     )
   }
@@ -110,7 +112,10 @@ export function SidebarPostRow({ post, linked, onLink, onUnlink }: SidebarPostRo
             )}
             {!linked && post.similarity != null && (
               <span className="text-muted-foreground">
-                {Math.round(post.similarity * 100)}% match
+                {intl.formatMessage(
+                  { id: 'admin.zendesk.matchPercent', defaultMessage: '{percent}% match' },
+                  { percent: Math.round(post.similarity * 100) }
+                )}
               </span>
             )}
           </div>

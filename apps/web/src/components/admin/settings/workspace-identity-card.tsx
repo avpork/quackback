@@ -1,5 +1,6 @@
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { LogoUploader } from '@/components/admin/settings/logo-uploader'
 
@@ -11,28 +12,41 @@ export function WorkspaceIdentityCard(props: {
   /** Bring the logo control into view and highlight it (the `?focus=logo` deep link). */
   focusLogo?: boolean
 }) {
+  const intl = useOptionalIntl()
   return (
     <SettingsCard
-      title="Workspace"
-      description="Your icon and name, shown across the portal, widget and emails."
+      title={intl.formatMessage({ id: 'onboarding.steps.workspace', defaultMessage: 'Workspace' })}
+      description={intl.formatMessage({
+        id: 'admin.settings.workspace.identityDescription',
+        defaultMessage: 'Your icon and name, shown across the portal, widget and emails.',
+      })}
     >
       <div className="flex items-center gap-4">
         <LogoUploader workspaceName={props.workspaceName} focus={props.focusLogo} />
         <div className="min-w-0 flex-1 space-y-1.5">
           <Label htmlFor="workspace-name" className="text-xs text-muted-foreground">
-            Workspace name
+            {intl.formatMessage({
+              id: 'onboarding.workspace.name',
+              defaultMessage: 'Workspace name',
+            })}
           </Label>
           <Input
             id="workspace-name"
             value={props.workspaceName}
             onChange={(e) => props.onWorkspaceNameChange(e.target.value)}
-            placeholder="My Workspace"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.workspace.namePlaceholder',
+              defaultMessage: 'My Workspace',
+            })}
             disabled={props.managed}
             maxLength={props.maxLength}
           />
           {props.managed && (
             <p className="text-xs text-muted-foreground">
-              Managed by your administrator&apos;s config. Edit it there.
+              {intl.formatMessage({
+                id: 'admin.settings.workspace.managedByAdmin',
+                defaultMessage: "Managed by your administrator's config. Edit it there.",
+              })}
             </p>
           )}
         </div>

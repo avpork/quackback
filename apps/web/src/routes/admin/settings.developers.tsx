@@ -18,6 +18,7 @@ import { adminQueries } from '@/lib/client/queries/admin'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import { readBatch } from '@/lib/client/queries/read-batch'
 import { useBaseUrl, useCloudEnabled } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 // The two guides are long and sit on the Webhooks and MCP tabs, so they load
@@ -78,6 +79,7 @@ export const Route = createFileRoute('/admin/settings/developers')({
 })
 
 function ApiPage() {
+  const intl = useOptionalIntl()
   const search = Route.useSearch()
   const navigate = useNavigate()
   const canViewWebhooks = usePermission(PERMISSIONS.WEBHOOK_VIEW)
@@ -120,9 +122,28 @@ function ApiPage() {
         className="space-y-6"
       >
         <TabsList>
-          <TabsTrigger value="keys">Keys</TabsTrigger>
-          {canViewWebhooks && <TabsTrigger value="webhooks">Webhooks</TabsTrigger>}
-          {canManageMcp && <TabsTrigger value="mcp">MCP</TabsTrigger>}
+          <TabsTrigger value="keys">
+            {intl.formatMessage({
+              id: 'admin.routes.developers.keys',
+              defaultMessage: 'Keys',
+            })}
+          </TabsTrigger>
+          {canViewWebhooks && (
+            <TabsTrigger value="webhooks">
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.make.setup.step1.webhooks',
+                defaultMessage: 'Webhooks',
+              })}
+            </TabsTrigger>
+          )}
+          {canManageMcp && (
+            <TabsTrigger value="mcp">
+              {intl.formatMessage({
+                id: 'admin.routes.developers.mcp',
+                defaultMessage: 'MCP',
+              })}
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="keys" className="space-y-6">

@@ -19,6 +19,7 @@ import {
 import { TicketStatusSyncConfig } from '@/components/admin/settings/integrations/ticket-status-sync-config'
 import { fetchExternalStatusesFn } from '@/lib/server/functions/external-statuses'
 import { fetchGitLabProjectsFn, type GitLabProject } from '@/integrations/gitlab/server/functions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface EventMapping {
   id: string
@@ -37,7 +38,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'New feedback submitted',
+    labelId: 'admin.settings.integrations.gitlab.eventCreateLabel',
     description: 'Create GitLab issues when users submit new feedback',
+    descriptionId: 'admin.settings.integrations.gitlab.eventCreateHint',
   },
 ]
 
@@ -48,6 +51,7 @@ export function GitLabConfig({
   enabled,
 }: GitLabConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
   const [projects, setProjects] = useState<GitLabProject[]>([])
   const [loadingProjects, setLoadingProjects] = useState(false)
   const [projectError, setProjectError] = useState<string | null>(null)
@@ -119,10 +123,16 @@ export function GitLabConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.gitlab.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
           <p className="text-xs text-muted-foreground">
-            Turn off to pause all GitLab synchronization
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.gitlab.enabledHint',
+              defaultMessage: 'Turn off to pause all GitLab synchronization',
+            })}
           </p>
         </div>
         <Switch
@@ -135,7 +145,12 @@ export function GitLabConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="project-select">GitLab Project</Label>
+          <Label htmlFor="project-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.gitlab.project',
+              defaultMessage: 'GitLab Project',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -144,7 +159,10 @@ export function GitLabConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingProjects ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.gitlab.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {projectError ? (
@@ -159,10 +177,20 @@ export function GitLabConfig({
               {loadingProjects ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading projects...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.gitlab.loadingProjects',
+                      defaultMessage: 'Loading projects...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a project" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.gitlab.selectProject',
+                    defaultMessage: 'Select a project',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -175,13 +203,27 @@ export function GitLabConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          Issues will be created in this project when new feedback is submitted.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.gitlab.projectHint',
+            defaultMessage:
+              'Issues will be created in this project when new feedback is submitted.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events trigger GitLab actions</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.gitlab.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.gitlab.eventsHint',
+            defaultMessage: 'Choose which events trigger GitLab actions',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -189,8 +231,15 @@ export function GitLabConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -205,7 +254,12 @@ export function GitLabConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.gitlab.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 

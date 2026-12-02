@@ -39,6 +39,7 @@ import {
   type CustomDomainsOperator,
 } from '@/lib/client/queries/portal-custom-domains'
 import { useHasPermission, useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { toastError, toastErrorLine } from '@/lib/client/error-notice'
 import { usePlanFeatureNoticeShown } from '@/components/admin/settings/plan-feature-notice'
 
@@ -74,6 +75,7 @@ function useCloudDomains(
   onChanged: () => Promise<void>,
   onLeave?: () => void
 ) {
+  const intl = useOptionalIntl()
   const mutation = useMutation({
     mutationFn: (input: {
       action: 'add' | 'refresh' | 'makePrimary' | 'remove'
@@ -89,7 +91,12 @@ function useCloudDomains(
         transferTo(result.projection.canonicalOrigin, result.transferToken, onLeave)
         return
       }
-      toast.success('Domain updated')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.domains.domainUpdated',
+          defaultMessage: 'Domain updated',
+        })
+      )
       await onChanged()
     },
     onError: (error) => {
@@ -132,10 +139,14 @@ export default function PortalCustomDomainsTab({
     return verifiedDomainNames(await queryClient.fetchQuery(addedDomainsQuery()))
   }, [queryClient])
   // The records a Cloud custom domain needs, read fresh for Add custom domain's DNS step.
-  const loadCloudRecords = useCallback(async (hostname: string) => {
-    const domain = (await getCloudCustomDomainsFn()).find((d) => d.hostname === hostname)
-    return domain ? hostnameRecords(domain) : []
-  }, [])
+  const intl = useOptionalIntl()
+  const loadCloudRecords = useCallback(
+    async (hostname: string) => {
+      const domain = (await getCloudCustomDomainsFn()).find((d) => d.hostname === hostname)
+      return domain ? hostnameRecords(domain, intl) : []
+    },
+    [intl]
+  )
   // Only settings.manage adds a domain, so only its holder is sent to Add domain.
   const canAddDomain = useHasPermission(PERMISSIONS.SETTINGS_MANAGE)
   const sectionEnabled = portalSectionsEnabled({
@@ -215,6 +226,7 @@ function OperatorHostnames({
       : ''
   )
   const { domains, mutation } = cloud
+  const intl = useOptionalIntl()
   const pausedNoticeShown = usePlanFeatureNoticeShown('customDomain')
 
   const identityMutation = useMutation({
@@ -235,7 +247,12 @@ function OperatorHostnames({
         transferTo(result.projection.canonicalOrigin, result.transferToken, onLeave)
         return
       }
-      toast.success('Workspace URL saved')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.domains.workspaceUrlSaved',
+          defaultMessage: 'Workspace URL saved',
+        })
+      )
       await onChanged()
     },
   })

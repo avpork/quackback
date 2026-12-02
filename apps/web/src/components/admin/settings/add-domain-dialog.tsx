@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { addDomainFn } from '@/lib/server/functions/domains'
 import { DOMAIN_VIEW_ROUTE } from '@/lib/shared/domain-uses'
 
@@ -24,6 +25,7 @@ export function AddDomainButton({
   /** Open on arrival, when a link asked for Add domain. */
   defaultOpen?: boolean
 } = {}) {
+  const intl = useOptionalIntl()
   const navigate = useNavigate()
   const [open, setOpen] = useState(defaultOpen)
   const [name, setName] = useState('')
@@ -47,7 +49,15 @@ export function AddDomainButton({
       const added = await addDomainFn({ data: { name: name.trim() } })
       await navigate({ to: DOMAIN_VIEW_ROUTE, params: { domain: added.name } })
     } catch (err) {
-      setError(errorText(err, "Couldn't add the domain."))
+      setError(
+        errorText(
+          err,
+          intl.formatMessage({
+            id: 'admin.settings.domains.addFailed',
+            defaultMessage: "Couldn't add the domain.",
+          })
+        )
+      )
     } finally {
       setSaving(false)
     }
@@ -56,16 +66,29 @@ export function AddDomainButton({
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Add domain
+        {intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.domains.add',
+          defaultMessage: 'Add domain',
+        })}
       </Button>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add domain</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.domains.add',
+                defaultMessage: 'Add domain',
+              })}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={submit}>
             <div className="space-y-2 py-4">
-              <Label htmlFor="add-domain-name">Domain</Label>
+              <Label htmlFor="add-domain-name">
+                {intl.formatMessage({
+                  id: 'admin.settings.domains.domainLabel',
+                  defaultMessage: 'Domain',
+                })}
+              </Label>
               <Input
                 id="add-domain-name"
                 value={name}
@@ -89,10 +112,10 @@ export function AddDomainButton({
                 onClick={() => onOpenChange(false)}
                 disabled={saving}
               >
-                Cancel
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
               </Button>
               <Button type="submit" disabled={saving || !name.trim()}>
-                Add
+                {intl.formatMessage({ id: 'common.add', defaultMessage: 'Add' })}
               </Button>
             </DialogFooter>
           </form>

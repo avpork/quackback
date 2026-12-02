@@ -3,12 +3,14 @@ import { Link } from '@tanstack/react-router'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/solid'
 import type { ConversationId } from '@quackback/ids'
 import { getLinkedPostsForConversationFn } from '@/lib/server/functions/conversation'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /**
  * Posts this conversation was converted into (read-only). Renders nothing when
  * there are no links, so it's safe to drop into the sidebar unconditionally.
  */
 export function LinkedPosts({ conversationId }: { conversationId: ConversationId }) {
+  const intl = useOptionalIntl()
   const { data: posts } = useQuery({
     queryKey: ['admin', 'inbox', 'linked-posts', conversationId],
     queryFn: () => getLinkedPostsForConversationFn({ data: { conversationId } }),
@@ -19,7 +21,12 @@ export function LinkedPosts({ conversationId }: { conversationId: ConversationId
 
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[11px] font-medium text-muted-foreground">Linked posts</p>
+      <p className="text-[11px] font-medium text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.changelog.sidebar.linkedPosts',
+          defaultMessage: 'Linked posts',
+        })}
+      </p>
       {posts.map((post) => (
         <Link
           key={post.postId}

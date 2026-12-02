@@ -13,6 +13,7 @@ import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { RowIcon, SettingsList, SettingsListRow } from '@/components/admin/settings/settings-list'
 import { StateBadge, type BadgeState } from '@/components/shared/state-badge'
 import { Badge } from '@/components/ui/badge'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { AddDomainButton } from '@/components/admin/settings/add-domain-dialog'
 import { domainPhase, type DomainPhase } from '@/components/admin/channels/sending-domain-view'
 import { verifiedThroughLabel } from '@/lib/shared/domain-proof'
@@ -29,21 +30,40 @@ export const VERIFIED_DOMAINS_TITLE = 'Verified domains'
 export const EMPTY_DESCRIPTION = 'Verify a domain you own to send email from it or set up sign-in.'
 
 /** Each use's words: its chip on the list, its row title and what it is for on a domain's page. */
-export const USE_COPY: Record<DomainUse, { chip: string; title: string; description: string }> = {
+export const USE_COPY: Record<
+  DomainUse,
+  {
+    chip: string
+    chipId: string
+    title: string
+    titleId: string
+    description: string
+    descriptionId: string
+  }
+> = {
   email: {
     chip: 'Email',
+    chipId: 'automation.test.channel.email',
     title: 'Email sending',
+    titleId: 'admin.settings.domains.use.emailSending',
     description: 'Send replies and announcements from your own address.',
+    descriptionId: 'admin.settings.domains.use.emailSendingDescription',
   },
   customDomain: {
     chip: 'Custom domain',
+    chipId: 'admin.settings.domains.customDomainLabel',
     title: 'Custom domains',
+    titleId: 'ask.destination.settings_portal_custom-domains',
     description: 'Use this domain for your portal.',
+    descriptionId: 'admin.settings.domains.use.customDomainDescription',
   },
   signIn: {
     chip: 'Sign-in',
+    chipId: 'admin.settings.security.tabs.signIn',
     title: 'Sign-in',
+    titleId: 'admin.settings.security.tabs.signIn',
     description: 'Let everyone with an address at your domain sign in with SSO.',
+    descriptionId: 'admin.settings.domains.use.signInDescription',
   },
 }
 
@@ -231,6 +251,7 @@ export function VerifiedDomainsCard({
   /** Open Add domain on arrival: a link asked for it (`addDomainLink`). */
   openAdd?: boolean
 }) {
+  const intl = useOptionalIntl()
   // A custom domain is listed on the Custom domains card, not here.
   const listed = rows.flatMap((row) => {
     const uses = row.uses.filter((u) => u.use !== 'customDomain')
@@ -263,7 +284,10 @@ export function VerifiedDomainsCard({
                     row.uses.map((u) => (
                       <Fragment key={u.use}>
                         <Badge variant="outline" size="sm">
-                          {USE_COPY[u.use].chip}
+                          {intl.formatMessage({
+                            id: USE_COPY[u.use].chipId,
+                            defaultMessage: USE_COPY[u.use].chip,
+                          })}
                         </Badge>
                         {u.state && <StateBadge state={u.state} />}
                       </Fragment>

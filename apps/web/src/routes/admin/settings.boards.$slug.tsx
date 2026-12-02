@@ -19,6 +19,7 @@ import { PERMISSIONS } from '@/lib/shared/permissions'
 import { assertSettingsPageAccess } from '@/lib/shared/settings-page-access'
 import { isProductEnabled } from '@/lib/shared/types/settings'
 import { readBatch } from '@/lib/client/queries/read-batch'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const searchSchema = z.object({
   tab: boardTabSearch,
@@ -60,6 +61,7 @@ export const Route = createFileRoute('/admin/settings/boards/$slug')({
 })
 
 function BoardSettingsPage() {
+  const intl = useOptionalIntl()
   const { slug } = Route.useParams()
   const { tab } = Route.useSearch()
   const navigate = Route.useNavigate()
@@ -84,7 +86,13 @@ function BoardSettingsPage() {
       title={currentBoard.name}
       crumbs={[
         moduleCrumb('/admin/settings/feedback'),
-        { label: 'Boards', to: '/admin/settings/boards' },
+        {
+          label: intl.formatMessage({
+            id: 'ask.destination.settings_boards',
+            defaultMessage: 'Boards',
+          }),
+          to: '/admin/settings/boards',
+        },
       ]}
     >
       <Tabs
@@ -100,10 +108,27 @@ function BoardSettingsPage() {
         className="space-y-6"
       >
         <TabsList>
-          <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="access">Access</TabsTrigger>
-          <TabsTrigger value="moderation">Moderation</TabsTrigger>
-          <TabsTrigger value="data">Data</TabsTrigger>
+          <TabsTrigger value="general">
+            {intl.formatMessage({
+              id: 'ask.destination.settings_general',
+              defaultMessage: 'General',
+            })}
+          </TabsTrigger>
+          <TabsTrigger value="access">
+            {intl.formatMessage({ id: 'apiKeys.form.access', defaultMessage: 'Access' })}
+          </TabsTrigger>
+          <TabsTrigger value="moderation">
+            {intl.formatMessage({
+              id: 'ask.destination.settings_moderation',
+              defaultMessage: 'Moderation',
+            })}
+          </TabsTrigger>
+          <TabsTrigger value="data">
+            {intl.formatMessage({
+              id: 'admin.routes.boards.tabData',
+              defaultMessage: 'Data',
+            })}
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="general" className="space-y-6">
@@ -111,7 +136,13 @@ function BoardSettingsPage() {
             <BoardGeneralForm key={currentBoard.id} board={currentBoard} />
           </SettingsCard>
 
-          <SettingsCard title="Danger zone" variant="danger">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'admin.routes.boards.dangerZone',
+              defaultMessage: 'Danger zone',
+            })}
+            variant="danger"
+          >
             <DeleteBoardForm key={currentBoard.id} board={currentBoard} />
           </SettingsCard>
         </TabsContent>
@@ -129,10 +160,20 @@ function BoardSettingsPage() {
         </TabsContent>
 
         <TabsContent value="data" className="space-y-6">
-          <SettingsCard title="Import">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'onboarding.branding.import',
+              defaultMessage: 'Import',
+            })}
+          >
             <BoardImportSection boardId={currentBoard.id} />
           </SettingsCard>
-          <SettingsCard title="Export">
+          <SettingsCard
+            title={intl.formatMessage({
+              id: 'admin.routes.boards.export',
+              defaultMessage: 'Export',
+            })}
+          >
             <BoardExportSection boardId={currentBoard.id} />
           </SettingsCard>
         </TabsContent>

@@ -20,6 +20,7 @@ import {
 } from '@/components/admin/settings/integrations/status-sync-config'
 import { TicketStatusSyncConfig } from '@/components/admin/settings/integrations/ticket-status-sync-config'
 import { OnDeleteConfig } from '@/components/admin/settings/integrations/on-delete-config'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   fetchJiraProjectsFn,
   fetchJiraIssueTypesFn,
@@ -44,7 +45,9 @@ const EVENT_CONFIG = [
   {
     id: 'post.created' as const,
     label: 'Create issue from new feedback',
+    labelId: 'admin.settings.integrations.jira.eventCreateLabel',
     description: 'Automatically create a Jira issue when new feedback is submitted',
+    descriptionId: 'admin.settings.integrations.jira.eventCreateHint',
   },
 ]
 
@@ -63,6 +66,7 @@ export function JiraConfig({
   enabled,
 }: JiraConfigProps) {
   const updateMutation = useUpdateIntegration()
+  const intl = useOptionalIntl()
 
   const { projectId: initialProjectId, issueTypeId: initialIssueTypeId } = parseChannelId(
     (initialConfig.channelId as string) || ''
@@ -164,9 +168,17 @@ export function JiraConfig({
       <div className="flex items-center justify-between">
         <div>
           <Label htmlFor="enabled-toggle" className="text-base font-medium">
-            Integration enabled
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.jira.enabled',
+              defaultMessage: 'Integration enabled',
+            })}
           </Label>
-          <p className="text-xs text-muted-foreground">Turn off to pause all Jira issue syncing</p>
+          <p className="text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.jira.enabledHint',
+              defaultMessage: 'Turn off to pause all Jira issue syncing',
+            })}
+          </p>
         </div>
         <Switch
           id="enabled-toggle"
@@ -178,7 +190,12 @@ export function JiraConfig({
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="project-select">Project</Label>
+          <Label htmlFor="project-select">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.jira.project',
+              defaultMessage: 'Project',
+            })}
+          </Label>
           <Button
             variant="ghost"
             size="sm"
@@ -187,7 +204,10 @@ export function JiraConfig({
             className="h-8 gap-1.5 text-xs"
           >
             <ArrowPathIcon className={`h-3.5 w-3.5 ${loadingProjects ? 'animate-spin' : ''}`} />
-            Refresh
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.jira.refresh',
+              defaultMessage: 'Refresh',
+            })}
           </Button>
         </div>
         {projectError ? (
@@ -202,10 +222,20 @@ export function JiraConfig({
               {loadingProjects ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading projects...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.jira.loadingProjects',
+                      defaultMessage: 'Loading projects...',
+                    })}
+                  </span>
                 </div>
               ) : (
-                <SelectValue placeholder="Select a project" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.settings.integrations.jira.selectProject',
+                    defaultMessage: 'Select a project',
+                  })}
+                />
               )}
             </SelectTrigger>
             <SelectContent>
@@ -223,12 +253,20 @@ export function JiraConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          New feedback issues will be created in this project.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.projectHint',
+            defaultMessage: 'New feedback issues will be created in this project.',
+          })}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="issue-type-select">Issue type</Label>
+        <Label htmlFor="issue-type-select">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.issueType',
+            defaultMessage: 'Issue type',
+          })}
+        </Label>
         {issueTypeError ? (
           <p className="text-sm text-destructive">{issueTypeError}</p>
         ) : (
@@ -241,11 +279,26 @@ export function JiraConfig({
               {loadingIssueTypes ? (
                 <div className="flex items-center gap-2">
                   <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                  <span>Loading issue types...</span>
+                  <span>
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.jira.loadingIssueTypes',
+                      defaultMessage: 'Loading issue types...',
+                    })}
+                  </span>
                 </div>
               ) : (
                 <SelectValue
-                  placeholder={selectedProject ? 'Select an issue type' : 'Select a project first'}
+                  placeholder={
+                    selectedProject
+                      ? intl.formatMessage({
+                          id: 'admin.settings.integrations.jira.selectIssueType',
+                          defaultMessage: 'Select an issue type',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.settings.integrations.jira.selectProjectFirst',
+                          defaultMessage: 'Select a project first',
+                        })
+                  }
                 />
               )}
             </SelectTrigger>
@@ -259,13 +312,26 @@ export function JiraConfig({
           </Select>
         )}
         <p className="text-xs text-muted-foreground">
-          The issue type used when creating new issues from feedback.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.issueTypeHint',
+            defaultMessage: 'The issue type used when creating new issues from feedback.',
+          })}
         </p>
       </div>
 
       <div className="space-y-3">
-        <Label className="text-base font-medium">Events</Label>
-        <p className="text-xs text-muted-foreground">Choose which events trigger issue creation</p>
+        <Label className="text-base font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.events',
+            defaultMessage: 'Events',
+          })}
+        </Label>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.eventsHint',
+            defaultMessage: 'Choose which events trigger issue creation',
+          })}
+        </p>
         <div className="space-y-3 pt-2">
           {EVENT_CONFIG.map((event) => (
             <div
@@ -273,8 +339,15 @@ export function JiraConfig({
               className="flex items-center justify-between rounded-lg border border-border/50 p-3"
             >
               <div>
-                <div className="font-medium text-sm">{event.label}</div>
-                <div className="text-xs text-muted-foreground">{event.description}</div>
+                <div className="font-medium text-sm">
+                  {intl.formatMessage({ id: event.labelId, defaultMessage: event.label })}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  {intl.formatMessage({
+                    id: event.descriptionId,
+                    defaultMessage: event.description,
+                  })}
+                </div>
               </div>
               <Switch
                 checked={eventSettings[event.id] ?? false}
@@ -289,7 +362,12 @@ export function JiraConfig({
       {saving && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ArrowPathIcon className="h-4 w-4 animate-spin" />
-          <span>Saving...</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.jira.saving',
+              defaultMessage: 'Saving...',
+            })}
+          </span>
         </div>
       )}
 
