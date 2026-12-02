@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useIntl, type IntlShape } from 'react-intl'
 import { toggleItem } from '@/components/shared/filter-utils'
 import {
   Squares2X2Icon,
@@ -20,6 +21,7 @@ import { FilterAddButton, FilterChip, type FilterOption } from '@/components/sha
 import {
   VOTE_THRESHOLDS,
   DATE_PRESETS,
+  COMMENT_THRESHOLDS,
   getDateFromDaysAgo,
 } from '@/components/shared/filter-presets'
 import { CircleIcon, MenuButton } from '@/components/shared/filter-menu'
@@ -89,14 +91,6 @@ const FILTER_CATEGORIES: { key: FilterCategory; label: string; icon: IconCompone
   { key: 'duplicates', label: 'Has duplicates', icon: Square2StackIcon },
 ]
 
-const COMMENT_THRESHOLDS = [
-  { value: 1, label: '1+ comments' },
-  { value: 5, label: '5+ comments' },
-  { value: 10, label: '10+ comments' },
-  { value: 25, label: '25+ comments' },
-  { value: 50, label: '50+ comments' },
-]
-
 /** The Filter control that opens the category menu; lives in the list toolbar. */
 export function AddFilterButton({
   filters,
@@ -123,6 +117,7 @@ export function AddFilterButton({
 }) {
   const [open, setOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<FilterCategory | null>(null)
+  const intl = useIntl()
 
   const closePopover = () => {
     setOpen(false)
@@ -290,7 +285,7 @@ export function AddFilterButton({
               {activeCategory === 'date' &&
                 DATE_PRESETS.map((preset) => (
                   <MenuButton key={preset.value} onClick={() => handleSelectDate(preset.daysAgo)}>
-                    {preset.label}
+                    {intl.formatMessage({ id: preset.labelId, defaultMessage: preset.label })}
                   </MenuButton>
                 ))}
 
@@ -300,7 +295,7 @@ export function AddFilterButton({
                     key={threshold.value}
                     onClick={() => handleSelectThreshold('minVotes', threshold.value)}
                   >
-                    {threshold.label}
+                    {intl.formatMessage({ id: threshold.labelId, defaultMessage: threshold.label })}
                   </MenuButton>
                 ))}
 
@@ -310,7 +305,7 @@ export function AddFilterButton({
                     key={threshold.value}
                     onClick={() => handleSelectThreshold('minComments', threshold.value)}
                   >
-                    {threshold.label}
+                    {intl.formatMessage({ id: threshold.labelId, defaultMessage: threshold.label })}
                   </MenuButton>
                 ))}
 
@@ -361,7 +356,13 @@ function computeActiveFilters(
   statuses: PostStatusEntity[],
   members: TeamMember[],
   segments: SegmentListItem[] | undefined,
-  onFiltersChange: (updates: Partial<InboxFilters>) => void
+  onFiltersChange: (updates: Partial<InboxFilters>) => void,
+  /**
+   * The intl formatter, passed in rather than read from a hook so this function
+   * stays pure and testable. Preset labels are catalog keys now
+   * (filter-presets.ts), so building a filter label needs it.
+   */
+  intl: IntlShape
 ): ActiveFilter[] {
   const result: ActiveFilter[] = []
 
@@ -539,7 +540,7 @@ function computeActiveFilters(
   // Date range - dropdown with presets
   const dateOptions: FilterOption[] = DATE_PRESETS.map((p) => ({
     id: p.value,
-    label: p.label,
+    label: intl.formatMessage({ id: p.labelId, defaultMessage: p.label }),
   }))
 
   if (filters.dateFrom) {
@@ -552,7 +553,9 @@ function computeActiveFilters(
       key: 'date',
       type: 'date',
       label: 'Date:',
-      value: matchedPreset ? matchedPreset.label : formatDate(filters.dateFrom),
+      value: matchedPreset
+        ? intl.formatMessage({ id: matchedPreset.labelId, defaultMessage: matchedPreset.label })
+        : formatDate(filters.dateFrom),
       valueId: matchedPreset?.value || filters.dateFrom,
       options: dateOptions,
       onChange: (presetId) => {
@@ -569,7 +572,7 @@ function computeActiveFilters(
   const thresholdFilters: Array<{
     key: 'minVotes' | 'minComments'
     label: string
-    thresholds: ReadonlyArray<{ value: number; label: string }>
+    thresholds: ReadonlyArray<{ value: number; labelId: string; label: string }>
   }> = [
     { key: 'minVotes', label: 'Min votes:', thresholds: VOTE_THRESHOLDS },
     { key: 'minComments', label: 'Min comments:', thresholds: COMMENT_THRESHOLDS },
@@ -581,7 +584,7 @@ function computeActiveFilters(
 
     const options: FilterOption[] = thresholds.map((t) => ({
       id: t.value.toString(),
-      label: t.label,
+      label: intl.formatMessage({ id: t.labelId, defaultMessage: t.label }),
     }))
     const matched = thresholds.find((t) => t.value === current)
 
@@ -589,9 +592,12 @@ function computeActiveFilters(
       key,
       type: key,
       label,
-      value: matched ? matched.label : `${current}+`,
+      value: matched
+        ? intl.formatMessage({ id: matched.labelId, defaultMessage: matched.label })
+        : `${current}+`,
       valueId: current.toString(),
       options,
+      onChange: (newValue) => onFiltersChange({ [key]: parseInt(newValue, 10) }),
       onChange: (newValue) => onFiltersChange({ [key]: parseInt(newValue, 10) }),
       onRemove: () => onFiltersChange({ [key]: undefined }),
     })
@@ -654,9 +660,20 @@ export function ActiveFiltersBar({
   members,
   segments,
 }: ActiveFiltersBarProps) {
+  const intl = useIntl()
   const activeFilters = useMemo(
-    () => computeActiveFilters(filters, boards, tags, statuses, members, segments, onFiltersChange),
-    [filters, boards, tags, statuses, members, segments, onFiltersChange]
+    () =>
+      computeActiveFilters(
+        filters,
+        boards,
+        tags,
+        statuses,
+        members,
+        segments,
+        onFiltersChange,
+        intl
+      ),
+    [filters, boards, tags, statuses, members, segments, onFiltersChange, intl]
   )
 
   if (activeFilters.length === 0) return null

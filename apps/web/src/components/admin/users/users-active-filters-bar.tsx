@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useIntl, type IntlShape } from 'react-intl'
 import {
   EnvelopeIcon,
   CalendarIcon,
@@ -274,6 +275,7 @@ export function UsersFilterButton({
 }) {
   const [open, setOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<FilterCategory | null>(null)
+  const intl = useIntl()
   const [activeCustomAttr, setActiveCustomAttr] = useState<{
     key: string
     label: string
@@ -453,7 +455,7 @@ export function UsersFilterButton({
                       onClick={() => handleSelectDate(preset)}
                       className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[13px] hover:bg-muted/50 transition-colors"
                     >
-                      {preset.label}
+                      {intl.formatMessage({ id: preset.labelId, defaultMessage: preset.label })}
                     </button>
                   ))}
                 </div>
@@ -517,7 +519,9 @@ function formatDate(dateStr: string): string {
 
 function computeActiveFilters(
   filters: UsersFilters,
-  onFiltersChange: (updates: Partial<UsersFilters>) => void
+  onFiltersChange: (updates: Partial<UsersFilters>) => void,
+  /** Passed in rather than read from a hook so this function stays pure. */
+  intl: IntlShape
 ): ActiveFilter[] {
   const result: ActiveFilter[] = []
 
@@ -555,7 +559,7 @@ function computeActiveFilters(
   // Date range
   const dateOptions: FilterOption[] = DATE_PRESETS.map((p) => ({
     id: p.value,
-    label: p.label,
+    label: intl.formatMessage({ id: p.labelId, defaultMessage: p.label }),
   }))
 
   if (filters.dateFrom && filters.dateTo) {
@@ -575,7 +579,9 @@ function computeActiveFilters(
       key: 'dateFrom',
       type: 'dateFrom',
       label: 'Joined:',
-      value: matchedPreset ? matchedPreset.label : formatDate(filters.dateFrom),
+      value: matchedPreset
+        ? intl.formatMessage({ id: matchedPreset.labelId, defaultMessage: matchedPreset.label })
+        : formatDate(filters.dateFrom),
       valueId: matchedPreset?.value || filters.dateFrom,
       options: dateOptions,
       onChange: (presetId) => {
@@ -661,9 +667,10 @@ export function UsersActiveFiltersBar({
   onFiltersChange,
   onClearFilters,
 }: UsersActiveFiltersBarProps) {
+  const intl = useIntl()
   const activeFilters = useMemo(
-    () => computeActiveFilters(filters, onFiltersChange),
-    [filters, onFiltersChange]
+    () => computeActiveFilters(filters, onFiltersChange, intl),
+    [filters, onFiltersChange, intl]
   )
 
   if (activeFilters.length === 0) return null

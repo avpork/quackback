@@ -1,4 +1,4 @@
-import { FormattedMessage } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Badge } from '@/components/ui/badge'
 
 export type BadgeState =
@@ -19,11 +19,12 @@ export type BadgeState =
  * word for word. The `*Id` + English sibling pair is also what that gate looks
  * for, so it verifies these nine strings like any other.
  *
- * Rendered through `<FormattedMessage>` rather than `useIntl()` deliberately.
- * `useIntl` THROWS without an `<IntlProvider>` ancestor (react-intl 12:
- * `invariantIntlContext`), and this badge is rendered by component tests that
- * mount no provider; `FormattedMessage` falls back to `defaultMessage`, so the
- * same code is correct in a test and in the app.
+ * Formatted through `useOptionalIntl`, NOT `useIntl` and NOT `<FormattedMessage>`.
+ * Both of those throw without an `<IntlProvider>` ancestor — `FormattedMessage`
+ * calls `useIntl` internally, which this file's tests proved by failing with
+ * "Could not find required `intl` object" — and this badge is rendered by tests
+ * that mount no provider. `useOptionalIntl` falls back to an intl that formats
+ * each default message, so the same code is correct in a test and in the app.
  */
 const STATES: Record<
   BadgeState,
@@ -57,10 +58,11 @@ const STATES: Record<
  * state shows no badge.
  */
 export function StateBadge({ state }: { state: BadgeState }) {
+  const intl = useOptionalIntl()
   const { labelId, label, variant } = STATES[state]
   return (
     <Badge variant={variant} size="sm">
-      <FormattedMessage id={labelId} defaultMessage={label} />
+      {intl.formatMessage({ id: labelId, defaultMessage: label })}
     </Badge>
   )
 }

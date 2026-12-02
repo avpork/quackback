@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/solid'
 import { Input } from '@/components/ui/input'
 
@@ -17,11 +17,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   { value, onChange, placeholder, 'aria-label': ariaLabel, ...props },
   ref
 ) {
-  // `useIntl` is safe here: this control renders only inside the admin shell,
-  // which mounts an IntlProvider (routes/admin.tsx). Components that tests mount
-  // bare must use `<FormattedMessage>` instead, which falls back to its
-  // defaultMessage when no provider is present.
-  const intl = useIntl()
+  // Optional intl: a control this widely used must not require a provider, or
+  // any test that mounts it bare would throw from `useIntl`.
+  const intl = useOptionalIntl()
   const resolvedPlaceholder =
     placeholder ?? intl.formatMessage({ id: 'ui.search.placeholder', defaultMessage: 'Search...' })
 

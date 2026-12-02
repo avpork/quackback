@@ -1,5 +1,5 @@
 import { memo, useRef, useState } from 'react'
-import { FormattedMessage } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,6 +51,9 @@ export const ConfirmDialog = memo(function ConfirmDialog({
   // Mounted from the first open on (it has no trigger of its own), so the
   // confirm dialogs a list keeps per row cost nothing until one is asked for.
   const mounted = useOpenedOnce(open)
+  // Optional intl: this dialog is rendered by tests that mount no IntlProvider,
+  // and both `useIntl` and `<FormattedMessage>` throw there.
+  const intl = useOptionalIntl()
 
   function resetStarted() {
     startedRef.current = false
@@ -92,9 +95,7 @@ export const ConfirmDialog = memo(function ConfirmDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel disabled={busy}>
-            {cancelLabel ?? (
-              <FormattedMessage id="common.cancel" defaultMessage="Cancel" />
-            )}
+            {cancelLabel ?? intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={(event) => {
@@ -118,9 +119,7 @@ export const ConfirmDialog = memo(function ConfirmDialog({
             disabled={busy || confirmDisabled}
             className={cn(variant === 'destructive' && buttonVariants({ variant: 'destructive' }))}
           >
-            {confirmLabel ?? (
-              <FormattedMessage id="common.confirm" defaultMessage="Confirm" />
-            )}
+            {confirmLabel ?? intl.formatMessage({ id: 'common.confirm', defaultMessage: 'Confirm' })}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
