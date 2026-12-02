@@ -207,9 +207,22 @@ export function IntegrationDetail({
 
       {!integration && (
         <IntegrationSetupCard
-          title={setup.title}
-          description={setup.description}
-          steps={setup.steps}
+          // `setup.steps` is a factory taking intl: the step copy is translated,
+          // and this component is where the provider's intl is in scope. Title and
+          // description follow the repo's optional-id convention
+          // (components/admin/analytics/analytics-empty.tsx): an entry that names
+          // no key still renders its English rather than an empty string.
+          title={
+            setup.titleId
+              ? intl.formatMessage({ id: setup.titleId, defaultMessage: setup.title })
+              : setup.title
+          }
+          description={
+            setup.descriptionId
+              ? intl.formatMessage({ id: setup.descriptionId, defaultMessage: setup.description })
+              : setup.description
+          }
+          steps={typeof setup.steps === 'function' ? setup.steps(intl) : setup.steps}
           connectionForm={connectInSetup && showConnect ? connection : undefined}
         />
       )}
