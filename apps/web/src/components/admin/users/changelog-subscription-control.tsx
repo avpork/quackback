@@ -7,6 +7,7 @@ import {
 } from '@/lib/server/functions/changelog-subscriptions'
 import type { PrincipalId } from '@quackback/ids'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 function statusKey(principalId: PrincipalId) {
   return ['admin', 'changelog-subscription', principalId] as const
@@ -19,6 +20,7 @@ function statusKey(principalId: PrincipalId) {
  */
 export function ChangelogSubscriptionControl({ principalId }: { principalId: PrincipalId }) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const { data, isLoading } = useQuery({
     queryKey: statusKey(principalId),
     queryFn: () => getChangelogSubscriptionStatusFn({ data: { principalId } }),
@@ -31,7 +33,14 @@ export function ChangelogSubscriptionControl({ principalId }: { principalId: Pri
     onSuccess: (saved) => {
       queryClient.setQueryData(statusKey(principalId), saved)
     },
-    onError: (err) => toastError(err, 'Failed to update'),
+    onError: (err) =>
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.users.changelog.updateFailed',
+          defaultMessage: 'Failed to update',
+        })
+      ),
   })
 
   if (isLoading) return null
@@ -41,7 +50,10 @@ export function ChangelogSubscriptionControl({ principalId }: { principalId: Pri
   return (
     <div className="flex items-center justify-between py-1">
       <Label htmlFor="changelog-subscription-toggle" className="text-sm cursor-pointer">
-        Changelog emails
+        {intl.formatMessage({
+          id: 'admin.users.changelog.emails',
+          defaultMessage: 'Changelog emails',
+        })}
       </Label>
       <Switch
         id="changelog-subscription-toggle"

@@ -21,6 +21,7 @@ import { listDuplicateUsersFn, type DuplicatePrincipalMatch } from '@/lib/server
 import { useMergeLeadIntoUser } from '@/lib/client/mutations'
 import type { PrincipalId } from '@quackback/ids'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface DuplicateUsersWarningProps {
   /** The profile being viewed (the merge target for lead matches). */
@@ -30,9 +31,9 @@ interface DuplicateUsersWarningProps {
   canManage: boolean
 }
 
-const REASON_LABEL: Record<DuplicatePrincipalMatch['reasons'][number], string> = {
-  email: 'Same email',
-  name: 'Similar name',
+const REASON_LABEL: Record<DuplicatePrincipalMatch['reasons'][number], { en: string; id: string }> = {
+  email: { en: 'Same email', id: 'admin.users.duplicates.sameEmail' },
+  name: { en: 'Similar name', id: 'admin.users.duplicates.similarName' },
 }
 
 export function DuplicateUsersWarning({
@@ -41,8 +42,8 @@ export function DuplicateUsersWarning({
   canManage,
 }: DuplicateUsersWarningProps) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const [mergeTarget, setMergeTarget] = useState<DuplicatePrincipalMatch | null>(null)
-  const mergeLead = useMergeLeadIntoUser()
 
   const duplicates = useQuery({
     queryKey: ['admin', 'user-duplicates', principalId],
@@ -58,12 +59,26 @@ export function DuplicateUsersWarning({
       { principalId: mergeTarget.principalId, targetPrincipalId: principalId },
       {
         onSuccess: () => {
-          toast.success(`Merged ${mergeTarget.name} into ${currentName || 'this user'}`)
+          toast.success(
+            intl.formatMessage(
+              {
+                id: 'admin.users.duplicates.merged',
+                defaultMessage: 'Merged {name} into {target}',
+              },
+              { name: mergeTarget.name, target: currentName || intl.formatMessage({ id: 'admin.users.duplicates.thisUser', defaultMessage: 'this user' }) }
+            )
+          )
           setMergeTarget(null)
           void queryClient.invalidateQueries({ queryKey: ['admin', 'user-duplicates'] })
         },
         onError: (error) => {
-          toastError(error, 'Failed to merge')
+          toastError(
+            error,
+            intl.formatMessage({
+              id: 'admin.users.duplicates.mergeFailed',
+              defaultMessage: 'Failed to merge',
+            })
+          )
         },
       }
     )
@@ -74,13 +89,28 @@ export function DuplicateUsersWarning({
       <div className="flex items-center gap-2">
         <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-warning" />
         <h3 className="text-sm font-medium text-warning">
-          Possible duplicate{matches.length > 1 ? 's' : ''}
+          {intl.formatMessage(
+            {
+              id: 'admin.users.duplicates.possible',
+              defaultMessage: 'Possible duplicate{count, plural, one {} other {s}}',
+            },
+            { count: matches.length }
+          )}
         </h3>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
         {matches.length === 1
-          ? 'Another profile may be the same person.'
-          : `${matches.length} other profiles may be the same person.`}
+          ? intl.formatMessage({
+              id: 'admin.users.duplicates.oneOther',
+              defaultMessage: 'Another profile may be the same person.',
+            })
+          : intl.formatMessage(
+              {
+                id: 'admin.users.duplicates.manyOthers',
+                defaultMessage: '{count} other profiles may be the same person.',
+              },
+              { count: matches.length }
+            )}
       </p>
       <div className="mt-2.5 space-y-1.5">
         {matches.map((match) => (
@@ -92,13 +122,17 @@ export function DuplicateUsersWarning({
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm text-foreground">{match.name}</span>
               <span className="block truncate text-xs text-muted-foreground">
-                {match.email ?? 'No email'}
+                {match.email ??
+                  intl.formatMessage({
+                    id: 'admin.users.card.noEmail',
+                    defaultMessage: 'No email',
+                  })}
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-1">
               {match.isLead && (
                 <Badge size="sm" variant="secondary">
-                  Lead
+                  {intl.formatMessage({ id: 'admin.users.card.lead', defaultMessage: 'Lead' })}
                 </Badge>
               )}
               {match.reasons.map((reason) => (
@@ -108,7 +142,10 @@ export function DuplicateUsersWarning({
                   variant="outline"
                   className="border-warning/40 text-warning"
                 >
-                  {REASON_LABEL[reason]}
+                  {intl.formatMessage({
+                    id: REASON_LABEL[reason].id,
+                    defaultMessage: REASON_LABEL[reason].en,
+                  })}
                 </Badge>
               ))}
             </span>
@@ -119,12 +156,18 @@ export function DuplicateUsersWarning({
                 className="shrink-0"
                 onClick={() => setMergeTarget(match)}
               >
-                Merge…
+                {intl.formatMessage({
+                  id: 'admin.users.duplicates.merge',
+                  defaultMessage: 'Merge…',
+                })}
               </Button>
             ) : (
               <Button size="sm" variant="ghost" className="shrink-0" asChild>
                 <Link to="/admin/users" search={{ selected: match.principalId }}>
-                  View
+                  {intl.formatMessage({
+                    id: 'admin.users.duplicates.view',
+                    defaultMessage: 'View',
+                  })}
                 </Link>
               </Button>
             )}
@@ -136,9 +179,33 @@ export function DuplicateUsersWarning({
         onOpenChange={(open) => {
           if (!open) setMergeTarget(null)
         }}
-        title={`Merge ${mergeTarget?.name ?? 'this lead'} into ${currentName || 'this user'}?`}
-        description="The lead's conversations, posts, comments and votes move to this user, and the lead disappears from the directory. This cannot be undone."
-        confirmLabel="Merge"
+        title={intl.formatMessage(
+          {
+            id: 'admin.users.duplicates.mergeTitle',
+            defaultMessage: 'Merge {name} into {target}?',
+          },
+          {
+            name: mergeTarget?.name ??
+              intl.formatMessage({
+                id: 'admin.users.duplicates.thisLead',
+                defaultMessage: 'this lead',
+              }),
+            target: currentName ||
+              intl.formatMessage({
+                id: 'admin.users.duplicates.thisUser',
+                defaultMessage: 'this user',
+              }),
+          }
+        )}
+        description={intl.formatMessage({
+          id: 'admin.users.duplicates.mergeBody',
+          defaultMessage:
+            "The lead's conversations, posts, comments and votes move to this user, and the lead disappears from the directory. This cannot be undone.",
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.users.duplicates.mergeConfirm',
+          defaultMessage: 'Merge',
+        })}
         isPending={mergeLead.isPending}
         onConfirm={confirmMerge}
       />

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -89,6 +90,7 @@ function FieldRow({ label, children }: { label: string; children: React.ReactNod
 
 /** Search-and-attach people picker over the portal users directory. */
 function AttachMemberButton({ companyId }: { companyId: CompanyId }) {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -112,7 +114,13 @@ function AttachMemberButton({ companyId }: { companyId: CompanyId }) {
       setOpen(false)
       setQuery('')
     } catch (error) {
-      toastError(error, 'Failed to attach user')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.users.company.attachFailed',
+          defaultMessage: 'Failed to attach user',
+        })
+      )
     } finally {
       setBusy(false)
     }
@@ -123,20 +131,28 @@ function AttachMemberButton({ companyId }: { companyId: CompanyId }) {
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
           <PlusIcon className="h-3 w-3" />
-          Add user
+          {intl.formatMessage({ id: 'admin.users.company.addUser', defaultMessage: 'Add user' })}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-72 p-2" align="end" sideOffset={4}>
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search users…"
+          placeholder={intl.formatMessage({
+            id: 'admin.users.company.searchUsers',
+            defaultMessage: 'Search users…',
+          })}
           className="mb-2 h-8 text-sm"
           autoFocus
         />
         <div className="max-h-56 space-y-0.5 overflow-y-auto">
           {candidates.length === 0 ? (
-            <p className="px-2 py-1.5 text-[13px] text-muted-foreground">No users found</p>
+            <p className="px-2 py-1.5 text-[13px] text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.users.company.noUsersFound',
+                defaultMessage: 'No users found',
+              })}
+            </p>
           ) : (
             candidates.map((person) => (
               <button
@@ -169,6 +185,7 @@ function AttachMemberButton({ companyId }: { companyId: CompanyId }) {
 }
 
 function MembersSection({ companyId, canManage }: { companyId: CompanyId; canManage: boolean }) {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const keys = companyKeys(companyId)
   const { data: members, isLoading } = useQuery({
@@ -187,7 +204,13 @@ function MembersSection({ companyId, canManage }: { companyId: CompanyId; canMan
         queryClient.invalidateQueries({ queryKey: ['admin', 'company', 'for-principal'] }),
       ])
     } catch (error) {
-      toastError(error, 'Failed to remove user')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.users.company.removeFailed',
+          defaultMessage: 'Failed to remove user',
+        })
+      )
     } finally {
       setDetaching(null)
     }
@@ -196,13 +219,21 @@ function MembersSection({ companyId, canManage }: { companyId: CompanyId; canMan
   return (
     <div className="border-t border-border/50 pt-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-medium">Users{members ? ` (${members.length})` : ''}</h3>
+        <h3 className="text-sm font-medium">
+          {intl.formatMessage({ id: 'admin.nav.users', defaultMessage: 'Users' })}
+          {members ? ` (${members.length})` : ''}
+        </h3>
         {canManage && <AttachMemberButton companyId={companyId} />}
       </div>
       {isLoading ? (
         <Skeleton className="h-16 w-full rounded-lg" />
       ) : !members || members.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">No users linked yet</p>
+        <p className="py-4 text-center text-sm text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.users.company.noUsersLinked',
+            defaultMessage: 'No users linked yet',
+          })}
+        </p>
       ) : (
         <div className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/50">
           {members.map((member) => (
@@ -230,7 +261,10 @@ function MembersSection({ companyId, canManage }: { companyId: CompanyId; canMan
                   disabled={detaching === member.principalId}
                   onClick={() => detach(member.principalId)}
                   className="rounded p-1 text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
-                  title="Remove from company"
+                  title={intl.formatMessage({
+                    id: 'admin.users.company.removeFromCompany',
+                    defaultMessage: 'Remove from company',
+                  })}
                 >
                   <XMarkIcon className="h-3.5 w-3.5" />
                 </button>

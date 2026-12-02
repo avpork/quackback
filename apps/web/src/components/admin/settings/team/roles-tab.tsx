@@ -9,6 +9,7 @@ import { SettingsList, SettingsListRow } from '@/components/admin/settings/setti
 import { NewButton } from '@/components/shared/new-button'
 import { cn } from '@/lib/shared/utils'
 import { CUSTOM_ROLE_NOTICE } from './role-ui'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 type RolesPayload = Awaited<ReturnType<typeof listRolesFn>>
 type RoleWithMeta = RolesPayload['roles'][number]
@@ -21,6 +22,7 @@ type RoleWithMeta = RolesPayload['roles'][number]
  * server enforces).
  */
 export function RolesTab() {
+  const intl = useOptionalIntl()
   const { data } = useSuspenseQuery(settingsQueries.roles())
   const { roles, maxCustomRoles, customRolesLocked, planName } = data
   const canManage = useHasPermission(PERMISSIONS.ROLE_MANAGE)
@@ -31,8 +33,11 @@ export function RolesTab() {
 
   return (
     <SettingsCard
-      title="Roles"
-      description="Built-in roles are read-only. Duplicate one to customize it."
+      title={intl.formatMessage({ id: 'admin.team.roles.title', defaultMessage: 'Roles' })}
+      description={intl.formatMessage({
+        id: 'admin.team.roles.description',
+        defaultMessage: 'Built-in roles are read-only. Duplicate one to customize it.',
+      })}
       action={
         canManage ? (
           <NewButton
@@ -48,12 +53,40 @@ export function RolesTab() {
         <div className="px-4 pt-4 sm:px-6">
           <div className={cn('rounded-lg border px-3.5 py-2.5 text-[13px]', CUSTOM_ROLE_NOTICE)}>
             <strong>
-              {customCount} of {maxCustomRoles}
+              {intl.formatMessage(
+                {
+                  id: 'admin.team.roles.customUsed',
+                  defaultMessage: '{used} of {total}',
+                },
+                { used: customCount, total: maxCustomRoles }
+              )}
             </strong>{' '}
-            custom role{maxCustomRoles === 1 ? '' : 's'} used.
+            {intl.formatMessage(
+              {
+                id: 'admin.team.roles.customRolesUsed',
+                defaultMessage: 'custom role{count, plural, one {} other {s}} used.',
+              },
+              { count: maxCustomRoles }
+            )}
             {customRolesLocked
-              ? ` Custom roles are locked${planName ? ` on the ${planName} plan` : ''}. People on them keep their access.`
-              : capReached && ' Your plan is at its custom-role limit.'}
+              ? planName
+                ? intl.formatMessage(
+                    {
+                      id: 'admin.team.roles.lockedWithPlan',
+                      defaultMessage:
+                        ' Custom roles are locked on the {plan} plan. People on them keep their access.',
+                    },
+                    { plan: planName }
+                  )
+                : intl.formatMessage({
+                    id: 'admin.team.roles.locked',
+                    defaultMessage: ' Custom roles are locked. People on them keep their access.',
+                  })
+              : capReached &&
+                intl.formatMessage({
+                  id: 'admin.team.roles.limitReached',
+                  defaultMessage: ' Your plan is at its custom-role limit.',
+                })}
           </div>
         </div>
       )}
@@ -68,11 +101,26 @@ export function RolesTab() {
 }
 
 function RoleRow({ role }: { role: RoleWithMeta }) {
+  const intl = useOptionalIntl()
   const meta = [
     role.description?.trim() || null,
-    `${role.permissionKeys.length} permissions`,
-    !role.isSystem && `${role.memberCount} member${role.memberCount === 1 ? '' : 's'}`,
-    role.newPermissionKeys.length > 0 && `${role.newPermissionKeys.length} new`,
+    intl.formatMessage(
+      { id: 'admin.team.roles.permissionCount', defaultMessage: '{count} permissions' },
+      { count: role.permissionKeys.length }
+    ),
+    !role.isSystem &&
+      intl.formatMessage(
+        {
+          id: 'admin.team.roles.memberCount',
+          defaultMessage: '{count, plural, one {# member} other {# members}}',
+        },
+        { count: role.memberCount }
+      ),
+    role.newPermissionKeys.length > 0 &&
+      intl.formatMessage(
+        { id: 'admin.team.roles.newCount', defaultMessage: '{count} new' },
+        { count: role.newPermissionKeys.length }
+      ),
   ]
     .filter(Boolean)
     .join(' · ')

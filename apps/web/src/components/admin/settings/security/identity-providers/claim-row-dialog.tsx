@@ -32,10 +32,12 @@ import {
   type ProfileField,
 } from '@/lib/shared/oidc-claim-mapping'
 import type { SsoTestCapture } from '@/lib/shared/sso-test-capture'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { AvatarClaimPicker, checkAvatarClaim, testSignInClaims } from './avatar-claim-picker'
 import { ClaimPathInput } from './claim-path-input'
 import {
   PEOPLE_TYPE_LABEL,
+  PEOPLE_TYPE_LABEL_IDS,
   PROFILE_FIELD_SPECS,
   isCustomProfilePath,
   type AddClaimTarget,
@@ -85,6 +87,7 @@ export function ClaimRowDialog({
   const [target, setTarget] = useState<ClaimRowDialogTarget | null>(lockedTarget ?? null)
   const [path, setPath] = useState(initialPath ?? '')
   const descriptionId = useId()
+  const intl = useOptionalIntl()
 
   const firstAvailable = (item: AddClaimTarget | undefined): ClaimRowDialogTarget | null => {
     if (!item) return null
@@ -123,14 +126,32 @@ export function ClaimRowDialog({
   )
   const avatarCheck = isAvatar ? checkAvatarClaim(draft, capture, path) : null
 
-  const helper = mode === 'edit' && profileField ? PROFILE_FIELD_SPECS[profileField].helper : null
+  const helperSpec = mode === 'edit' && profileField ? PROFILE_FIELD_SPECS[profileField] : null
+  const helper = helperSpec
+    ? intl.formatMessage({ id: helperSpec.helperId, defaultMessage: helperSpec.helper })
+    : null
 
   const title =
     mode === 'add'
-      ? 'Add mapping'
+      ? intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.claim.addTitle',
+          defaultMessage: 'Add mapping',
+        })
       : profileField
-        ? `Edit ${PROFILE_FIELD_SPECS[profileField].label} mapping`
-        : `Edit ${peopleDef?.label ?? 'attribute'} mapping`
+        ? intl.formatMessage(
+            {
+              id: 'admin.settings.security.identityProviders.claim.editTitle',
+              defaultMessage: 'Edit {field} mapping',
+            },
+            { field: PROFILE_FIELD_SPECS[profileField].label }
+          )
+        : intl.formatMessage(
+            {
+              id: 'admin.settings.security.identityProviders.claim.editTitle',
+              defaultMessage: 'Edit {field} mapping',
+            },
+            { field: peopleDef?.label ?? 'attribute' }
+          )
 
   const canSubmit = (() => {
     if (!resolvedTarget) return false
@@ -184,14 +205,26 @@ export function ClaimRowDialog({
               the picker. */}
           {!lockedTarget && (
             <div className="space-y-1.5">
-              <Label>Set from this provider</Label>
+              <Label>
+                {intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.claim.setFromProvider',
+                  defaultMessage: 'Set from this provider',
+                })}
+              </Label>
               {availableTargets.length === 0 ? (
                 <div className="space-y-2 text-sm">
                   <p className="text-muted-foreground">
-                    Define an attribute under Users to map another claim.
+                    {intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.claim.defineAttribute',
+                      defaultMessage:
+                        'Define an attribute under Users to map another claim.',
+                    })}
                   </p>
                   <Link to="/admin/settings/people" className={INLINE_LINK}>
-                    Open Users settings
+                    {intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.claim.openUsers',
+                      defaultMessage: 'Open Users settings',
+                    })}
                   </Link>
                 </div>
               ) : (
@@ -204,8 +237,18 @@ export function ClaimRowDialog({
                     setTarget({ type: 'people', attributeKey: key })
                   }}
                 >
-                  <SelectTrigger aria-label="Set from this provider">
-                    <SelectValue placeholder="Choose what to set" />
+                  <SelectTrigger
+                    aria-label={intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.claim.setFromProvider',
+                      defaultMessage: 'Set from this provider',
+                    })}
+                  >
+                    <SelectValue
+                      placeholder={intl.formatMessage({
+                        id: 'admin.settings.security.identityProviders.claim.chooseTarget',
+                        defaultMessage: 'Choose what to set',
+                      })}
+                    />
                   </SelectTrigger>
                   <SelectContent>
                     {availableTargets.map((item) => (
@@ -213,7 +256,14 @@ export function ClaimRowDialog({
                         <span className="flex flex-col text-left">
                           <span>{item.label}</span>
                           <span className="text-xs font-normal text-muted-foreground">
-                            {item.key}, {PEOPLE_TYPE_LABEL[item.attrType] ?? item.attrType}
+                            {item.key},{' '}
+                            {PEOPLE_TYPE_LABEL_IDS[item.attrType]
+                              ? intl.formatMessage({
+                                  id: PEOPLE_TYPE_LABEL_IDS[item.attrType],
+                                  defaultMessage:
+                                    PEOPLE_TYPE_LABEL[item.attrType] ?? item.attrType,
+                                })
+                              : item.attrType}
                           </span>
                         </span>
                       </SelectItem>
@@ -235,7 +285,12 @@ export function ClaimRowDialog({
             />
           ) : resolvedTarget ? (
             <div className="space-y-1.5">
-              <Label>Provider claim</Label>
+              <Label>
+                {intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.claim.providerClaim',
+                  defaultMessage: 'Provider claim',
+                })}
+              </Label>
               <ClaimPathInput
                 value={path}
                 onChange={setPath}
@@ -246,7 +301,10 @@ export function ClaimRowDialog({
                     ? OIDC_PROFILE_DEFAULTS[resolvedTarget.field]
                     : 'org.department'
                 }
-                ariaLabel="Provider claim"
+                ariaLabel={intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.claim.providerClaim',
+                  defaultMessage: 'Provider claim',
+                })}
                 capture={capture}
                 suggestionsFor={identityField ? 'identity' : 'attribute'}
                 providerKind={providerKind}
@@ -259,16 +317,32 @@ export function ClaimRowDialog({
         <DialogFooter>
           {mode === 'edit' && profileField && (
             <Button type="button" variant="outline" className="mr-auto" onClick={resetProfile}>
-              {profileField === 'username'
-                ? 'Use standard claims'
-                : `Use ${OIDC_PROFILE_DEFAULTS[profileField]}`}
+              {intl.formatMessage(
+                profileField === 'username'
+                  ? {
+                      id: 'admin.settings.security.identityProviders.claim.useStandardClaims',
+                      defaultMessage: 'Use standard claims',
+                    }
+                  : {
+                      id: 'admin.settings.security.identityProviders.claim.useStandardClaim',
+                      defaultMessage: 'Use {claim}',
+                    },
+                profileField === 'username'
+                  ? undefined
+                  : { claim: OIDC_PROFILE_DEFAULTS[profileField] }
+              )}
             </Button>
           )}
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button type="button" onClick={apply} disabled={!canSubmit}>
-            {mode === 'add' ? 'Add' : 'Apply'}
+            {mode === 'add'
+              ? intl.formatMessage({ id: 'common.add', defaultMessage: 'Add' })
+              : intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.claim.apply',
+                  defaultMessage: 'Apply',
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -8,6 +8,7 @@
 
 import { TimeAgo } from '@/components/ui/time-ago'
 import { Badge } from '@/components/ui/badge'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { getClaimByPath } from '@/lib/shared/oidc-claim-mapping'
 import { planClaimAttributeWrites } from '@/lib/shared/plan-claim-attribute-writes'
 import { captureIdentityCaption, type SsoTestCapture } from '@/lib/shared/sso-test-capture'
@@ -38,6 +39,7 @@ export function AttributeWritesPreview({
   plan?: ReturnType<typeof planClaimAttributeWrites> | null
   hideCaptureChrome?: boolean
 }) {
+  const intl = useOptionalIntl()
   const { data: attributes } = useUserAttributes()
   const defs = (attributes ?? []).map((d) => ({
     key: d.key,
@@ -49,7 +51,10 @@ export function AttributeWritesPreview({
     return (
       <div className="space-y-2 rounded-md border border-border/40 bg-muted/20 px-3 py-3">
         <p className="text-xs text-muted-foreground">
-          Run a test sign-in to preview what these mappings would write.
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.attributePreview.empty',
+            defaultMessage: 'Run a test sign-in to preview what these mappings would write.',
+          })}
         </p>
         <TestSignInButton registrationId={registrationId} disabled={!canTest} />
       </div>
@@ -82,7 +87,12 @@ export function AttributeWritesPreview({
     <div className="space-y-2 rounded-md border border-border/40 bg-muted/20 px-3 py-3 text-[12.5px]">
       {!hideCaptureChrome && (
         <div>
-          <div className="font-medium">Attribute writes from your last test sign-in</div>
+          <div className="font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.attributePreview.captureTitle',
+              defaultMessage: 'Attribute writes from your last test sign-in',
+            })}
+          </div>
           <div className="mt-0.5 text-muted-foreground">
             {captureIdentityCaption(capture)} · <TimeAgo date={capture.capturedAt} /> ·{' '}
             <TestSignInButton
@@ -91,12 +101,22 @@ export function AttributeWritesPreview({
               size="sm"
               disabled={!canTest}
             >
-              Re-test
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.attributePreview.reTest',
+                defaultMessage: 'Re-test',
+              })}
             </TestSignInButton>
           </div>
         </div>
       )}
-      {hideCaptureChrome && <div className="font-medium">User attributes</div>}
+      {hideCaptureChrome && (
+        <div className="font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.attributePreview.userAttributes',
+            defaultMessage: 'User attributes',
+          })}
+        </div>
+      )}
 
       {plan && (Object.keys(plan.valid).length > 0 || (plan.skips?.length ?? 0) > 0) ? (
         <dl className="grid grid-cols-[6.6em_1fr] gap-x-2.5 gap-y-1 text-[12px]">
@@ -117,13 +137,22 @@ export function AttributeWritesPreview({
                         “{String(written)}”
                         {joined && (
                           <Badge variant="outline" className="ml-1 align-middle">
-                            array joined to text
+                            {intl.formatMessage({
+                              id: 'admin.settings.security.identityProviders.attributePreview.arrayJoined',
+                              defaultMessage: 'array joined to text',
+                            })}
                           </Badge>
                         )}
                       </>
                     ) : (
                       <span className="text-muted-foreground">
-                        skipped: {skipReason(skip?.reason, raw)}
+                        {intl.formatMessage(
+                          {
+                            id: 'admin.settings.security.identityProviders.attributePreview.skipped',
+                            defaultMessage: 'skipped: {reason}',
+                          },
+                          { reason: skipReason(skip?.reason, raw) }
+                        )}
                       </span>
                     )}
                   </dd>
@@ -132,15 +161,28 @@ export function AttributeWritesPreview({
             })}
         </dl>
       ) : (
-        <p className="text-xs text-muted-foreground">No attribute mappings yet.</p>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.attributePreview.noMappings',
+            defaultMessage: 'No attribute mappings yet.',
+          })}
+        </p>
       )}
 
       {stale ? (
-        <p className="text-xs text-warning">Configuration changed since capture. Re-test.</p>
+        <p className="text-xs text-warning">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.attributePreview.stale',
+            defaultMessage: 'Configuration changed since capture. Re-test.',
+          })}
+        </p>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Assumes the user has no attributes yet. With Overwrite off, someone who already has a
-          value keeps it.
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.attributePreview.assumption',
+            defaultMessage:
+              'Assumes the user has no attributes yet. With Overwrite off, someone who already has a value keeps it.',
+          })}
         </p>
       )}
     </div>

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ExclamationTriangleIcon } from '@heroicons/react/24/solid'
 import { ArrowUpTrayIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline'
 import { TimeAgo } from '@/components/ui/time-ago'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface IntegrationHealth {
   lastOutboundAt: string | null
@@ -35,12 +36,34 @@ export function IntegrationHealthPanel({
   actions,
   embedded = false,
 }: IntegrationHealthPanelProps) {
+  const intl = useOptionalIntl()
   const resolved = health ?? emptyHealth
   const { lastOutboundAt, lastInboundAt, lastError, lastErrorAt, attentionCount = 0 } = resolved
 
   // A standalone card with nothing to say stays hidden. The header column does not.
   if (!embedded && !lastOutboundAt && !lastInboundAt && !lastError && !attentionCount && !actions)
     return null
+
+  const healthTitle = intl.formatMessage({
+    id: 'admin.settings.integrations.health.title',
+    defaultMessage: 'Health',
+  })
+  const lastSyncSent = intl.formatMessage({
+    id: 'admin.settings.integrations.health.lastSyncSent',
+    defaultMessage: 'Last sync sent',
+  })
+  const lastSyncReceived = intl.formatMessage({
+    id: 'admin.settings.integrations.health.lastSyncReceived',
+    defaultMessage: 'Last sync received',
+  })
+  const noDeliveries = intl.formatMessage({
+    id: 'admin.settings.integrations.health.noDeliveriesYet',
+    defaultMessage: 'No deliveries yet',
+  })
+  const noneReceived = intl.formatMessage({
+    id: 'admin.settings.integrations.health.noneReceived',
+    defaultMessage: 'None received',
+  })
 
   return (
     <div
@@ -49,33 +72,42 @@ export function IntegrationHealthPanel({
     >
       <div className="flex items-start justify-between gap-3">
         <h3 className={`text-[11px] font-medium text-muted-foreground ${actions ? 'pt-1.5' : ''}`}>
-          Health
+          {healthTitle}
         </h3>
         {actions}
       </div>
       <dl className={`mt-3 grid gap-3 ${embedded ? 'grid-cols-2' : 'sm:grid-cols-2'}`}>
         <HealthRow
           icon={<ArrowUpTrayIcon className="h-4 w-4 text-muted-foreground" />}
-          label="Last sync sent"
+          label={lastSyncSent}
           at={lastOutboundAt}
-          emptyLabel="No deliveries yet"
+          emptyLabel={noDeliveries}
         />
         <HealthRow
           icon={<ArrowDownTrayIcon className="h-4 w-4 text-muted-foreground" />}
-          label="Last sync received"
+          label={lastSyncReceived}
           at={lastInboundAt}
-          emptyLabel="None received"
+          emptyLabel={noneReceived}
         />
       </dl>
 
       {attentionCount > 0 && (
         <p className="mt-3 text-sm text-destructive" role="status">
-          {attentionCount} {attentionCount === 1 ? 'sync needs' : 'syncs need'} attention.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.health.attention',
+              defaultMessage: '{count, plural, one {# sync needs} other {# syncs need}} attention.',
+            },
+            { count: attentionCount }
+          )}
         </p>
       )}
       {onViewHistory && (
         <button type="button" onClick={onViewHistory} className="mt-2 text-xs underline">
-          View sync history
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.health.viewSyncHistory',
+            defaultMessage: 'View sync history',
+          })}
         </button>
       )}
 
@@ -84,7 +116,12 @@ export function IntegrationHealthPanel({
           <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-medium text-destructive">
-              <span>Connection error</span>
+              <span>
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.health.connectionError',
+                  defaultMessage: 'Connection error',
+                })}
+              </span>
               {lastErrorAt && (
                 <span className="font-normal text-destructive/70">
                   <TimeAgo date={lastErrorAt} />

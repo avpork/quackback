@@ -11,6 +11,7 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { getIdpShortcut, type IdpKind } from '../idp-shortcuts'
 
 export function IdpDiscoveryFields({
@@ -24,18 +25,27 @@ export function IdpDiscoveryFields({
   disabled: boolean
   onChange: (url: string) => void
 }) {
+  const intl = useOptionalIntl()
   const def = getIdpShortcut(kind)
   const [draft, setDraft] = useState<Record<string, string>>({})
 
   if (kind === 'other') {
     return (
       <div className="space-y-2">
-        <Label htmlFor="idp-discovery">Discovery URL</Label>
+        <Label htmlFor="idp-discovery">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.idpDiscovery.discoveryUrl',
+            defaultMessage: 'Discovery URL',
+          })}
+        </Label>
         <Input
           id="idp-discovery"
           value={discoveryUrl}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="https://your-idp/.well-known/openid-configuration"
+          placeholder={intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.idpDiscovery.discoveryUrlPlaceholder',
+            defaultMessage: 'https://your-idp/.well-known/openid-configuration',
+          })}
           disabled={disabled}
         />
       </div>
@@ -59,12 +69,17 @@ export function IdpDiscoveryFields({
     <div className="space-y-3">
       {def.fields.map((f) => (
         <div key={f.key} className="space-y-2">
-          <Label htmlFor={`idp-field-${f.key}`}>{f.label}</Label>
+          <Label htmlFor={`idp-field-${f.key}`}>
+            {intl.formatMessage({ id: f.labelId, defaultMessage: f.label })}
+          </Label>
           <Input
             id={`idp-field-${f.key}`}
             value={values[f.key] ?? ''}
             onChange={(e) => apply({ ...values, [f.key]: e.target.value })}
-            placeholder={f.placeholder}
+            placeholder={intl.formatMessage({
+              id: f.placeholderId,
+              defaultMessage: f.placeholder,
+            })}
             disabled={disabled}
           />
           {f.help && <p className="text-xs text-muted-foreground">{f.help}</p>}
@@ -90,18 +105,46 @@ export const EMPTY_MANUAL_ENDPOINTS: ManualEndpoints = {
   issuer: '',
 }
 
-const MANUAL_FIELDS: { key: keyof ManualEndpoints; label: string; placeholder: string }[] = [
+const MANUAL_FIELDS: {
+  key: keyof ManualEndpoints
+  labelId: string
+  label: string
+  placeholderId: string
+  placeholder: string
+}[] = [
   {
     key: 'authorizationUrl',
+    labelId: 'admin.settings.security.identityProviders.manualEndpoints.authorizationUrl.label',
     label: 'Authorization URL',
+    placeholderId: 'admin.settings.security.identityProviders.manualEndpoints.authorizationUrl.placeholder',
     placeholder: 'https://your-idp/authorize',
   },
-  { key: 'tokenUrl', label: 'Token URL', placeholder: 'https://your-idp/token' },
-  { key: 'jwksUri', label: 'JWKS URI', placeholder: 'https://your-idp/.well-known/jwks.json' },
-  { key: 'issuer', label: 'Issuer', placeholder: 'https://your-idp/' },
+  {
+    key: 'tokenUrl',
+    labelId: 'admin.settings.security.identityProviders.manualEndpoints.tokenUrl.label',
+    label: 'Token URL',
+    placeholderId: 'admin.settings.security.identityProviders.manualEndpoints.tokenUrl.placeholder',
+    placeholder: 'https://your-idp/token',
+  },
+  {
+    key: 'jwksUri',
+    labelId: 'admin.settings.security.identityProviders.manualEndpoints.jwksUri.label',
+    label: 'JWKS URI',
+    placeholderId: 'admin.settings.security.identityProviders.manualEndpoints.jwksUri.placeholder',
+    placeholder: 'https://your-idp/.well-known/jwks.json',
+  },
+  {
+    key: 'issuer',
+    labelId: 'admin.settings.security.identityProviders.manualEndpoints.issuer.label',
+    label: 'Issuer',
+    placeholderId: 'admin.settings.security.identityProviders.manualEndpoints.issuer.placeholder',
+    placeholder: 'https://your-idp/',
+  },
   {
     key: 'userInfoUrl',
+    labelId: 'admin.settings.security.identityProviders.manualEndpoints.userInfoUrl.label',
     label: 'User info URL (optional)',
+    placeholderId: 'admin.settings.security.identityProviders.manualEndpoints.userInfoUrl.placeholder',
     placeholder: 'https://your-idp/userinfo',
   },
 ]
@@ -121,18 +164,22 @@ export function ManualEndpointsFields({
   disabled: boolean
   onChange: (patch: Partial<ManualEndpoints>) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div className="space-y-3">
       {MANUAL_FIELDS.map((f) => (
         <div key={f.key} className="space-y-1.5">
           <Label htmlFor={`idp-manual-${f.key}`} className="text-xs">
-            {f.label}
+            {intl.formatMessage({ id: f.labelId, defaultMessage: f.label })}
           </Label>
           <Input
             id={`idp-manual-${f.key}`}
             value={values[f.key]}
             onChange={(e) => onChange({ [f.key]: e.target.value })}
-            placeholder={f.placeholder}
+            placeholder={intl.formatMessage({
+              id: f.placeholderId,
+              defaultMessage: f.placeholder,
+            })}
             disabled={disabled}
           />
         </div>

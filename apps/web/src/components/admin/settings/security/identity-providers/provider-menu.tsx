@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import { deleteIdentityProviderFn } from '@/lib/server/functions/sso'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
@@ -39,6 +40,7 @@ export function ProviderMenu({
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const remove = useServerFn(deleteIdentityProviderFn)
+  const intl = useOptionalIntl()
   const { data } = useSuspenseQuery(settingsQueries.providerAccountCount(provider.id))
   const accountCount = data.count
 
@@ -46,9 +48,26 @@ export function ProviderMenu({
   const [pending, setPending] = useState(false)
 
   const blockedReason = isOnlyMethod
-    ? 'This is the only enabled sign-in method. Enable another before deleting it.'
+    ? intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.menu.onlyMethod',
+        defaultMessage:
+          'This is the only enabled sign-in method. Enable another before deleting it.',
+      })
     : accountCount > 0
-      ? `${accountCount} ${accountCount === 1 ? 'user signs' : 'users sign'} in through this provider. Disable it instead, or remove those accounts first.`
+      ? intl.formatMessage(
+          accountCount === 1
+            ? {
+                id: 'admin.settings.security.identityProviders.menu.linkedAccountOne',
+                defaultMessage:
+                  '{count} user signs in through this provider. Disable it instead, or remove those accounts first.',
+              }
+            : {
+                id: 'admin.settings.security.identityProviders.menu.linkedAccounts',
+                defaultMessage:
+                  '{count} users sign in through this provider. Disable it instead, or remove those accounts first.',
+              },
+          { count: accountCount }
+        )
       : null
 
   const handleDelete = async () => {
@@ -56,10 +75,21 @@ export function ProviderMenu({
     try {
       await remove({ data: { id: provider.id } })
       await queryClient.invalidateQueries({ queryKey: IDENTITY_PROVIDERS_KEY })
-      toast.success('Identity provider deleted.')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.menu.deleted',
+          defaultMessage: 'Identity provider deleted.',
+        })
+      )
       await navigate(SIGN_IN_TAB)
     } catch (err) {
-      toastError(err, 'Could not delete the identity provider.')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.menu.deleteFailed',
+          defaultMessage: 'Could not delete the identity provider.',
+        })
+      )
       setPending(false)
       setConfirmOpen(false)
     }
@@ -69,7 +99,14 @@ export function ProviderMenu({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Provider actions">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.menu.actions',
+              defaultMessage: 'Provider actions',
+            })}
+          >
             <EllipsisHorizontalIcon className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
@@ -81,7 +118,10 @@ export function ProviderMenu({
             className="gap-2"
           >
             <TrashIcon className="h-4 w-4" />
-            Delete provider
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.menu.delete',
+              defaultMessage: 'Delete provider',
+            })}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -89,10 +129,23 @@ export function ProviderMenu({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`Delete ${provider.label}?`}
-        description="Sign-in through this provider stops working and its verified domains are released."
+        title={intl.formatMessage(
+          {
+            id: 'admin.settings.security.identityProviders.menu.deleteTitle',
+            defaultMessage: 'Delete {provider}?',
+          },
+          { provider: provider.label }
+        )}
+        description={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.menu.deleteDescription',
+          defaultMessage:
+            'Sign-in through this provider stops working and its verified domains are released.',
+        })}
         variant="destructive"
-        confirmLabel="Delete provider"
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.menu.delete',
+          defaultMessage: 'Delete provider',
+        })}
         isPending={pending}
         onConfirm={handleDelete}
       />

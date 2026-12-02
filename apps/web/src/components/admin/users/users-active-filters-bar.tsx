@@ -50,25 +50,56 @@ type FilterCategory =
 
 interface FilterCategoryDef {
   key: FilterCategory
+  labelId: string
   label: string
   icon: typeof EnvelopeIcon
 }
 
 const FILTER_CATEGORIES: FilterCategoryDef[] = [
-  { key: 'verified', label: 'Email Status', icon: EnvelopeIcon },
-  { key: 'emailDomain', label: 'Email Domain', icon: GlobeAltIcon },
-  { key: 'date', label: 'Date Joined', icon: CalendarIcon },
-  { key: 'postCount', label: 'Post Count', icon: DocumentTextIcon },
-  { key: 'voteCount', label: 'Vote Count', icon: HandThumbUpIcon },
-  { key: 'commentCount', label: 'Comment Count', icon: ChatBubbleLeftIcon },
+  {
+    key: 'verified',
+    labelId: 'admin.users.filters.category.emailStatus',
+    label: 'Email Status',
+    icon: EnvelopeIcon,
+  },
+  {
+    key: 'emailDomain',
+    labelId: 'admin.users.filters.category.emailDomain',
+    label: 'Email Domain',
+    icon: GlobeAltIcon,
+  },
+  {
+    key: 'date',
+    labelId: 'admin.users.filters.category.dateJoined',
+    label: 'Date Joined',
+    icon: CalendarIcon,
+  },
+  {
+    key: 'postCount',
+    labelId: 'admin.users.filters.category.postCount',
+    label: 'Post Count',
+    icon: DocumentTextIcon,
+  },
+  {
+    key: 'voteCount',
+    labelId: 'admin.users.filters.category.voteCount',
+    label: 'Vote Count',
+    icon: HandThumbUpIcon,
+  },
+  {
+    key: 'commentCount',
+    labelId: 'admin.users.filters.category.commentCount',
+    label: 'Comment Count',
+    icon: ChatBubbleLeftIcon,
+  },
 ]
 
 const ACTIVITY_OPERATORS = [
-  { value: 'gte', label: 'at least' },
-  { value: 'gt', label: 'more than' },
-  { value: 'lte', label: 'at most' },
-  { value: 'lt', label: 'less than' },
-  { value: 'eq', label: 'exactly' },
+  { value: 'gte', labelId: 'admin.users.filters.op.atLeast', label: 'at least' },
+  { value: 'gt', labelId: 'admin.users.filters.op.moreThan', label: 'more than' },
+  { value: 'lte', labelId: 'admin.users.filters.op.atMost', label: 'at most' },
+  { value: 'lt', labelId: 'admin.users.filters.op.lessThan', label: 'less than' },
+  { value: 'eq', labelId: 'admin.users.filters.op.exactly', label: 'exactly' },
 ]
 
 function parseActivityValue(raw?: string): { op: string; value: string } | null {
@@ -78,17 +109,22 @@ function parseActivityValue(raw?: string): { op: string; value: string } | null 
   return { op, value: val }
 }
 
-function formatActivityValue(op: string, value: string): string {
-  const opLabel = ACTIVITY_OPERATORS.find((o) => o.value === op)?.label ?? op
+function formatActivityValue(op: string, value: string, intl: IntlShape): string {
+  const entry = ACTIVITY_OPERATORS.find((o) => o.value === op)
+  const opLabel = entry
+    ? intl.formatMessage({ id: entry.labelId, defaultMessage: entry.label })
+    : op
   return `${opLabel} ${value}`
 }
 
 function ActivityFilterInput({
   onApply,
   onClose,
+  intl,
 }: {
   onApply: (opValue: string) => void
   onClose: () => void
+  intl: IntlShape
 }) {
   const [op, setOp] = useState('gte')
   const [value, setValue] = useState('')
@@ -102,7 +138,7 @@ function ActivityFilterInput({
         <SelectContent>
           {ACTIVITY_OPERATORS.map((o) => (
             <SelectItem key={o.value} value={o.value}>
-              {o.label}
+              {intl.formatMessage({ id: o.labelId, defaultMessage: o.label })}
             </SelectItem>
           ))}
         </SelectContent>
@@ -131,7 +167,7 @@ function ActivityFilterInput({
           }
         }}
       >
-        Apply
+        {intl.formatMessage({ id: 'admin.users.filters.apply', defaultMessage: 'Apply' })}
       </Button>
     </div>
   )
@@ -141,10 +177,12 @@ function TextFilterInput({
   placeholder,
   onApply,
   onClose,
+  intl,
 }: {
   placeholder: string
   onApply: (value: string) => void
   onClose: () => void
+  intl: IntlShape
 }) {
   const [value, setValue] = useState('')
 
@@ -174,7 +212,7 @@ function TextFilterInput({
           }
         }}
       >
-        Apply
+        {intl.formatMessage({ id: 'admin.users.filters.apply', defaultMessage: 'Apply' })}
       </Button>
     </div>
   )
@@ -185,11 +223,13 @@ function CustomAttrFilterInput({
   attrType,
   onApply,
   onClose,
+  intl,
 }: {
   attrKey: string
   attrType: string
   onApply: (encoded: string) => void
   onClose: () => void
+  intl: IntlShape
 }) {
   const isNumeric = attrType === 'number' || attrType === 'currency' || attrType === 'date'
   const isBool = attrType === 'boolean'
@@ -200,13 +240,17 @@ function CustomAttrFilterInput({
   const operators = isNumeric
     ? ACTIVITY_OPERATORS
     : isBool
-      ? [{ value: 'eq', label: 'is' }]
+      ? [{ value: 'eq', labelId: 'admin.users.filters.op.is', label: 'is' }]
       : [
-          { value: 'eq', label: 'equals' },
-          { value: 'neq', label: 'not equals' },
-          { value: 'contains', label: 'contains' },
-          { value: 'is_set', label: 'is set' },
-          { value: 'is_not_set', label: 'is not set' },
+          { value: 'eq', labelId: 'admin.users.filters.op.equals', label: 'equals' },
+          { value: 'neq', labelId: 'admin.users.filters.op.notEquals', label: 'not equals' },
+          { value: 'contains', labelId: 'admin.users.filters.op.contains', label: 'contains' },
+          { value: 'is_set', labelId: 'admin.users.filters.op.isSet', label: 'is set' },
+          {
+            value: 'is_not_set',
+            labelId: 'admin.users.filters.op.isNotSet',
+            label: 'is not set',
+          },
         ]
 
   const isPresenceOp = op === 'is_set' || op === 'is_not_set'
@@ -226,7 +270,7 @@ function CustomAttrFilterInput({
         <SelectContent>
           {operators.map((o) => (
             <SelectItem key={o.value} value={o.value}>
-              {o.label}
+              {intl.formatMessage({ id: o.labelId, defaultMessage: o.label })}
             </SelectItem>
           ))}
         </SelectContent>
@@ -238,8 +282,12 @@ function CustomAttrFilterInput({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="true">True</SelectItem>
-              <SelectItem value="false">False</SelectItem>
+              <SelectItem value="true">
+                {intl.formatMessage({ id: 'admin.users.filters.true', defaultMessage: 'True' })}
+              </SelectItem>
+              <SelectItem value="false">
+                {intl.formatMessage({ id: 'admin.users.filters.false', defaultMessage: 'False' })}
+              </SelectItem>
             </SelectContent>
           </Select>
         ) : (
@@ -260,7 +308,7 @@ function CustomAttrFilterInput({
         disabled={!isPresenceOp && !value.trim()}
         onClick={handleApply}
       >
-        Apply
+        {intl.formatMessage({ id: 'admin.users.filters.apply', defaultMessage: 'Apply' })}
       </Button>
     </div>
   )
@@ -357,6 +405,7 @@ export function UsersFilterButton({
             <CustomAttrFilterInput
               attrKey={activeCustomAttr.key}
               attrType={activeCustomAttr.type}
+              intl={intl}
               onApply={(encoded) => {
                 const existing = filters.customAttrs
                 const newVal = existing ? `${existing},${encoded}` : encoded
@@ -384,7 +433,10 @@ export function UsersFilterButton({
                 >
                   <span className="flex items-center gap-2">
                     <Icon className="size-4 text-muted-foreground" />
-                    {category.label}
+                    {intl.formatMessage({
+                      id: category.labelId,
+                      defaultMessage: category.label,
+                    })}
                   </span>
                   <ChevronRightIcon className="h-3 w-3 text-muted-foreground" />
                 </button>
@@ -394,7 +446,10 @@ export function UsersFilterButton({
               <>
                 <div className="border-b border-border/30 my-1" />
                 <div className="px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-                  Custom attributes
+                  {intl.formatMessage({
+                    id: 'admin.users.filters.customAttributes',
+                    defaultMessage: 'Custom attributes',
+                  })}
                 </div>
                 {availableCustomAttrs.map((attr) => (
                   <button
@@ -427,7 +482,7 @@ export function UsersFilterButton({
               className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-muted-foreground hover:text-foreground border-b border-border/50"
             >
               <ChevronRightIcon className="h-2.5 w-2.5 rotate-180" />
-              Back
+              {intl.formatMessage({ id: 'admin.users.filters.back', defaultMessage: 'Back' })}
             </button>
             <div className="max-h-[250px] overflow-y-auto">
               {activeCategory === 'verified' && (
@@ -437,14 +492,20 @@ export function UsersFilterButton({
                     onClick={() => handleSelectVerified(true)}
                     className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[13px] hover:bg-muted/50 transition-colors"
                   >
-                    Verified only
+                    {intl.formatMessage({
+                      id: 'admin.users.filters.verifiedOnly',
+                      defaultMessage: 'Verified only',
+                    })}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSelectVerified(false)}
                     className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[13px] hover:bg-muted/50 transition-colors"
                   >
-                    Unverified only
+                    {intl.formatMessage({
+                      id: 'admin.users.filters.unverifiedOnly',
+                      defaultMessage: 'Unverified only',
+                    })}
                   </button>
                 </div>
               )}
@@ -467,6 +528,7 @@ export function UsersFilterButton({
               {activeCategory === 'emailDomain' && (
                 <TextFilterInput
                   placeholder="example.com"
+                  intl={intl}
                   onApply={(value) => onFiltersChange({ emailDomain: value })}
                   onClose={closePopover}
                 />
@@ -474,6 +536,7 @@ export function UsersFilterButton({
 
               {activeCategory === 'postCount' && (
                 <ActivityFilterInput
+                  intl={intl}
                   onApply={(value) => onFiltersChange({ postCount: value })}
                   onClose={closePopover}
                 />
@@ -481,6 +544,7 @@ export function UsersFilterButton({
 
               {activeCategory === 'voteCount' && (
                 <ActivityFilterInput
+                  intl={intl}
                   onApply={(value) => onFiltersChange({ voteCount: value })}
                   onClose={closePopover}
                 />
@@ -488,6 +552,7 @@ export function UsersFilterButton({
 
               {activeCategory === 'commentCount' && (
                 <ActivityFilterInput
+                  intl={intl}
                   onApply={(value) => onFiltersChange({ commentCount: value })}
                   onClose={closePopover}
                 />
@@ -530,16 +595,39 @@ function computeActiveFilters(
 
   // Verified filter
   const verifiedOptions: FilterOption[] = [
-    { id: 'verified', label: 'Verified' },
-    { id: 'unverified', label: 'Unverified' },
+    {
+      id: 'verified',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.verified',
+        defaultMessage: 'Verified',
+      }),
+    },
+    {
+      id: 'unverified',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.unverified',
+        defaultMessage: 'Unverified',
+      }),
+    },
   ]
 
   if (filters.verified !== undefined) {
     result.push({
       key: 'verified',
       type: 'verified',
-      label: 'Email:',
-      value: filters.verified ? 'Verified' : 'Unverified',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.email',
+        defaultMessage: 'Email:',
+      }),
+      value: filters.verified
+        ? intl.formatMessage({
+            id: 'admin.users.filters.chip.verified',
+            defaultMessage: 'Verified',
+          })
+        : intl.formatMessage({
+            id: 'admin.users.filters.chip.unverified',
+            defaultMessage: 'Unverified',
+          }),
       valueId: filters.verified ? 'verified' : 'unverified',
       options: verifiedOptions,
       onChange: (val) => onFiltersChange({ verified: val === 'verified' }),
@@ -552,7 +640,10 @@ function computeActiveFilters(
     result.push({
       key: 'emailDomain',
       type: 'emailDomain',
-      label: 'Domain:',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.domain',
+        defaultMessage: 'Domain:',
+      }),
       value: filters.emailDomain,
       valueId: filters.emailDomain,
       onRemove: () => onFiltersChange({ emailDomain: undefined }),
@@ -569,7 +660,10 @@ function computeActiveFilters(
     result.push({
       key: 'dateRange',
       type: 'dateRange',
-      label: 'Joined:',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.joined',
+        defaultMessage: 'Joined:',
+      }),
       value: `${formatDate(filters.dateFrom)} - ${formatDate(filters.dateTo)}`,
       valueId: 'custom',
       onRemove: () => onFiltersChange({ dateFrom: undefined, dateTo: undefined }),
@@ -581,7 +675,10 @@ function computeActiveFilters(
     result.push({
       key: 'dateFrom',
       type: 'dateFrom',
-      label: 'Joined:',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.joined',
+        defaultMessage: 'Joined:',
+      }),
       value: matchedPreset
         ? intl.formatMessage({ id: matchedPreset.labelId, defaultMessage: matchedPreset.label })
         : formatDate(filters.dateFrom),
@@ -599,7 +696,10 @@ function computeActiveFilters(
     result.push({
       key: 'dateTo',
       type: 'dateTo',
-      label: 'To:',
+      label: intl.formatMessage({
+        id: 'admin.users.filters.chip.to',
+        defaultMessage: 'To:',
+      }),
       value: formatDate(filters.dateTo),
       valueId: filters.dateTo,
       onRemove: () => onFiltersChange({ dateTo: undefined }),
@@ -607,18 +707,18 @@ function computeActiveFilters(
   }
 
   // Activity count filters
-  for (const [filterKey, filterLabel] of [
-    ['postCount', 'Posts:'],
-    ['voteCount', 'Votes:'],
-    ['commentCount', 'Comments:'],
+  for (const { key: filterKey, labelId, label } of [
+    { key: 'postCount', labelId: 'admin.users.filters.chip.posts', label: 'Posts:' },
+    { key: 'voteCount', labelId: 'admin.users.filters.chip.votes', label: 'Votes:' },
+    { key: 'commentCount', labelId: 'admin.users.filters.chip.comments', label: 'Comments:' },
   ] as const) {
     const parsed = parseActivityValue(filters[filterKey])
     if (parsed) {
       result.push({
         key: filterKey,
         type: filterKey,
-        label: filterLabel,
-        value: formatActivityValue(parsed.op, parsed.value),
+        label: intl.formatMessage({ id: labelId, defaultMessage: label }),
+        value: formatActivityValue(parsed.op, parsed.value, intl),
         valueId: filterKey,
         onRemove: () => onFiltersChange({ [filterKey]: undefined }),
       })
@@ -632,20 +732,23 @@ function computeActiveFilters(
       const [key, op, ...rest] = part.split(':')
       if (!key || !op) continue
       const value = rest.join(':')
-      const OP_LABELS: Record<string, string> = {
-        eq: 'equals',
-        neq: 'not equals',
-        contains: 'contains',
-        starts_with: 'starts with',
-        ends_with: 'ends with',
-        is_set: 'is set',
-        is_not_set: 'is not set',
-        gt: 'more than',
-        gte: 'at least',
-        lt: 'less than',
-        lte: 'at most',
+      const OP_LABELS: Record<string, { labelId: string; label: string }> = {
+        eq: { labelId: 'admin.users.filters.op.equals', label: 'equals' },
+        neq: { labelId: 'admin.users.filters.op.notEquals', label: 'not equals' },
+        contains: { labelId: 'admin.users.filters.op.contains', label: 'contains' },
+        starts_with: { labelId: 'admin.users.filters.op.startsWith', label: 'starts with' },
+        ends_with: { labelId: 'admin.users.filters.op.endsWith', label: 'ends with' },
+        is_set: { labelId: 'admin.users.filters.op.isSet', label: 'is set' },
+        is_not_set: { labelId: 'admin.users.filters.op.isNotSet', label: 'is not set' },
+        gt: { labelId: 'admin.users.filters.op.moreThan', label: 'more than' },
+        gte: { labelId: 'admin.users.filters.op.atLeast', label: 'at least' },
+        lt: { labelId: 'admin.users.filters.op.lessThan', label: 'less than' },
+        lte: { labelId: 'admin.users.filters.op.atMost', label: 'at most' },
       }
-      const opLabel = OP_LABELS[op] ?? op
+      const opEntry = OP_LABELS[op]
+      const opLabel = opEntry
+        ? intl.formatMessage({ id: opEntry.labelId, defaultMessage: opEntry.label })
+        : op
       const displayValue = op === 'is_set' || op === 'is_not_set' ? opLabel : `${opLabel} ${value}`
 
       result.push({
@@ -695,7 +798,10 @@ export function UsersActiveFiltersBar({
             'transition-colors'
           )}
         >
-          Clear all
+          {intl.formatMessage({
+            id: 'admin.users.filters.clearAll',
+            defaultMessage: 'Clear all',
+          })}
         </button>
       )}
     </div>

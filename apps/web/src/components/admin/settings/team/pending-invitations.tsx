@@ -8,6 +8,7 @@ import { LocalDate } from '@/components/ui/local-date'
 import { cancelInvitationFn, resendInvitationFn } from '@/lib/server/functions/admin'
 import { formatDistanceToNow } from 'date-fns'
 import type { InviteId } from '@quackback/ids'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface PendingInvitation {
   id: string
@@ -66,6 +67,7 @@ export function InvitationActions({
   onError,
   onInviteLink,
 }: InvitationActionsProps) {
+  const intl = useOptionalIntl()
   const [loading, setLoading] = useState<'resend' | 'cancel' | null>(null)
 
   const expiry = getExpiryText(inv.expiresAt)
@@ -93,7 +95,14 @@ export function InvitationActions({
         onInviteLink(inv.id, result.inviteLink)
       }
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to resend invitation')
+      onError(
+        err instanceof Error
+          ? err.message
+          : intl.formatMessage({
+              id: 'admin.team.invite.resendFailed',
+              defaultMessage: 'Failed to resend invitation',
+            })
+      )
     } finally {
       setLoading(null)
     }
@@ -108,7 +117,14 @@ export function InvitationActions({
       })
       onCancelled(inv.id)
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to cancel invitation')
+      onError(
+        err instanceof Error
+          ? err.message
+          : intl.formatMessage({
+              id: 'admin.team.invite.cancelFailed',
+              defaultMessage: 'Failed to cancel invitation',
+            })
+      )
     } finally {
       setLoading(null)
     }
@@ -123,7 +139,11 @@ export function InvitationActions({
         disabled={resendDisabled}
         title={resendTitle}
       >
-        {loading === 'resend' ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : 'Resend'}
+        {loading === 'resend' ? (
+          <ArrowPathIcon className="h-4 w-4 animate-spin" />
+        ) : (
+          <>{intl.formatMessage({ id: 'admin.team.invite.resend', defaultMessage: 'Resend' })}</>
+        )}
       </Button>
 
       <TooltipProvider>
@@ -139,7 +159,12 @@ export function InvitationActions({
               <XMarkIcon className="h-4 w-4" />
             </Button>
           </TooltipTrigger>
-          <TooltipContent>Cancel invitation</TooltipContent>
+          <TooltipContent>
+            {intl.formatMessage({
+              id: 'admin.team.invite.cancelInvitation',
+              defaultMessage: 'Cancel invitation',
+            })}
+          </TooltipContent>
         </Tooltip>
       </TooltipProvider>
     </div>

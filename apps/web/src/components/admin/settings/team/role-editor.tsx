@@ -37,6 +37,9 @@ import {
 } from '@/components/ui/select'
 import { cn } from '@/lib/shared/utils'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
+import type { PageCrumb } from '@/components/shared/page-header'
 
 type RoleWithMeta = Awaited<ReturnType<typeof listRolesFn>>['roles'][number]
 
@@ -45,9 +48,19 @@ type RoleEditorProps =
 
 const ROLES_TAB = { to: '/admin/settings/members', search: { tab: 'roles' } } as const
 
-const CRUMBS = [
-  { label: 'Members & Teams', to: '/admin/settings/members' },
-  { label: 'Roles', to: '/admin/settings/members', search: { tab: 'roles' } },
+const CRUMBS = (intl: IntlShape): PageCrumb[] => [
+  {
+    label: intl.formatMessage({
+      id: 'admin.team.roleEditor.crumbMembers',
+      defaultMessage: 'Members & Teams',
+    }),
+    to: '/admin/settings/members',
+  },
+  {
+    label: intl.formatMessage({ id: 'admin.team.roleEditor.crumbRoles', defaultMessage: 'Roles' }),
+    to: '/admin/settings/members',
+    search: { tab: 'roles' },
+  },
 ]
 
 /**
@@ -57,6 +70,7 @@ const CRUMBS = [
  * mode adds a Start-from band that stages a source role into the grid.
  */
 export function RoleEditor(props: RoleEditorProps) {
+  const intl = useOptionalIntl()
   const { data } = useSuspenseQuery(settingsQueries.roles())
   const held = usePermissions()
   const canManage = useHasPermission(PERMISSIONS.ROLE_MANAGE)
@@ -113,9 +127,14 @@ export function RoleEditor(props: RoleEditorProps) {
     const dropped = sourceRole.permissionKeys.filter((k) => !held.has(k as PermissionKey)).length
     if (dropped > 0) {
       toast.info(
-        `${dropped} permission${dropped === 1 ? '' : 's'} you don't hold ${
-          dropped === 1 ? 'was' : 'were'
-        } left off.`
+        intl.formatMessage(
+          {
+            id: 'admin.team.roleEditor.stagedDropped',
+            defaultMessage:
+              "{count, plural, one {# permission} other {# permissions}} you don't hold {count, plural, one {was} other {were}} left off.",
+          },
+          { count: dropped }
+        )
       )
     }
     // Mount-only: sourceRole is fixed for the life of this route (key on ?from).
@@ -131,9 +150,14 @@ export function RoleEditor(props: RoleEditorProps) {
       const dropped = next.permissionKeys.filter((k) => !held.has(k as PermissionKey)).length
       if (dropped > 0) {
         toast.info(
-          `${dropped} permission${dropped === 1 ? '' : 's'} you don't hold ${
-            dropped === 1 ? 'was' : 'were'
-          } left off.`
+          intl.formatMessage(
+            {
+              id: 'admin.team.roleEditor.stagedDropped',
+              defaultMessage:
+                "{count, plural, one {# permission} other {# permissions}} you don't hold {count, plural, one {was} other {were}} left off.",
+            },
+            { count: dropped }
+          )
         )
       }
     }
@@ -162,16 +186,33 @@ export function RoleEditor(props: RoleEditorProps) {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['settings', 'roles'] })
-      toast.success(isCreate ? 'Role created' : 'Role saved')
+      toast.success(
+        isCreate
+          ? intl.formatMessage({ id: 'admin.team.roleEditor.created', defaultMessage: 'Role created' })
+          : intl.formatMessage({ id: 'admin.team.roleEditor.saved', defaultMessage: 'Role saved' })
+      )
       navigate(ROLES_TAB)
     },
     onError: (error) => {
-      toastError(error, "Couldn't save role. Try again.")
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.team.roleEditor.saveFailed',
+          defaultMessage: "Couldn't save role. Try again.",
+        })
+      )
     },
   })
 
   if (props.mode === 'edit' && !role) {
-    return <p className="text-sm text-muted-foreground">Role not found.</p>
+    return (
+      <p className="text-sm text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.team.roleEditor.notFound',
+          defaultMessage: 'Role not found.',
+        })}
+      </p>
+    )
   }
 
   const duplicate = () =>
@@ -189,17 +230,23 @@ export function RoleEditor(props: RoleEditorProps) {
     })
   }
 
-  const countWord = isCreate ? 'selected' : 'granted'
+  const countWord = isCreate
+    ? intl.formatMessage({ id: 'admin.team.roleEditor.wordSelected', defaultMessage: 'selected' })
+    : intl.formatMessage({ id: 'admin.team.roleEditor.wordGranted', defaultMessage: 'granted' })
 
   return (
     <SettingsPage
-      title={isCreate ? 'New role' : (role?.name ?? '')}
+      title={
+        isCreate
+          ? intl.formatMessage({ id: 'admin.team.roleEditor.newRole', defaultMessage: 'New role' })
+          : (role?.name ?? '')
+      }
       description={readOnly ? role?.description || undefined : undefined}
-      crumbs={CRUMBS}
+      crumbs={CRUMBS(intl)}
       actions={
         canManage && !isCreate ? (
           <Button variant="outline" size="sm" onClick={duplicate}>
-            Duplicate
+            {intl.formatMessage({ id: 'admin.team.roleEditor.duplicate', defaultMessage: 'Duplicate' })}
           </Button>
         ) : undefined
       }
@@ -208,24 +255,37 @@ export function RoleEditor(props: RoleEditorProps) {
         <SettingsCard>
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="role-editor-name">Name</Label>
+              <Label htmlFor="role-editor-name">
+                {intl.formatMessage({ id: 'admin.team.roleEditor.name', defaultMessage: 'Name' })}
+              </Label>
               <Input
                 id="role-editor-name"
                 className="max-w-xs font-medium"
                 value={name}
                 maxLength={64}
-                placeholder="Support Lead"
+                placeholder={intl.formatMessage({
+                  id: 'admin.team.roleEditor.namePlaceholder',
+                  defaultMessage: 'Support Lead',
+                })}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="role-editor-description">Description</Label>
+              <Label htmlFor="role-editor-description">
+                {intl.formatMessage({
+                  id: 'admin.team.roleEditor.description',
+                  defaultMessage: 'Description',
+                })}
+              </Label>
               <Input
                 id="role-editor-description"
                 className="w-full max-w-md"
                 value={description}
                 maxLength={280}
-                placeholder="What is this role for?"
+                placeholder={intl.formatMessage({
+                  id: 'admin.team.roleEditor.descriptionPlaceholder',
+                  defaultMessage: 'What is this role for?',
+                })}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
@@ -235,22 +295,38 @@ export function RoleEditor(props: RoleEditorProps) {
 
       {isCreate && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 px-3.5 py-2.5">
-          <Label className="text-[13px] text-muted-foreground">Start from</Label>
+          <Label className="text-[13px] text-muted-foreground">
+            {intl.formatMessage({ id: 'admin.team.roleEditor.startFrom', defaultMessage: 'Start from' })}
+          </Label>
           <Select value={sourceId} onValueChange={onSourceChange}>
             <SelectTrigger size="sm" className="w-[280px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="blank">Blank, no permissions</SelectItem>
+              <SelectItem value="blank">
+                {intl.formatMessage({
+                  id: 'admin.team.roleEditor.blank',
+                  defaultMessage: 'Blank, no permissions',
+                })}
+              </SelectItem>
               {data.roles.map((r) => (
                 <SelectItem key={r.id} value={r.id}>
-                  Duplicate {r.name} · {r.permissionKeys.length} permissions
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.team.roleEditor.duplicateFrom',
+                      defaultMessage: 'Duplicate {name} · {count, plural, one {# permission} other {# permissions}}',
+                    },
+                    { name: r.name, count: r.permissionKeys.length }
+                  )}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <span className="text-xs text-muted-foreground">
-            Picking a role stages its permissions below. Edit from there.
+            {intl.formatMessage({
+              id: 'admin.team.roleEditor.stagesHint',
+              defaultMessage: 'Picking a role stages its permissions below. Edit from there.',
+            })}
           </span>
         </div>
       )}
@@ -259,7 +335,13 @@ export function RoleEditor(props: RoleEditorProps) {
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder={`Filter ${PERMISSION_CATALOGUE.length} permissions…`}
+          placeholder={intl.formatMessage(
+            {
+              id: 'admin.team.roleEditor.filterPlaceholder',
+              defaultMessage: 'Filter {count} permissions…',
+            },
+            { count: PERMISSION_CATALOGUE.length }
+          )}
         />
       </div>
 
@@ -277,7 +359,13 @@ export function RoleEditor(props: RoleEditorProps) {
                 <Checkbox
                   checked={grantedCount === 0 ? false : allOn ? true : 'indeterminate'}
                   disabled={readOnly || togglable.length === 0}
-                  aria-label={`Toggle all ${CATEGORY_LABELS[category]} permissions`}
+                  aria-label={intl.formatMessage(
+                    {
+                      id: 'admin.team.roleEditor.toggleAll',
+                      defaultMessage: 'Toggle all {category} permissions',
+                    },
+                    { category: CATEGORY_LABELS[category] }
+                  )}
                   onCheckedChange={(checked) => {
                     setSelected((prev) => {
                       const next = new Set(prev)
@@ -308,11 +396,17 @@ export function RoleEditor(props: RoleEditorProps) {
                   <span className="text-sm font-medium">{CATEGORY_LABELS[category]}</span>
                   {inCategory.some((p) => newKeys.has(p.key)) && (
                     <Badge size="sm" variant="outline">
-                      New
+                      {intl.formatMessage({ id: 'admin.team.roleEditor.new', defaultMessage: 'New' })}
                     </Badge>
                   )}
                   <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
-                    {grantedCount} of {inCategory.length}
+                    {intl.formatMessage(
+                      {
+                        id: 'admin.team.roleEditor.grantedOf',
+                        defaultMessage: '{granted} of {total}',
+                      },
+                      { granted: grantedCount, total: inCategory.length }
+                    )}
                   </span>
                 </button>
               </div>
@@ -341,12 +435,18 @@ export function RoleEditor(props: RoleEditorProps) {
                         </label>
                         {newKeys.has(p.key) && (
                           <Badge size="sm" variant="outline">
-                            New
+                            {intl.formatMessage({
+                              id: 'admin.team.roleEditor.new',
+                              defaultMessage: 'New',
+                            })}
                           </Badge>
                         )}
                         {aboveCeiling && (
                           <span className="ml-auto hidden text-right text-xs text-muted-foreground sm:block">
-                            You don't hold this
+                            {intl.formatMessage({
+                              id: 'admin.team.roleEditor.aboveCeiling',
+                              defaultMessage: "You don't hold this",
+                            })}
                           </span>
                         )}
                       </li>
@@ -362,10 +462,23 @@ export function RoleEditor(props: RoleEditorProps) {
       {!readOnly && (
         <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-lg border bg-background px-4 py-3 shadow-sm">
           <span className="text-xs text-muted-foreground">
-            {selected.size} of {PERMISSION_CATALOGUE.length} {countWord}
+            {intl.formatMessage(
+              {
+                id: 'admin.team.roleEditor.selectedOf',
+                defaultMessage: '{selected} of {total} {word}',
+              },
+              {
+                selected: selected.size,
+                total: PERMISSION_CATALOGUE.length,
+                word: countWord,
+              }
+            )}
             {isCreate && sourceRole && (
               <>
-                {' · staged from '}
+                {intl.formatMessage({
+                  id: 'admin.team.roleEditor.stagedFrom',
+                  defaultMessage: ' · staged from ',
+                })}
                 <span className="font-medium text-foreground">{sourceRole.name}</span>
               </>
             )}
@@ -373,7 +486,14 @@ export function RoleEditor(props: RoleEditorProps) {
               <>
                 {' · '}
                 <span className="font-medium text-foreground">
-                  {newKeys.size} permission{newKeys.size === 1 ? '' : 's'} added since last edit
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.team.roleEditor.addedSinceEdit',
+                      defaultMessage:
+                        '{count, plural, one {# permission} other {# permissions}} added since last edit',
+                    },
+                    { count: newKeys.size }
+                  )}
                 </span>
               </>
             )}
@@ -386,11 +506,11 @@ export function RoleEditor(props: RoleEditorProps) {
                 className="mr-auto"
                 onClick={() => setDeleteOpen(true)}
               >
-                Delete role
+                {intl.formatMessage({ id: 'admin.team.roleEditor.delete', defaultMessage: 'Delete role' })}
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={() => navigate(ROLES_TAB)}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button
               size="sm"
@@ -399,11 +519,23 @@ export function RoleEditor(props: RoleEditorProps) {
             >
               {submit.isPending
                 ? isCreate
-                  ? 'Creating…'
-                  : 'Saving…'
+                  ? intl.formatMessage({
+                      id: 'admin.team.roleEditor.creating',
+                      defaultMessage: 'Creating…',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.team.roleEditor.saving',
+                      defaultMessage: 'Saving…',
+                    })
                 : isCreate
-                  ? 'Create role'
-                  : 'Save role'}
+                  ? intl.formatMessage({
+                      id: 'admin.team.roleEditor.create',
+                      defaultMessage: 'Create role',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.team.roleEditor.save',
+                      defaultMessage: 'Save role',
+                    })}
             </Button>
           </div>
         </div>
@@ -435,6 +567,7 @@ function DeleteRoleDialog({
   const [reassignTo, setReassignTo] = useState('')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const needsReassign = role.memberCount > 0
   const targets = roles.filter((r) => r.id !== role.id && r.key !== 'owner')
 
@@ -446,11 +579,19 @@ function DeleteRoleDialog({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['settings', 'roles'] })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
-      toast.success('Role deleted')
+      toast.success(
+        intl.formatMessage({ id: 'admin.team.roleEditor.deleted', defaultMessage: 'Role deleted' })
+      )
       navigate(ROLES_TAB)
     },
     onError: (error) => {
-      toastError(error, "Couldn't delete role. Try again.")
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.team.roleEditor.deleteFailed',
+          defaultMessage: "Couldn't delete role. Try again.",
+        })
+      )
     },
   })
 
@@ -458,19 +599,44 @@ function DeleteRoleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Delete role?</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.team.roleEditor.deleteTitle',
+              defaultMessage: 'Delete role?',
+            })}
+          </DialogTitle>
           <DialogDescription>
             {needsReassign
-              ? `${role.memberCount} member${role.memberCount === 1 ? '' : 's'} hold this role. Choose the role they should move to. They keep workspace access either way.`
-              : 'Nobody holds this role. This removes it permanently.'}
+              ? intl.formatMessage(
+                  {
+                    id: 'admin.team.roleEditor.deleteHeldBody',
+                    defaultMessage:
+                      '{count, plural, one {# member} other {# members}} hold this role. Choose the role they should move to. They keep workspace access either way.',
+                  },
+                  { count: role.memberCount }
+                )
+              : intl.formatMessage({
+                  id: 'admin.team.roleEditor.deleteEmptyBody',
+                  defaultMessage: 'Nobody holds this role. This removes it permanently.',
+                })}
           </DialogDescription>
         </DialogHeader>
         {needsReassign && (
           <div className="space-y-2">
-            <Label>Reassign members to</Label>
+            <Label>
+              {intl.formatMessage({
+                id: 'admin.team.roleEditor.reassignTo',
+                defaultMessage: 'Reassign members to',
+              })}
+            </Label>
             <Select value={reassignTo} onValueChange={setReassignTo}>
               <SelectTrigger>
-                <SelectValue placeholder="Choose a role" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.team.roleEditor.chooseRole',
+                    defaultMessage: 'Choose a role',
+                  })}
+                />
               </SelectTrigger>
               <SelectContent>
                 {targets.map((r) => (
@@ -484,14 +650,22 @@ function DeleteRoleDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button
             variant="destructive"
             onClick={() => remove.mutate()}
             disabled={remove.isPending || (needsReassign && !reassignTo)}
           >
-            {remove.isPending ? 'Deleting…' : 'Delete role'}
+            {remove.isPending
+              ? intl.formatMessage({
+                  id: 'admin.team.roleEditor.deleting',
+                  defaultMessage: 'Deleting…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.team.roleEditor.delete',
+                  defaultMessage: 'Delete role',
+                })}
           </Button>
         </DialogFooter>
       </DialogContent>

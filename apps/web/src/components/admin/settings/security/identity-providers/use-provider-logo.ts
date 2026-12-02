@@ -16,6 +16,7 @@ import {
   deleteIdentityProviderLogoFn,
 } from '@/lib/server/functions/sso'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { IDENTITY_PROVIDERS_KEY } from './provider-shared'
 import { toastError } from '@/lib/client/error-notice'
 
@@ -24,6 +25,7 @@ export function useProviderLogo(provider: IdentityProvider) {
   const getUploadUrl = useServerFn(getIdentityProviderLogoUploadUrlFn)
   const saveLogo = useServerFn(saveIdentityProviderLogoFn)
   const deleteLogo = useServerFn(deleteIdentityProviderLogoFn)
+  const intl = useOptionalIntl()
   const [uploading, setUploading] = useState(false)
   const [removing, setRemoving] = useState(false)
 
@@ -39,13 +41,30 @@ export function useProviderLogo(provider: IdentityProvider) {
         body: blob,
         headers: { 'Content-Type': contentType },
       })
-      if (!res.ok) throw new Error('Failed to upload the logo to storage.')
+      if (!res.ok)
+        throw new Error(
+          intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.logo.storageFailed',
+            defaultMessage: 'Failed to upload the logo to storage.',
+          })
+        )
       await saveLogo({ data: { providerId: provider.id, key } })
       await queryClient.invalidateQueries({ queryKey: IDENTITY_PROVIDERS_KEY })
-      toast.success('Logo updated.')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.updated',
+          defaultMessage: 'Logo updated.',
+        })
+      )
       return true
     } catch (err) {
-      toastError(err, 'Could not upload the logo.')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.uploadFailed',
+          defaultMessage: 'Could not upload the logo.',
+        })
+      )
       return false
     } finally {
       setUploading(false)
@@ -57,10 +76,21 @@ export function useProviderLogo(provider: IdentityProvider) {
     try {
       await deleteLogo({ data: { providerId: provider.id } })
       await queryClient.invalidateQueries({ queryKey: IDENTITY_PROVIDERS_KEY })
-      toast.success('Logo removed.')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.removed',
+          defaultMessage: 'Logo removed.',
+        })
+      )
       return true
     } catch (err) {
-      toastError(err, 'Could not remove the logo.')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.removeFailed',
+          defaultMessage: 'Could not remove the logo.',
+        })
+      )
       return false
     } finally {
       setRemoving(false)

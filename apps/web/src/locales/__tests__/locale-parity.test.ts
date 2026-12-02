@@ -48,6 +48,15 @@ const SAME_AS_ENGLISH_EVERYWHERE = [
   'GitHub',
   'Copilot.',
   'Quackback AI.',
+  // Identity-provider product names, shown latinised in every language because
+  // they ARE the products' names: an admin picking their IdP from a list has to
+  // recognise it, and a translated "Окта" would defeat that. Same reasoning as
+  // GitHub above.
+  'Okta',
+  'Auth0',
+  'Keycloak',
+  'Microsoft Entra ID',
+  'Google Workspace',
 ]
 const SAME_AS_ENGLISH: Record<string, readonly string[]> = {
   // Russian keeps no English string as-is: every translatable message has a

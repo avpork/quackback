@@ -8,6 +8,7 @@ import { useRef, useState } from 'react'
 import { ArrowPathIcon, CameraIcon } from '@heroicons/react/24/solid'
 import { toast } from 'sonner'
 import { ImageCropper } from '@/components/ui/image-cropper'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { IdpLogo } from '@/components/icons/idp-provider-icons'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
 import { inferIdpKind } from '../idp-shortcuts'
@@ -17,6 +18,7 @@ const RASTER_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'
 
 export function IdentityProviderLogoUploader({ provider }: { provider: IdentityProvider }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const intl = useOptionalIntl()
   const [showCropper, setShowCropper] = useState(false)
   const [cropImageSrc, setCropImageSrc] = useState<string | null>(null)
 
@@ -28,11 +30,21 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
     const file = e.target.files?.[0]
     if (!file) return
     if (!RASTER_IMAGE_TYPES.includes(file.type)) {
-      toast.error('Invalid file type. Allowed: JPEG, PNG, GIF, WebP')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.invalidType',
+          defaultMessage: 'Invalid file type. Allowed: JPEG, PNG, GIF, WebP',
+        })
+      )
       return
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('File too large. Maximum size is 5MB')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.tooLarge',
+          defaultMessage: 'File too large. Maximum size is 5MB',
+        })
+      )
       return
     }
     setCropImageSrc(URL.createObjectURL(file))
@@ -63,7 +75,10 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
         onClick={() => fileInputRef.current?.click()}
         disabled={uploading}
         className="relative group cursor-pointer"
-        aria-label="Change provider logo"
+        aria-label={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.change',
+          defaultMessage: 'Change provider logo',
+        })}
       >
         {logoUrl ? (
           <img
@@ -95,11 +110,26 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
 
       <div className="space-y-1">
         <p className="text-sm">
-          Shown on the &ldquo;Sign in with {provider.label.trim() || 'this provider'}&rdquo; button
-          and the provider list.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.security.identityProviders.logo.shownOn',
+              defaultMessage: 'Shown on the “Sign in with {provider}” button and the provider list.',
+            },
+            {
+              provider:
+                provider.label.trim() ||
+                intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.logo.thisProvider',
+                  defaultMessage: 'this provider',
+                }),
+            }
+          )}
         </p>
         <p className="text-xs text-muted-foreground">
-          Square image, PNG or SVG-exported raster, up to 5&nbsp;MB.
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.logo.hint',
+            defaultMessage: 'Square image, PNG or SVG-exported raster, up to 5 MB.',
+          })}
           {logoUrl && (
             <>
               {' '}
@@ -109,7 +139,12 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
                 disabled={removing}
                 className="text-muted-foreground underline transition-colors hover:text-destructive"
               >
-                {removing ? 'Removing…' : 'Remove'}
+                {removing
+                  ? intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.logo.removing',
+                      defaultMessage: 'Removing…',
+                    })
+                  : intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}
               </button>
             </>
           )}
@@ -132,7 +167,10 @@ export function IdentityProviderLogoUploader({ provider }: { provider: IdentityP
           onCropComplete={handleCropComplete}
           aspectRatio={1}
           maxOutputSize={512}
-          title="Crop the provider logo"
+          title={intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.logo.cropTitle',
+            defaultMessage: 'Crop the provider logo',
+          })}
         />
       )}
     </div>

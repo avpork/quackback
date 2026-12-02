@@ -15,6 +15,7 @@ import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { DEFAULT_IDENTITY_SOURCES, type IdentitySource } from '@/lib/shared/oidc-claim-mapping'
 import type { ProfileFieldValues } from '@/lib/shared/sso-mapping-preview'
 import { PictureWithUrl } from './claim-picture'
@@ -51,6 +52,7 @@ export function ClaimsTable({
    *  "Last test sign-in" column; omitted when there is no test. */
   testValues?: ProfileFieldValues | null
 }) {
+  const intl = useOptionalIntl()
   const hasPeople = additionalRows.some((row) => row.kind === 'people')
   const showTest = testValues != null
 
@@ -62,18 +64,40 @@ export function ClaimsTable({
           <thead>
             <tr className="border-b border-border/50 text-left text-muted-foreground">
               <th scope="col" className="py-2 pr-3 font-medium whitespace-nowrap">
-                Field
+                {intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.claimsTable.field',
+                  defaultMessage: 'Field',
+                })}
               </th>
               <th scope="col" className="min-w-0 py-2 pr-3 font-medium">
-                {providerLabel ? `${providerLabel} claim` : 'Provider claim'}
+                {providerLabel
+                  ? intl.formatMessage(
+                      {
+                        id: 'admin.settings.security.identityProviders.claimsTable.providerClaimLabel',
+                        defaultMessage: '{provider} claim',
+                      },
+                      { provider: providerLabel }
+                    )
+                  : intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.claimsTable.providerClaim',
+                      defaultMessage: 'Provider claim',
+                    })}
               </th>
               {showTest && (
                 <th scope="col" className="py-2 pr-3 font-medium whitespace-nowrap">
-                  Last test sign-in
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.claimsTable.lastTestSignIn',
+                    defaultMessage: 'Last test sign-in',
+                  })}
                 </th>
               )}
               <th scope="col" className="w-px py-2 font-medium">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.claimsTable.actions',
+                    defaultMessage: 'Actions',
+                  })}
+                </span>
               </th>
             </tr>
           </thead>
@@ -118,10 +142,18 @@ export function ClaimsTable({
                 onPeopleFlagsChange({ ...peopleFlags, overrideExisting: v === true })
               }
               disabled={disabled}
-              aria-label="Overwrite attribute values that are already set"
+              aria-label={intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimsTable.overwriteExisting',
+                defaultMessage: 'Overwrite attribute values that are already set',
+              })}
               className="mt-0.5"
             />
-            <span>Overwrite attribute values that are already set</span>
+            <span>
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimsTable.overwriteExisting',
+                defaultMessage: 'Overwrite attribute values that are already set',
+              })}
+            </span>
           </div>
           <div className="flex items-start gap-2 text-sm">
             <Checkbox
@@ -130,10 +162,18 @@ export function ClaimsTable({
                 onPeopleFlagsChange({ ...peopleFlags, syncOnSignIn: v === true })
               }
               disabled={disabled}
-              aria-label="Clear an attribute when its claim is missing"
+              aria-label={intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimsTable.clearWhenMissing',
+                defaultMessage: 'Clear an attribute when its claim is missing',
+              })}
               className="mt-0.5"
             />
-            <span>Clear an attribute when its claim is missing</span>
+            <span>
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimsTable.clearWhenMissing',
+                defaultMessage: 'Clear an attribute when its claim is missing',
+              })}
+            </span>
           </div>
         </div>
       )}
@@ -150,7 +190,15 @@ function ClaimPath({ children }: { children: React.ReactNode }) {
 }
 
 function CustomBadge() {
-  return <Badge variant="outline">Custom</Badge>
+  const intl = useOptionalIntl()
+  return (
+    <Badge variant="outline">
+      {intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.claimsTable.custom',
+        defaultMessage: 'Custom',
+      })}
+    </Badge>
+  )
 }
 
 function IconButton({
@@ -202,7 +250,9 @@ function TestValue({
   field: ClaimsProfileRow['field']
   values: ProfileFieldValues
 }) {
-  const emptyText = PROFILE_FIELD_SPECS[field].emptyTestText
+  const intl = useOptionalIntl()
+  const spec = PROFILE_FIELD_SPECS[field]
+  const emptyText = intl.formatMessage({ id: spec.emptyTestTextId, defaultMessage: spec.emptyTestText })
   if (field === 'image') {
     return <PictureWithUrl url={values.image} missingText={emptyText} className="size-8" />
   }
@@ -226,14 +276,21 @@ function ProfileRow({
   disabled?: boolean
   onEdit: () => void
 }) {
+  const intl = useOptionalIntl()
+  const label = intl.formatMessage({
+    id: PROFILE_FIELD_SPECS[row.field].labelId,
+    defaultMessage: PROFILE_FIELD_SPECS[row.field].label,
+  })
   return (
     <tr className="border-b border-border/50 last:border-0 align-top">
       <td className="py-2.5 pr-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{row.label}</span>
+          <span className="font-medium">{label}</span>
           {!row.isDefault && <CustomBadge />}
         </div>
-        <p className="mt-0.5 text-xs whitespace-nowrap text-muted-foreground">{row.hint}</p>
+        <p className="mt-0.5 text-xs whitespace-nowrap text-muted-foreground">
+          {intl.formatMessage({ id: row.hintId, defaultMessage: row.hint })}
+        </p>
       </td>
       <td className="py-2.5 pr-3">
         <ClaimPath>{row.path}</ClaimPath>
@@ -246,7 +303,17 @@ function ProfileRow({
         </td>
       )}
       <td className="py-2.5">
-        <IconButton label={`Edit ${row.label} mapping`} onClick={onEdit} disabled={disabled}>
+        <IconButton
+          label={intl.formatMessage(
+            {
+              id: 'admin.settings.security.identityProviders.claimsTable.editMapping',
+              defaultMessage: 'Edit {field} mapping',
+            },
+            { field: row.label }
+          )}
+          onClick={onEdit}
+          disabled={disabled}
+        >
           <PencilIcon className="h-3.5 w-3.5" />
         </IconButton>
       </td>
@@ -267,20 +334,33 @@ function PeopleRowView({
   onEdit: () => void
   onRemove: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <tr className="border-b border-border/50 last:border-0 align-top">
       <td className="py-2.5 pr-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{row.label}</span>
-          {row.typeLabel && <span className="text-muted-foreground">{row.typeLabel}</span>}
+          {row.typeLabel && (
+            <span className="text-muted-foreground">
+              {row.typeLabelId
+                ? intl.formatMessage({ id: row.typeLabelId, defaultMessage: row.typeLabel })
+                : row.typeLabel}
+            </span>
+          )}
           {row.orphaned && (
             <Badge variant="outline" className="border-warning/40 text-warning">
-              Attribute no longer exists
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimsTable.attributeGone',
+                defaultMessage: 'Attribute no longer exists',
+              })}
             </Badge>
           )}
           {row.duplicate && (
             <Badge variant="outline" className="border-warning/40 text-warning">
-              Duplicate
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimsTable.duplicate',
+                defaultMessage: 'Duplicate',
+              })}
             </Badge>
           )}
         </div>
@@ -291,11 +371,27 @@ function PeopleRowView({
       <NoTestValue show={showTest} />
       <td className="py-2.5">
         <div className="flex items-center justify-end gap-1">
-          <IconButton label={`Edit ${row.label} mapping`} onClick={onEdit} disabled={disabled}>
+          <IconButton
+            label={intl.formatMessage(
+              {
+                id: 'admin.settings.security.identityProviders.claimsTable.editMapping',
+                defaultMessage: 'Edit {field} mapping',
+              },
+              { field: row.label }
+            )}
+            onClick={onEdit}
+            disabled={disabled}
+          >
             <PencilIcon className="h-3.5 w-3.5" />
           </IconButton>
           <IconButton
-            label={`Remove ${row.label} mapping`}
+            label={intl.formatMessage(
+              {
+                id: 'admin.settings.security.identityProviders.claimsTable.removeMapping',
+                defaultMessage: 'Remove {field} mapping',
+              },
+              { field: row.label }
+            )}
             onClick={onRemove}
             disabled={disabled}
             destructive
@@ -309,13 +405,21 @@ function PeopleRowView({
 }
 
 function UnsupportedRowView({ row, showTest }: { row: ClaimsUnsupportedRow; showTest: boolean }) {
+  const intl = useOptionalIntl()
   return (
     <tr className="border-b border-border/50 last:border-0 align-top">
       <td className="py-2.5 pr-3">
         <div className="font-medium">{row.label}</div>
-        <p className="mt-0.5 text-muted-foreground">{row.detail}</p>
+        <p className="mt-0.5 text-muted-foreground">
+          {intl.formatMessage({ id: row.detailId, defaultMessage: row.detail })}
+        </p>
       </td>
-      <td className="py-2.5 pr-3 text-muted-foreground">Not editable here</td>
+      <td className="py-2.5 pr-3 text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.claimsTable.notEditableHere',
+          defaultMessage: 'Not editable here',
+        })}
+      </td>
       <NoTestValue show={showTest} />
       <td className="py-2.5" />
     </tr>
@@ -338,6 +442,7 @@ export function IdentitySourcesEditor({
   onChange: (next: IdentitySource[]) => void
   disabled?: boolean
 }) {
+  const intl = useOptionalIntl()
   const enabled = new Set(sources)
   const ordered: IdentitySource[] = []
   for (const source of sources) {
@@ -373,11 +478,18 @@ export function IdentitySourcesEditor({
   return (
     <div className="space-y-3" data-testid="identity-sources-editor">
       <div>
-        <div className="text-sm font-medium">Identity sources</div>
+        <div className="text-sm font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.identitySources.title',
+            defaultMessage: 'Identity sources',
+          })}
+        </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Standard OpenID Connect reads the ID token, then UserInfo. Change this only for a provider
-          that puts identity somewhere else. Changing it can change which account a person matches
-          and needs a new connection test.
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.identitySources.lead',
+            defaultMessage:
+              'Standard OpenID Connect reads the ID token, then UserInfo. Change this only for a provider that puts identity somewhere else. Changing it can change which account a person matches and needs a new connection test.',
+          })}
         </p>
       </div>
       <ol className="space-y-2">
@@ -396,7 +508,12 @@ export function IdentitySourcesEditor({
                 {index >= 0 ? `${index + 1}. ` : ''}
                 {SOURCE_LABELS[source]}
                 {source === 'accessTokenJwt' && (
-                  <span className="text-muted-foreground"> (may be issued for another API)</span>
+                  <span className="text-muted-foreground">
+                    {intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.identitySources.accessTokenCaveat',
+                      defaultMessage: ' (may be issued for another API)',
+                    })}
+                  </span>
                 )}
               </span>
               {checked && (
@@ -437,7 +554,10 @@ export function IdentitySourcesEditor({
           disabled={disabled}
           onClick={() => onChange([...DEFAULT_IDENTITY_SOURCES])}
         >
-          Use standard sources
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.identitySources.useStandard',
+            defaultMessage: 'Use standard sources',
+          })}
         </Button>
       )}
     </div>

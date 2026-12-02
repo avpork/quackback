@@ -5,6 +5,7 @@ import { PortalAuthTab } from './portal-auth-tab'
 import { SignInProvidersTab } from './sign-in-providers-tab'
 import { AuditLogPage } from './audit-log-page'
 import { UpgradeScreen } from '@/components/admin/upgrade'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { AuthConfig, PortalConfig } from '@/lib/shared/types/settings'
 import { AUTH_TABS, type AuthTab } from '@/lib/shared/authentication-tabs'
 
@@ -55,6 +56,7 @@ export function AuthSettings({
   ssoLive,
   auditEntitled,
 }: AuthSettingsProps) {
+  const intl = useOptionalIntl()
   // No `from` — passes an absolute `to`, so binding the navigate hook
   // to a route would just append paths under TanStack Router's
   // relative-resolution rules. Same goes for useSearch.
@@ -81,10 +83,27 @@ export function AuthSettings({
     >
       <TabsList className={FORM_WIDTH_CLASS}>
         {tabs.includes('portal-access') && (
-          <TabsTrigger value="portal-access">Portal access</TabsTrigger>
+          <TabsTrigger value="portal-access">
+            {intl.formatMessage({
+              id: 'admin.settings.security.tabs.portalAccess',
+              defaultMessage: 'Portal access',
+            })}
+          </TabsTrigger>
         )}
-        <TabsTrigger value="sign-in">Sign-in</TabsTrigger>
-        {tabs.includes('audit-log') && <TabsTrigger value="audit-log">Audit log</TabsTrigger>}
+        <TabsTrigger value="sign-in">
+          {intl.formatMessage({
+            id: 'admin.settings.security.tabs.signIn',
+            defaultMessage: 'Sign-in',
+          })}
+        </TabsTrigger>
+        {tabs.includes('audit-log') && (
+          <TabsTrigger value="audit-log">
+            {intl.formatMessage({
+              id: 'admin.settings.security.tabs.auditLog',
+              defaultMessage: 'Audit log',
+            })}
+          </TabsTrigger>
+        )}
       </TabsList>
 
       {tabs.includes('portal-access') && portalConfig && (

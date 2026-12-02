@@ -36,6 +36,7 @@ import {
   type SsoTestCaptureV2,
 } from '@/lib/shared/sso-test-capture'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { TestSignInButton } from '../sso/test-sign-in-button'
 import { ClaimPicture } from './claim-picture'
 
@@ -102,18 +103,41 @@ export function checkAvatarClaim(
   return claimIsMissing(raw) ? { kind: 'missing' } : { kind: 'not_url' }
 }
 
-function statusFor(check: AvatarClaimCheck, loadFailed: boolean): { text: string; tone: string } {
+function statusFor(
+  check: AvatarClaimCheck,
+  loadFailed: boolean
+): { id: string; defaultMessage: string; tone: string } {
   switch (check.kind) {
     case 'no_capture':
-      return { text: 'Run a test sign-in to preview', tone: 'text-muted-foreground' }
+      return {
+        id: 'admin.settings.security.identityProviders.avatarClaim.noCapture',
+        defaultMessage: 'Run a test sign-in to preview',
+        tone: 'text-muted-foreground',
+      }
     case 'missing':
-      return { text: 'Not in the last test sign-in', tone: 'text-muted-foreground' }
+      return {
+        id: 'admin.settings.security.identityProviders.avatarClaim.missing',
+        defaultMessage: 'Not in the last test sign-in',
+        tone: 'text-muted-foreground',
+      }
     case 'not_url':
-      return { text: 'Not an image URL', tone: 'text-destructive' }
+      return {
+        id: 'admin.settings.security.identityProviders.avatarClaim.notUrl',
+        defaultMessage: 'Not an image URL',
+        tone: 'text-destructive',
+      }
     case 'url':
       return loadFailed
-        ? { text: 'Could not load this picture', tone: 'text-warning' }
-        : { text: 'Shows this picture', tone: 'text-success' }
+        ? {
+            id: 'admin.settings.security.identityProviders.avatarClaim.loadFailed',
+            defaultMessage: 'Could not load this picture',
+            tone: 'text-warning',
+          }
+        : {
+            id: 'admin.settings.security.identityProviders.avatarClaim.showsPicture',
+            defaultMessage: 'Shows this picture',
+            tone: 'text-success',
+          }
   }
 }
 
@@ -140,6 +164,7 @@ export function AvatarClaimPicker({
   canTest: boolean
 }) {
   const id = useId()
+  const intl = useOptionalIntl()
   const inputId = `${id}-claim`
   const hintId = `${id}-hint`
   const statusId = `${id}-status`
@@ -166,7 +191,12 @@ export function AvatarClaimPicker({
     <div className="space-y-4">
       <div className="flex items-start gap-4">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <Label htmlFor={inputId}>Provider claim</Label>
+          <Label htmlFor={inputId}>
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.claim.providerClaim',
+              defaultMessage: 'Provider claim',
+            })}
+          </Label>
           <Input
             id={inputId}
             value={value}
@@ -179,7 +209,10 @@ export function AvatarClaimPicker({
             className="font-mono text-[13px] md:text-[13px]"
           />
           <p id={hintId} className="text-xs text-muted-foreground">
-            For a nested claim use a dot, like profile.photo
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.claim.nestedHint',
+              defaultMessage: 'For a nested claim use a dot, like profile.photo',
+            })}
           </p>
         </div>
         <figure
@@ -192,7 +225,14 @@ export function AvatarClaimPicker({
         >
           <ClaimPicture
             src={url}
-            alt={url ? 'Picture from the test sign-in' : undefined}
+            alt={
+              url
+                ? intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.claim.pictureAlt',
+                    defaultMessage: 'Picture from the test sign-in',
+                  })
+                : undefined
+            }
             className="size-16"
             iconClassName="size-5"
             onError={() => setFailedUrl(url ?? null)}
@@ -202,7 +242,7 @@ export function AvatarClaimPicker({
             role="status"
             className={cn('text-xs leading-snug font-medium', status.tone)}
           >
-            {status.text}
+            {intl.formatMessage({ id: status.id, defaultMessage: status.defaultMessage })}
           </figcaption>
           {check.kind === 'no_capture' && (
             <TestSignInButton registrationId={registrationId} disabled={!canTest} />
@@ -213,7 +253,10 @@ export function AvatarClaimPicker({
       {options.length > 0 && (
         <div className="space-y-1.5">
           <p id={listLabelId} className="text-sm font-medium">
-            Claims in your last test sign-in
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.claim.claimsTitle',
+              defaultMessage: 'Claims in your last test sign-in',
+            })}
           </p>
           <ul
             aria-labelledby={listLabelId}

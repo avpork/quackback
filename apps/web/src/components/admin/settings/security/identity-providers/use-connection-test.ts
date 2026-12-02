@@ -8,23 +8,44 @@
  * omitted for a provider that is already enabled.
  */
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { selectMappingCapture } from '@/lib/shared/sso-mapping-preview'
 import type { SsoTestCapture } from '@/lib/shared/sso-test-capture'
 import { useSsoTestSignIn, type SsoTestSuccessAction } from '../sso/use-sso-test-sign-in'
 import { useProviderSave } from './use-provider-save'
 
 export function useConnectionTest(provider: IdentityProvider) {
+  const intl = useOptionalIntl()
   const { open } = useSsoTestSignIn()
   const { save } = useProviderSave(provider)
 
   const successAction: SsoTestSuccessAction | undefined = provider.enabled
     ? undefined
     : {
-        label: 'Enable sign-in',
-        doneMessage: 'Sign-in is enabled.',
+        label: intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.detail.enableSignIn',
+          defaultMessage: 'Enable sign-in',
+        }),
+        doneMessage: intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.detail.signInIsEnabled',
+          defaultMessage: 'Sign-in is enabled.',
+        }),
         run: async () => {
-          const ok = await save({ enabled: true }, 'Sign-in enabled.')
-          if (!ok) throw new Error('Could not enable sign-in.')
+          const ok = await save(
+            { enabled: true },
+            intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.detail.enabled',
+              defaultMessage: 'Sign-in enabled.',
+            })
+          )
+          if (!ok) {
+            throw new Error(
+              intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.detail.enableFailed',
+                defaultMessage: 'Could not enable sign-in.',
+              })
+            )
+          }
         },
       }
 

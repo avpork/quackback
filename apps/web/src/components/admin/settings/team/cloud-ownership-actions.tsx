@@ -11,6 +11,7 @@ import {
 import { cloudMembershipActions } from './workspace-ownership'
 import { useBillingEnabled } from '@/lib/client/hooks/use-root-context'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function CloudOwnershipActions({
   memberEmails,
@@ -19,6 +20,7 @@ export function CloudOwnershipActions({
   memberEmails: string[]
   sessionEmail: string | null
 }) {
+  const intl = useOptionalIntl()
   const billingEnabled = useBillingEnabled()
   const ownerQuery = useQuery({
     queryKey: ['admin', 'cloud-owner'],
@@ -55,7 +57,7 @@ export function CloudOwnershipActions({
       await transferWorkspaceOwnershipFn({ data: { toEmail } })
       window.location.reload()
     } catch (err) {
-      setError(errorText(err, 'Could not transfer'))
+      setError(errorText(err, intl.formatMessage({ id: 'admin.team.ownership.transferFailed', defaultMessage: 'Could not transfer' })))
       setBusy(false)
       setTransferOpen(false)
     }
@@ -69,7 +71,7 @@ export function CloudOwnershipActions({
       await signOut()
       window.location.assign('/')
     } catch (err) {
-      setError(errorText(err, 'Could not leave'))
+      setError(errorText(err, intl.formatMessage({ id: 'admin.team.ownership.leaveFailed', defaultMessage: 'Could not leave' })))
       setBusy(false)
       setLeaveOpen(false)
     }
@@ -81,7 +83,10 @@ export function CloudOwnershipActions({
       {actions.showTransfer && teammates.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="transfer-owner" className="text-[13px]">
-            Transfer to
+            {intl.formatMessage({
+              id: 'admin.team.ownership.transferTo',
+              defaultMessage: 'Transfer to',
+            })}
           </label>
           <select
             id="transfer-owner"
@@ -89,7 +94,12 @@ export function CloudOwnershipActions({
             value={toEmail}
             onChange={(event) => setToEmail(event.target.value)}
           >
-            <option value="">Choose a teammate</option>
+            <option value="">
+              {intl.formatMessage({
+                id: 'admin.team.ownership.chooseTeammate',
+                defaultMessage: 'Choose a teammate',
+              })}
+            </option>
             {teammates.map((email) => (
               <option key={email} value={email}>
                 {email}
@@ -97,31 +107,72 @@ export function CloudOwnershipActions({
             ))}
           </select>
           <Button size="sm" disabled={busy || !toEmail} onClick={() => setTransferOpen(true)}>
-            Transfer ownership
+            {intl.formatMessage({
+              id: 'admin.team.ownership.transfer',
+              defaultMessage: 'Transfer ownership',
+            })}
           </Button>
         </div>
       ) : null}
       {actions.showLeave ? (
         <Button size="sm" variant="outline" disabled={busy} onClick={() => setLeaveOpen(true)}>
-          Leave workspace
+          {intl.formatMessage({
+            id: 'admin.team.ownership.leave',
+            defaultMessage: 'Leave workspace',
+          })}
         </Button>
       ) : null}
       <ConfirmDialog
         open={transferOpen}
         onOpenChange={setTransferOpen}
-        title="Transfer ownership?"
-        description={`${toEmail} will become the owner of this workspace.`}
-        confirmLabel={busy ? 'Transferring…' : 'Transfer ownership'}
+        title={intl.formatMessage({
+          id: 'admin.team.ownership.transferTitle',
+          defaultMessage: 'Transfer ownership?',
+        })}
+        description={intl.formatMessage(
+          {
+            id: 'admin.team.ownership.transferBody',
+            defaultMessage: '{email} will become the owner of this workspace.',
+          },
+          { email: toEmail }
+        )}
+        confirmLabel={
+          busy
+            ? intl.formatMessage({
+                id: 'admin.team.ownership.transferring',
+                defaultMessage: 'Transferring…',
+              })
+            : intl.formatMessage({
+                id: 'admin.team.ownership.transfer',
+                defaultMessage: 'Transfer ownership',
+              })
+        }
         isPending={busy}
         onConfirm={transfer}
       />
       <ConfirmDialog
         open={leaveOpen}
         onOpenChange={setLeaveOpen}
-        title="Leave this workspace?"
-        description="You will lose access to this workspace. The owner stays."
+        title={intl.formatMessage({
+          id: 'admin.team.ownership.leaveTitle',
+          defaultMessage: 'Leave this workspace?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.team.ownership.leaveBody',
+          defaultMessage: 'You will lose access to this workspace. The owner stays.',
+        })}
         variant="destructive"
-        confirmLabel={busy ? 'Leaving…' : 'Leave workspace'}
+        confirmLabel={
+          busy
+            ? intl.formatMessage({
+                id: 'admin.team.ownership.leaving',
+                defaultMessage: 'Leaving…',
+              })
+            : intl.formatMessage({
+                id: 'admin.team.ownership.leave',
+                defaultMessage: 'Leave workspace',
+              })
+        }
         isPending={busy}
         onConfirm={leave}
       />

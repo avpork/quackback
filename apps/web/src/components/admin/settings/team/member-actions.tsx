@@ -32,6 +32,7 @@ import { settingsQueries } from '@/lib/client/queries/settings'
 import { toastError } from '@/lib/client/error-notice'
 import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface MemberActionsProps {
   principalId: string
@@ -62,6 +63,7 @@ export function MemberActions({
   canGrantAdmin,
 }: MemberActionsProps) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const [isLoading, setIsLoading] = useState(false)
   const [pendingRole, setPendingRole] = useState<RoleChoice | null>(null)
   const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
@@ -87,7 +89,7 @@ export function MemberActions({
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'roles'] })
     } catch (error) {
-      toastError(error, "Couldn't update role. Try again.")
+      toastError(error, intl.formatMessage({ id: 'admin.team.member.roleUpdateFailed', defaultMessage: "Couldn't update role. Try again." }))
     } finally {
       setIsLoading(false)
       setPendingRole(null)
@@ -100,7 +102,7 @@ export function MemberActions({
       await removeTeamMemberFn({ data: { principalId } })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
     } catch (error) {
-      toastError(error, "Couldn't remove teammate. Try again.")
+      toastError(error, intl.formatMessage({ id: 'admin.team.member.removeFailed', defaultMessage: "Couldn't remove teammate. Try again." }))
     } finally {
       setIsLoading(false)
       setRemoveDialogOpen(false)
@@ -114,7 +116,7 @@ export function MemberActions({
       await adminResetTwoFactorFn({ data: { userId } })
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
     } catch (error) {
-      toastError(error, "Couldn't reset two-factor authentication.")
+      toastError(error, intl.formatMessage({ id: 'admin.team.member.resetTfaFailed', defaultMessage: "Couldn't reset two-factor authentication." }))
     } finally {
       setIsLoading(false)
       setResetTfaDialogOpen(false)
@@ -128,12 +130,21 @@ export function MemberActions({
       const result = await forceSignOutUserFn({ data: { userId } })
       toast.success(
         result.revokeCount
-          ? `Signed ${memberName} out of ${result.revokeCount} session${result.revokeCount === 1 ? '' : 's'}.`
-          : `${memberName} had no active sessions.`
+          ? intl.formatMessage(
+              {
+                id: 'admin.team.member.signedOutCount',
+                defaultMessage: 'Signed {name} out of {count, plural, one {# session} other {# sessions}}.',
+              },
+              { name: memberName, count: result.revokeCount }
+            )
+          : intl.formatMessage(
+              { id: 'admin.team.member.signedOutNone', defaultMessage: '{name} had no active sessions.' },
+              { name: memberName }
+            )
       )
       await queryClient.invalidateQueries({ queryKey: ['settings', 'team'] })
     } catch (error) {
-      toastError(error, 'Failed to sign user out')
+      toastError(error, intl.formatMessage({ id: 'admin.team.member.signOutFailed', defaultMessage: 'Failed to sign user out' }))
     } finally {
       setIsLoading(false)
       setForceSignOutDialogOpen(false)
@@ -151,37 +162,54 @@ export function MemberActions({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={`Actions for ${memberName}`}
+            aria-label={intl.formatMessage(
+              { id: 'admin.team.member.actionsFor', defaultMessage: 'Actions for {name}' },
+              { name: memberName }
+            )}
             className="size-7 text-muted-foreground"
           >
             <EllipsisHorizontalIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Change role</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {intl.formatMessage({ id: 'admin.team.member.changeRole', defaultMessage: 'Change role' })}
+          </DropdownMenuLabel>
           {canGrantAdmin && (
             <DropdownMenuItem
               className="gap-2"
               disabled={!canChangeRole || isCurrent({ role: 'admin' })}
-              onClick={() => setPendingRole({ role: 'admin', label: 'Admin' })}
+              onClick={() =>
+                setPendingRole({
+                  role: 'admin',
+                  label: intl.formatMessage({ id: 'admin.team.role.admin', defaultMessage: 'Admin' }),
+                })
+              }
             >
               <ShieldCheckIcon className="h-4 w-4" />
-              Admin
+              {intl.formatMessage({ id: 'admin.team.role.admin', defaultMessage: 'Admin' })}
               {isCurrent({ role: 'admin' }) && <CheckIcon className="ml-auto h-3.5 w-3.5" />}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem
             className="gap-2"
             disabled={!canChangeRole || isCurrent({ role: 'member' })}
-            onClick={() => setPendingRole({ role: 'member', label: 'Member' })}
+            onClick={() =>
+              setPendingRole({
+                role: 'member',
+                label: intl.formatMessage({ id: 'admin.team.role.member', defaultMessage: 'Member' }),
+              })
+            }
           >
             <UserIcon className="h-4 w-4" />
-            Member
+            {intl.formatMessage({ id: 'admin.team.role.member', defaultMessage: 'Member' })}
             {isCurrent({ role: 'member' }) && <CheckIcon className="ml-auto h-3.5 w-3.5" />}
           </DropdownMenuItem>
           {customRoles.length > 0 && (
             <>
-              <DropdownMenuLabel className="text-muted-foreground">Custom</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-muted-foreground">
+                {intl.formatMessage({ id: 'admin.team.member.custom', defaultMessage: 'Custom' })}
+              </DropdownMenuLabel>
               {customRoles.map((r) => (
                 <DropdownMenuItem
                   key={r.id}
@@ -200,13 +228,19 @@ export function MemberActions({
           {userId && canManageAuth ? (
             <DropdownMenuItem onClick={() => setResetTfaDialogOpen(true)} className="gap-2">
               <ShieldExclamationIcon className="h-4 w-4" />
-              Reset two-factor
+              {intl.formatMessage({
+                id: 'admin.team.member.resetTwoFactor',
+                defaultMessage: 'Reset two-factor',
+              })}
             </DropdownMenuItem>
           ) : null}
           {userId && canManageAuth ? (
             <DropdownMenuItem onClick={() => setForceSignOutDialogOpen(true)} className="gap-2">
               <ArrowRightOnRectangleIcon className="h-4 w-4" />
-              Sign out everywhere
+              {intl.formatMessage({
+                id: 'admin.team.member.signOutEverywhere',
+                defaultMessage: 'Sign out everywhere',
+              })}
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
@@ -217,7 +251,7 @@ export function MemberActions({
             className="gap-2"
           >
             <UserMinusIcon className="h-4 w-4" />
-            Remove from team
+            {intl.formatMessage({ id: 'admin.team.member.removeFromTeam', defaultMessage: 'Remove from team' })}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -225,26 +259,50 @@ export function MemberActions({
       <ConfirmDialog
         open={pendingRole != null}
         onOpenChange={(open) => !open && setPendingRole(null)}
-        title={`Change role to ${pendingRole?.label}?`}
+        title={intl.formatMessage(
+          { id: 'admin.team.member.changeRoleTo', defaultMessage: 'Change role to {role}?' },
+          { role: pendingRole?.label }
+        )}
         description={
           pendingRole?.role === 'admin' ? (
             <>
-              <strong>{memberName}</strong> will be able to manage team settings, members, and all
-              workspace configurations.
+              <strong>{memberName}</strong>{' '}
+              {intl.formatMessage({
+                id: 'admin.team.member.roleAdminBody',
+                defaultMessage:
+                  'will be able to manage team settings, members, and all workspace configurations.',
+              })}
             </>
           ) : pendingRole?.roleId ? (
             <>
-              <strong>{memberName}</strong> will hold the "{pendingRole.label}" role and exactly the
-              permissions it grants.
+              <strong>{memberName}</strong>{' '}
+              {intl.formatMessage(
+                {
+                  id: 'admin.team.member.roleCustomBody',
+                  defaultMessage:
+                    'will hold the "{role}" role and exactly the permissions it grants.',
+                },
+                { role: pendingRole.label }
+              )}
             </>
           ) : (
             <>
-              <strong>{memberName}</strong> will no longer be able to manage team settings or
-              members.
+              <strong>{memberName}</strong>{' '}
+              {intl.formatMessage({
+                id: 'admin.team.member.roleMemberBody',
+                defaultMessage: 'will no longer be able to manage team settings or members.',
+              })}
             </>
           )
         }
-        confirmLabel={isLoading ? 'Updating…' : `Change to ${pendingRole?.label ?? ''}`}
+        confirmLabel={
+          isLoading
+            ? intl.formatMessage({ id: 'admin.team.member.updating', defaultMessage: 'Updating…' })
+            : intl.formatMessage(
+                { id: 'admin.team.member.changeTo', defaultMessage: 'Change to {role}' },
+                { role: pendingRole?.label ?? '' }
+              )
+        }
         isPending={isLoading}
         onConfirm={handleRoleChange}
       />
@@ -252,16 +310,29 @@ export function MemberActions({
       <ConfirmDialog
         open={removeDialogOpen}
         onOpenChange={setRemoveDialogOpen}
-        title="Remove team member?"
+        title={intl.formatMessage({
+          id: 'admin.team.member.removeTitle',
+          defaultMessage: 'Remove team member?',
+        })}
         description={
           <>
-            <strong>{memberName}</strong> will be removed from the team and converted to a portal
-            user. They will lose access to the admin dashboard but can still interact with the
-            feedback portal.
+            <strong>{memberName}</strong>{' '}
+            {intl.formatMessage({
+              id: 'admin.team.member.removeBody',
+              defaultMessage:
+                'will be removed from the team and converted to a portal user. They will lose access to the admin dashboard but can still interact with the feedback portal.',
+            })}
           </>
         }
         variant="destructive"
-        confirmLabel={isLoading ? 'Removing…' : 'Remove from team'}
+        confirmLabel={
+          isLoading
+            ? intl.formatMessage({ id: 'admin.team.member.removing', defaultMessage: 'Removing…' })
+            : intl.formatMessage({
+                id: 'admin.team.member.removeFromTeam',
+                defaultMessage: 'Remove from team',
+              })
+        }
         isPending={isLoading}
         onConfirm={handleRemove}
       />
@@ -269,17 +340,29 @@ export function MemberActions({
       <ConfirmDialog
         open={resetTfaDialogOpen}
         onOpenChange={setResetTfaDialogOpen}
-        title="Reset two-factor authentication?"
+        title={intl.formatMessage({
+          id: 'admin.team.member.resetTfaTitle',
+          defaultMessage: 'Reset two-factor authentication?',
+        })}
         description={
           <>
-            <strong>{memberName}</strong>&apos;s two-factor enrollment will be cleared and any
-            trusted devices revoked. They&apos;ll be able to sign in with just their password until
-            they re-enroll. Use this only when they&apos;ve lost their authenticator and backup
-            codes.
+            <strong>{memberName}</strong>
+            {intl.formatMessage({
+              id: 'admin.team.member.resetTfaBody',
+              defaultMessage:
+                "'s two-factor enrollment will be cleared and any trusted devices revoked. They'll be able to sign in with just their password until they re-enroll. Use this only when they've lost their authenticator and backup codes.",
+            })}
           </>
         }
         variant="destructive"
-        confirmLabel={isLoading ? 'Resetting…' : 'Reset two-factor'}
+        confirmLabel={
+          isLoading
+            ? intl.formatMessage({ id: 'admin.team.member.resetting', defaultMessage: 'Resetting…' })
+            : intl.formatMessage({
+                id: 'admin.team.member.resetTwoFactor',
+                defaultMessage: 'Reset two-factor',
+              })
+        }
         isPending={isLoading}
         onConfirm={handleResetTfa}
       />
@@ -287,16 +370,31 @@ export function MemberActions({
       <ConfirmDialog
         open={forceSignOutDialogOpen}
         onOpenChange={setForceSignOutDialogOpen}
-        title="Sign out everywhere?"
+        title={intl.formatMessage({
+          id: 'admin.team.member.signOutTitle',
+          defaultMessage: 'Sign out everywhere?',
+        })}
         description={
           <>
-            All active sessions for <strong>{memberName}</strong> will be revoked. They&apos;ll need
-            to sign in again on every device. Use this when an account is compromised, a device is
-            lost, or a team member is leaving.
+            {intl.formatMessage(
+              {
+                id: 'admin.team.member.signOutBody',
+                defaultMessage:
+                  'All active sessions for {name} will be revoked. They\'ll need to sign in again on every device. Use this when an account is compromised, a device is lost, or a team member is leaving.',
+              },
+              { name: memberName }
+            )}
           </>
         }
         variant="destructive"
-        confirmLabel={isLoading ? 'Signing out…' : 'Sign out everywhere'}
+        confirmLabel={
+          isLoading
+            ? intl.formatMessage({ id: 'admin.team.member.signingOut', defaultMessage: 'Signing out…' })
+            : intl.formatMessage({
+                id: 'admin.team.member.signOutEverywhere',
+                defaultMessage: 'Sign out everywhere',
+              })
+        }
         isPending={isLoading}
         onConfirm={handleForceSignOut}
       />

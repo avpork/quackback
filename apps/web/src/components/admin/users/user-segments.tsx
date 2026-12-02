@@ -11,6 +11,7 @@ import { useSegments } from '@/lib/client/hooks/use-segments-queries'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import { SegmentPickerList } from '@/components/admin/segments/segment-picker-list'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface SegmentBadgeProps {
   segment: UserSegmentSummary
@@ -68,6 +69,7 @@ export function UserSegmentBadges({
   canManage = false,
   onSegmentsChange,
 }: UserSegmentBadgesProps) {
+  const intl = useOptionalIntl()
   const { data: allSegments } = useSegments()
   const removeUsers = useRemoveUsersFromSegment()
   const assignUsers = useAssignUsersToSegment()
@@ -86,23 +88,49 @@ export function UserSegmentBadges({
     try {
       await removeUsers.mutateAsync({ segmentId, principalIds: [principalId] })
       onSegmentsChange?.()
-      toast.success(`Removed from ${segment?.name ?? 'segment'}`, {
-        action: {
-          label: 'Undo',
-          onClick: () => {
-            assignUsers.mutate(
-              { segmentId, principalIds: [principalId] },
-              {
-                onSuccess: () => onSegmentsChange?.(),
-                onError: () =>
-                  toast.error(`Failed to undo: ${segment?.name ?? 'segment'} was not restored`),
-              }
-            )
+      toast.success(
+        intl.formatMessage(
+          {
+            id: 'admin.users.segments.removed',
+            defaultMessage: 'Removed from {name}',
           },
-        },
-      })
+          {
+            name:
+              segment?.name ??
+              intl.formatMessage({ id: 'admin.users.segments.segment', defaultMessage: 'segment' }),
+          }
+        ),
+        {
+          action: {
+            label: intl.formatMessage({ id: 'admin.team.addPeople.undo', defaultMessage: 'Undo' }),
+            onClick: () => {
+              assignUsers.mutate(
+                { segmentId, principalIds: [principalId] },
+                {
+                  onSuccess: () => onSegmentsChange?.(),
+                  onError: () =>
+                    toast.error(
+                      intl.formatMessage(
+                        {
+                          id: 'admin.users.segments.undoFailed',
+                          defaultMessage: 'Failed to undo: {name} was not restored',
+                        },
+                        { name: segment?.name ?? 'segment' }
+                      )
+                    ),
+                }
+              )
+            },
+          },
+        }
+      )
     } catch {
-      toast.error(`Failed to remove from ${segment?.name ?? 'segment'}`)
+      toast.error(
+        intl.formatMessage(
+          { id: 'admin.users.segments.removeFailed', defaultMessage: 'Failed to remove from {name}' },
+          { name: segment?.name ?? 'segment' }
+        )
+      )
     } finally {
       setRemovingId(null)
     }
@@ -114,9 +142,19 @@ export function UserSegmentBadges({
       await assignUsers.mutateAsync({ segmentId, principalIds: [principalId] })
       onSegmentsChange?.()
       setPopoverOpen(false)
-      toast.success(`Added to ${segment?.name ?? 'segment'}`)
+      toast.success(
+        intl.formatMessage(
+          { id: 'admin.users.segments.added', defaultMessage: 'Added to {name}' },
+          { name: segment?.name ?? 'segment' }
+        )
+      )
     } catch {
-      toast.error(`Failed to add to ${segment?.name ?? 'segment'}`)
+      toast.error(
+        intl.formatMessage(
+          { id: 'admin.users.segments.addFailed', defaultMessage: 'Failed to add to {name}' },
+          { name: segment?.name ?? 'segment' }
+        )
+      )
     }
   }
 
@@ -141,7 +179,7 @@ export function UserSegmentBadges({
               className="h-5 px-1.5 text-[13px] text-muted-foreground hover:text-foreground"
             >
               <PlusIcon className="size-3.5 mr-0.5" />
-              Add
+              {intl.formatMessage({ id: 'common.add', defaultMessage: 'Add' })}
             </Button>
           </PopoverTrigger>
           <PopoverContent className="w-48 p-0" align="start">
@@ -155,7 +193,12 @@ export function UserSegmentBadges({
       )}
 
       {segments.length === 0 && !canManage && (
-        <span className="text-xs text-muted-foreground">No segments</span>
+        <span className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.users.segments.none',
+            defaultMessage: 'No segments',
+          })}
+        </span>
       )}
     </div>
   )

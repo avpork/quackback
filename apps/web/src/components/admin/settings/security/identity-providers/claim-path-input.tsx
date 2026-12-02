@@ -12,6 +12,7 @@ import {
   deriveIdentityClaimPaths,
 } from '@/lib/shared/claim-suggestions'
 import { captureSuggestionClaims, type SsoTestCapture } from '@/lib/shared/sso-test-capture'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { TestSignInButton } from '../sso/test-sign-in-button'
 import { useSsoTestSignIn } from '../sso/use-sso-test-sign-in'
 
@@ -56,6 +57,7 @@ export function ClaimPathInput({
   className?: string
 }) {
   const { lastSuccess, lastCapture } = useSsoTestSignIn()
+  const intl = useOptionalIntl()
   const fixture =
     fixtureFor(registrationId, capture) ??
     fixtureFor(registrationId, lastCapture) ??
@@ -69,7 +71,15 @@ export function ClaimPathInput({
       }).map((s) => ({
         value: s.path,
         description: s.unsuitable
-          ? [s.description, 'Not a scalar identity claim'].filter(Boolean).join(' · ')
+          ? [
+              s.description,
+              intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.claimPath.notScalar',
+                defaultMessage: 'Not a scalar identity claim',
+              }),
+            ]
+              .filter(Boolean)
+              .join(' · ')
           : s.description,
         disabled: s.unsuitable === true,
       }))
@@ -96,10 +106,17 @@ export function ClaimPathInput({
       emptyHint={
         <div className="space-y-2 px-1 py-3 text-center">
           <p className="text-xs text-muted-foreground">
-            Run a test sign-in to discover your IdP&apos;s claims.
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.claimPath.emptyTitle',
+              defaultMessage: "Run a test sign-in to discover your IdP's claims.",
+            })}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            Or type a path like groups, realm_access.roles, or a namespaced claim.
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.claimPath.emptyHint',
+              defaultMessage:
+                'Or type a path like groups, realm_access.roles, or a namespaced claim.',
+            })}
           </p>
           <TestSignInButton registrationId={registrationId} disabled={disabled || !canTest} />
         </div>

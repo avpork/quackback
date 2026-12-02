@@ -262,7 +262,7 @@ function ConsentPage() {
 
   const clientName =
     client?.client_name ||
-    intl.formatMessage({ id: 'oauthDevice.unnamedClient', defaultMessage: 'An application' })
+    intl.formatMessage({ id: 'portal.consent.unnamedClient', defaultMessage: 'An application' })
   // A self-registered client's link is never shown: it chose it freely, so it
   // could point at anyone. No client's logo is shown: loading it from the
   // client's host would tell that host who is consenting and when, and the
@@ -503,14 +503,14 @@ function ConsentPage() {
                 <div className="min-w-0 pr-4">
                   <p className="text-sm font-medium">
                     {intl.formatMessage({
-                      id: 'oauthDevice.ready.stayTitle',
+                      id: 'portal.consent.stayTitle',
                       defaultMessage: 'Stay signed in',
                     })}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {intl.formatMessage(
                       {
-                        id: 'oauthDevice.ready.stayHint',
+                        id: 'portal.consent.stayHint',
                         defaultMessage: 'Let {client} refresh access without asking again',
                       },
                       { client: clientName }
@@ -522,7 +522,7 @@ function ConsentPage() {
                   onCheckedChange={setOfflineAccess}
                   disabled={submitting !== null}
                   aria-label={intl.formatMessage({
-                    id: 'oauthDevice.ready.stayTitle',
+                    id: 'portal.consent.stayTitle',
                     defaultMessage: 'Stay signed in',
                   })}
                 />
@@ -552,10 +552,10 @@ function ConsentPage() {
             >
               {submitting === 'deny'
                 ? intl.formatMessage({
-                    id: 'oauthDevice.ready.denying',
+                    id: 'portal.consent.denying',
                     defaultMessage: 'Denying...',
                   })
-                : intl.formatMessage({ id: 'oauthDevice.ready.deny', defaultMessage: 'Deny' })}
+                : intl.formatMessage({ id: 'portal.consent.deny', defaultMessage: 'Deny' })}
             </Button>
             <Button
               size="lg"
@@ -585,7 +585,7 @@ function ConsentPage() {
                   ) + ' '
                 : ''}
               {intl.formatMessage({
-                id: 'oauthDevice.ready.revoke',
+                id: 'portal.consent.revoke',
                 defaultMessage: 'Revoke any time in account settings',
               })}
             </p>

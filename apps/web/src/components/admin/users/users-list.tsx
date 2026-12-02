@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useIntl } from 'react-intl'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TagIcon, UsersIcon, ViewColumnsIcon } from '@heroicons/react/24/solid'
 import { useInfiniteScroll } from '@/lib/client/hooks/use-infinite-scroll'
 import { useDebouncedSearch } from '@/lib/client/hooks/use-debounced-search'
@@ -8,6 +7,7 @@ import { AdminListHeader } from '@/components/admin/admin-list-header'
 import { NewButton } from '@/components/shared/new-button'
 import { Spinner } from '@/components/shared/spinner'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   DropdownMenu,
@@ -58,15 +58,21 @@ interface UsersListProps {
   canManage?: boolean
 }
 
+// `label` is the English the catalog carries for `labelId`; the rows render the
+// catalog copy, so the two must stay word for word.
 const SORT_OPTIONS = [
-  { value: 'newest', label: 'Newest' },
-  { value: 'oldest', label: 'Oldest' },
-  { value: 'most_active', label: 'Most active' },
-  { value: 'last_active', label: 'Last active' },
-  { value: 'most_posts', label: 'Most posts' },
-  { value: 'most_comments', label: 'Most comments' },
-  { value: 'most_votes', label: 'Most votes' },
-  { value: 'name', label: 'Name A-Z' },
+  { value: 'newest', label: 'Newest', labelId: 'admin.users.list.sortNewest' },
+  { value: 'oldest', label: 'Oldest', labelId: 'admin.users.list.sortOldest' },
+  { value: 'most_active', label: 'Most active', labelId: 'admin.users.list.sortMostActive' },
+  { value: 'last_active', label: 'Last active', labelId: 'admin.users.list.sortLastActive' },
+  { value: 'most_posts', label: 'Most posts', labelId: 'admin.users.list.sortMostPosts' },
+  {
+    value: 'most_comments',
+    label: 'Most comments',
+    labelId: 'admin.users.list.sortMostComments',
+  },
+  { value: 'most_votes', label: 'Most votes', labelId: 'admin.users.list.sortMostVotes' },
+  { value: 'name', label: 'Name A-Z', labelId: 'admin.users.list.sortName' },
 ]
 
 const SHOW_COUNTRY_STORAGE_KEY = 'quackback:users-list:show-country'
@@ -122,6 +128,7 @@ function UsersEmptyState({
   hasActiveFilters: boolean
   onClearFilters: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div className="p-3">
       <div className="rounded-xl overflow-hidden shadow-sm bg-card border border-border/50">
@@ -140,7 +147,10 @@ function UsersEmptyState({
                 onClick={onClearFilters}
                 className="text-sm text-primary hover:underline"
               >
-                Clear filters
+                {intl.formatMessage({
+                  id: 'admin.users.list.clearFilters',
+                  defaultMessage: 'Clear filters',
+                })}
               </button>
             ) : undefined
           }
@@ -164,6 +174,7 @@ function UserTagFilterDropdown({
   onChange: (tagIds: string[]) => void
 }) {
   const { data: tags } = useUserTags()
+  const intl = useOptionalIntl()
   if (!tags || tags.length === 0) return null
 
   const toggle = (tagId: string, checked: boolean) => {
@@ -179,7 +190,8 @@ function UserTagFilterDropdown({
           className={cn(selectedTagIds.length > 0 && 'border-primary/40 text-primary')}
         >
           <TagIcon className={MENU_ICON} />
-          Tags{selectedTagIds.length > 0 ? ` (${selectedTagIds.length})` : ''}
+          {intl.formatMessage({ id: 'admin.users.list.tags', defaultMessage: 'Tags' })}
+          {selectedTagIds.length > 0 ? ` (${selectedTagIds.length})` : ''}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
@@ -220,8 +232,18 @@ export function UsersList({
   onClearSegments,
   onNewPerson,
 }: UsersListProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const sort = filters.sort || 'newest'
+  // The sort menu renders `label` for both its trigger and every radio item,
+  // so the English defaults are folded through the catalog here.
+  const sortOptions = useMemo(
+    () =>
+      SORT_OPTIONS.map((option) => ({
+        value: option.value,
+        label: intl.formatMessage({ id: option.labelId, defaultMessage: option.label }),
+      })),
+    [intl]
+  )
   // Column picker — extra fields a teammate can opt into per row. Starts
   // empty so the default list stays exactly as dense as it's always been.
   const [showCountry, setShowCountry] = useShowCountryColumn()
@@ -309,7 +331,7 @@ export function UsersList({
         searchValue={searchValue}
         onSearchChange={setSearchValue}
         searchPlaceholder="Search users…"
-        sortOptions={SORT_OPTIONS}
+        sortOptions={sortOptions}
         activeSort={sort}
         onSortChange={(value) => handleSortChange(value as UsersFilters['sort'])}
         filters={
@@ -325,12 +347,18 @@ export function UsersList({
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm">
                   <ViewColumnsIcon className={MENU_ICON} />
-                  Columns
+                  {intl.formatMessage({
+                    id: 'admin.users.list.columns',
+                    defaultMessage: 'Columns',
+                  })}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuCheckboxItem checked={showCountry} onCheckedChange={setShowCountry}>
-                  Country
+                  {intl.formatMessage({
+                    id: 'admin.users.list.countryHeader',
+                    defaultMessage: 'Country',
+                  })}
                 </DropdownMenuCheckboxItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -392,16 +420,45 @@ export function UsersList({
               list a vertical lane to scan down instead of a stacked cell. */}
           <div className="flex items-center gap-3 border-b border-border/50 px-3 py-2">
             <div className="h-8 w-8 shrink-0" aria-hidden="true" />
-            <span className={cn('min-w-0 flex-1', MENU_LABEL)}>Name</span>
-            <span className={cn(EMAIL_COLUMN_WIDTH, MENU_LABEL, 'shrink-0')}>Email</span>
-            <span className={cn(JOINED_COLUMN_WIDTH, MENU_LABEL, 'shrink-0')}>Joined</span>
+            <span className={cn('min-w-0 flex-1', MENU_LABEL)}>
+              {intl.formatMessage({ id: 'admin.users.list.nameHeader', defaultMessage: 'Name' })}
+            </span>
+            <span className={cn(EMAIL_COLUMN_WIDTH, MENU_LABEL, 'shrink-0')}>
+              {intl.formatMessage({ id: 'admin.users.list.emailHeader', defaultMessage: 'Email' })}
+            </span>
+            <span className={cn(JOINED_COLUMN_WIDTH, MENU_LABEL, 'shrink-0')}>
+              {intl.formatMessage({
+                id: 'admin.users.list.joinedHeader',
+                defaultMessage: 'Joined',
+              })}
+            </span>
             {showCountry && (
-              <span className={cn(COUNTRY_COLUMN_WIDTH, MENU_LABEL, 'shrink-0')}>Country</span>
+              <span className={cn(COUNTRY_COLUMN_WIDTH, MENU_LABEL, 'shrink-0')}>
+                {intl.formatMessage({
+                  id: 'admin.users.list.countryHeader',
+                  defaultMessage: 'Country',
+                })}
+              </span>
             )}
             <div className="flex shrink-0 items-center gap-3">
-              <span className={cn(METRIC_COLUMN_WIDTH, MENU_LABEL, 'text-right')}>Posts</span>
-              <span className={cn(METRIC_COLUMN_WIDTH, MENU_LABEL, 'text-right')}>Comments</span>
-              <span className={cn(METRIC_COLUMN_WIDTH, MENU_LABEL, 'text-right')}>Votes</span>
+              <span className={cn(METRIC_COLUMN_WIDTH, MENU_LABEL, 'text-right')}>
+                {intl.formatMessage({
+                  id: 'admin.users.list.postsHeader',
+                  defaultMessage: 'Posts',
+                })}
+              </span>
+              <span className={cn(METRIC_COLUMN_WIDTH, MENU_LABEL, 'text-right')}>
+                {intl.formatMessage({
+                  id: 'admin.users.list.commentsHeader',
+                  defaultMessage: 'Comments',
+                })}
+              </span>
+              <span className={cn(METRIC_COLUMN_WIDTH, MENU_LABEL, 'text-right')}>
+                {intl.formatMessage({
+                  id: 'admin.users.list.votesHeader',
+                  defaultMessage: 'Votes',
+                })}
+              </span>
             </div>
           </div>
           <div className="divide-y divide-border/50">
@@ -435,7 +492,7 @@ export function UsersList({
               onClick={onLoadMore}
               className="text-muted-foreground"
             >
-              Load more
+              {intl.formatMessage({ id: 'admin.users.list.loadMore', defaultMessage: 'Load more' })}
             </Button>
           )}
         </div>

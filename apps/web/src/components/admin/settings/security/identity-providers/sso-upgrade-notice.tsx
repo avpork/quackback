@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { describeEntitlementUpgrade } from '@/lib/shared/describe-upgrade'
 import { UpgradeNotice } from '@/components/admin/upgrade'
 import { billingQueries } from '@/lib/client/queries/billing'
@@ -28,21 +29,45 @@ export function SsoUpgradeNotice() {
 export function SsoOffOnPlanNotice() {
   const billingEnabled = useBillingEnabled()
   const canManageBilling = usePermission(PERMISSIONS.BILLING_MANAGE)
+  const intl = useOptionalIntl()
   const { data: context } = useQuery({
     ...billingQueries.upgradeContext(),
     enabled: billingEnabled,
   })
   const planName = billingEnabled ? (context?.currentPlanName ?? null) : null
   const paused = planName
-    ? `Single sign-on is paused on the ${planName} plan.`
-    : 'Single sign-on is paused.'
-  const comesBack = billingEnabled ? ' It comes back when you upgrade.' : ''
+    ? intl.formatMessage(
+        {
+          id: 'admin.settings.security.identityProviders.offPlan.pausedOnPlan',
+          defaultMessage: 'Single sign-on is paused on the {planName} plan.',
+        },
+        { planName }
+      )
+    : intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.offPlan.paused',
+        defaultMessage: 'Single sign-on is paused.',
+      })
+  const comesBack = billingEnabled
+    ? intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.offPlan.comesBack',
+        defaultMessage: ' It comes back when you upgrade.',
+      })
+    : ''
+  const emailLinks = intl.formatMessage({
+    id: 'admin.settings.security.identityProviders.offPlan.emailLinks',
+    defaultMessage: ' Your team signs in with email links.',
+  })
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border/50 bg-muted/10 p-5">
       <div className="min-w-0 space-y-1 text-sm text-muted-foreground">
-        <p>{`${paused} Your team signs in with email links.${comesBack}`}</p>
+        <p>{`${paused}${emailLinks}${comesBack}`}</p>
         {billingEnabled && !canManageBilling ? (
-          <p>Ask someone who manages billing to upgrade.</p>
+          <p>
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.pauses.askBilling',
+              defaultMessage: 'Ask someone who manages billing to upgrade.',
+            })}
+          </p>
         ) : null}
       </div>
       {billingEnabled && canManageBilling ? (
@@ -51,7 +76,10 @@ export function SsoOffOnPlanNotice() {
             to="/admin/settings/billing"
             search={{ checkout: undefined, billing_error: undefined }}
           >
-            Upgrade
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.pauses.upgrade',
+              defaultMessage: 'Upgrade',
+            })}
           </Link>
         </Button>
       ) : null}

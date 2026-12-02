@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { SegmentPickerList } from '@/components/admin/segments/segment-picker-list'
 import type { SegmentId } from '@quackback/ids'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 
 interface ManualSegmentOption {
   id: SegmentId
@@ -27,11 +29,13 @@ function SegmentDropdown({
   segments,
   onSelect,
   disabled,
+  intl,
 }: {
   label: string
   segments: ManualSegmentOption[]
   onSelect: (segmentId: SegmentId) => void
   disabled?: boolean
+  intl: IntlShape
 }) {
   const [open, setOpen] = useState(false)
 
@@ -43,7 +47,14 @@ function SegmentDropdown({
           size="sm"
           className="h-7 text-xs gap-1"
           disabled={disabled || segments.length === 0}
-          title={segments.length === 0 ? 'No manual segments yet' : undefined}
+          title={
+            segments.length === 0
+              ? intl.formatMessage({
+                  id: 'admin.users.bulk.noSegments',
+                  defaultMessage: 'No manual segments yet',
+                })
+              : undefined
+          }
         >
           {label}
           <ChevronDownIcon className="h-3 w-3" />
@@ -71,26 +82,40 @@ export function UsersBulkSegmentBar({
   onClear,
   isPending,
 }: UsersBulkSegmentBarProps) {
+  const intl = useOptionalIntl()
   return (
     <div className="flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 px-3 py-2">
       <TagIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-      <span className="text-xs font-medium text-foreground">{selectedCount} selected</span>
+      <span className="text-xs font-medium text-foreground">
+        {intl.formatMessage(
+          { id: 'admin.users.bulk.selected', defaultMessage: '{count} selected' },
+          { count: selectedCount }
+        )}
+      </span>
       <div className="flex items-center gap-1.5 ml-auto">
         <SegmentDropdown
-          label="Add to segment"
+          label={intl.formatMessage({
+            id: 'admin.users.bulk.addToSegment',
+            defaultMessage: 'Add to segment',
+          })}
           segments={manualSegments}
           onSelect={onAdd}
           disabled={isPending}
+          intl={intl}
         />
         <SegmentDropdown
-          label="Remove from segment"
+          label={intl.formatMessage({
+            id: 'admin.users.bulk.removeFromSegment',
+            defaultMessage: 'Remove from segment',
+          })}
           segments={manualSegments}
           onSelect={onRemove}
           disabled={isPending}
+          intl={intl}
         />
         <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={onClear}>
           <XMarkIcon className="h-3 w-3 mr-1" />
-          Clear
+          {intl.formatMessage({ id: 'admin.users.bulk.clear', defaultMessage: 'Clear' })}
         </Button>
       </div>
     </div>

@@ -15,6 +15,7 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router'
 import { FilterSection } from '@/components/shared/filter-section'
 import { PaneAddButton } from '@/components/shared/pane-add-button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { MENU_ICON, MENU_ROW } from '@/components/ui/menu'
 import { cn } from '@/lib/shared/utils'
 import type { SegmentListItem } from '@/lib/client/hooks/use-segments-queries'
@@ -72,13 +73,19 @@ export function UsersSegmentNav({
   inCompaniesMode,
   totalCompanyCount,
 }: UsersSegmentNavProps) {
+  const intl = useOptionalIntl()
   const hasSelection = selectedSegmentIds.length > 0
   const navigate = useNavigate()
 
   return (
     <div className="space-y-0">
       <div className="pb-4">
-        <FilterSection title="Directory">
+        <FilterSection
+          title={intl.formatMessage({
+            id: 'admin.users.nav.directory',
+            defaultMessage: 'Directory',
+          })}
+        >
           {/* Directory group: the main user list, leads, companies and the
             standalone Invitations view. */}
           <div className="space-y-1">
@@ -115,7 +122,12 @@ export function UsersSegmentNav({
               )}
             >
               <UsersIcon className={MENU_ICON} />
-              <span className="flex-1 truncate">All users</span>
+              <span className="flex-1 truncate">
+                {intl.formatMessage({
+                  id: 'admin.users.nav.allUsers',
+                  defaultMessage: 'All users',
+                })}
+              </span>
               <span className="text-xs text-muted-foreground/60 shrink-0 tabular-nums">
                 {totalUserCount}
               </span>
@@ -149,7 +161,12 @@ export function UsersSegmentNav({
               )}
             >
               <UserPlusIcon className={MENU_ICON} />
-              <span className="flex-1 truncate">All leads</span>
+              <span className="flex-1 truncate">
+                {intl.formatMessage({
+                  id: 'admin.users.nav.allLeads',
+                  defaultMessage: 'All leads',
+                })}
+              </span>
               {totalLeadCount !== undefined && (
                 <span className="text-xs text-muted-foreground/60 shrink-0 tabular-nums">
                   {totalLeadCount}
@@ -185,7 +202,12 @@ export function UsersSegmentNav({
               )}
             >
               <BuildingOffice2Icon className={MENU_ICON} />
-              <span className="flex-1 truncate">All companies</span>
+              <span className="flex-1 truncate">
+                {intl.formatMessage({
+                  id: 'admin.users.nav.allCompanies',
+                  defaultMessage: 'All companies',
+                })}
+              </span>
               {totalCompanyCount !== undefined && (
                 <span className="text-xs text-muted-foreground/60 shrink-0 tabular-nums">
                   {totalCompanyCount}
@@ -210,7 +232,12 @@ export function UsersSegmentNav({
               )}
             >
               <EnvelopeIcon className={MENU_ICON} />
-              <span className="flex-1 truncate">Invitations</span>
+              <span className="flex-1 truncate">
+                {intl.formatMessage({
+                  id: 'admin.users.nav.invitations',
+                  defaultMessage: 'Invitations',
+                })}
+              </span>
               {invitesPendingCount !== undefined && invitesPendingCount > 0 && (
                 <span className="text-xs text-muted-foreground/60 shrink-0 tabular-nums">
                   {invitesPendingCount}
@@ -224,8 +251,19 @@ export function UsersSegmentNav({
             FilterSection, with the add button in the header's action slot. */}
         <div className="mt-2">
           <FilterSection
-            title="Segments"
-            action={<PaneAddButton label="New segment" onClick={onCreateSegment} />}
+            title={intl.formatMessage({
+              id: 'admin.users.nav.segments',
+              defaultMessage: 'Segments',
+            })}
+            action={
+              <PaneAddButton
+                label={intl.formatMessage({
+                  id: 'admin.users.nav.newSegment',
+                  defaultMessage: 'New segment',
+                })}
+                onClick={onCreateSegment}
+              />
+            }
           >
             {isLoading ? (
               <div className="space-y-1">
@@ -234,7 +272,12 @@ export function UsersSegmentNav({
                 ))}
               </div>
             ) : !segments || segments.length === 0 ? (
-              <p className="text-xs text-muted-foreground px-2.5 py-1.5">No segments yet.</p>
+              <p className="text-xs text-muted-foreground px-2.5 py-1.5">
+                {intl.formatMessage({
+                  id: 'admin.users.nav.noSegments',
+                  defaultMessage: 'No segments yet.',
+                })}
+              </p>
             ) : (
               <div className="space-y-1">
                 {segments.map((seg) => (
@@ -279,6 +322,7 @@ function SegmentNavItem({
   onEvaluate?: () => void
   isEvaluating: boolean
 }) {
+  const intl = useOptionalIntl()
   return (
     <div
       className={cn(
@@ -294,7 +338,13 @@ function SegmentNavItem({
         <FunnelIcon className={MENU_ICON} />
         <span className="flex-1 truncate">{segment.name}</span>
         {segment.type === 'dynamic' && (
-          <BoltIcon className="h-2.5 w-2.5 shrink-0 opacity-50" title="Dynamic segment" />
+          <BoltIcon
+            className="h-2.5 w-2.5 shrink-0 opacity-50"
+            title={intl.formatMessage({
+              id: 'admin.users.nav.dynamicSegment',
+              defaultMessage: 'Dynamic segment',
+            })}
+          />
         )}
         <span className="group-hover:hidden text-xs text-muted-foreground/60 shrink-0 tabular-nums">
           {segment.memberCount}
@@ -312,7 +362,10 @@ function SegmentNavItem({
             }}
             disabled={isEvaluating}
             className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
-            title="Re-evaluate"
+            title={intl.formatMessage({
+              id: 'admin.users.nav.reEvaluate',
+              defaultMessage: 'Re-evaluate',
+            })}
           >
             <ArrowPathIcon className={cn('h-3 w-3', isEvaluating && 'animate-spin')} />
           </button>
@@ -324,7 +377,10 @@ function SegmentNavItem({
             onEdit()
           }}
           className="p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
-          title="Edit segment"
+          title={intl.formatMessage({
+            id: 'admin.users.nav.editSegment',
+            defaultMessage: 'Edit segment',
+          })}
         >
           <PencilIcon className="h-3 w-3" />
         </button>
@@ -335,7 +391,10 @@ function SegmentNavItem({
             onDelete()
           }}
           className="p-1 rounded text-muted-foreground hover:text-destructive transition-colors"
-          title="Delete segment"
+          title={intl.formatMessage({
+            id: 'admin.users.nav.deleteSegment',
+            defaultMessage: 'Delete segment',
+          })}
         >
           <TrashIcon className="h-3 w-3" />
         </button>
@@ -359,6 +418,7 @@ export function MobileSegmentSelector({
   onClearSegments: () => void
 }) {
   const [open, setOpen] = useState(false)
+  const intl = useOptionalIntl()
 
   if (!segments || segments.length === 0) return null
 
@@ -366,7 +426,7 @@ export function MobileSegmentSelector({
 
   const label =
     selectedNames.length === 0
-      ? 'All users'
+      ? intl.formatMessage({ id: 'admin.users.nav.allUsers', defaultMessage: 'All users' })
       : selectedNames.length === 1
         ? selectedNames[0]
         : `${selectedNames.length} segments`
@@ -402,7 +462,7 @@ export function MobileSegmentSelector({
                 selectedSegmentIds.length === 0 && 'bg-muted text-foreground'
               )}
             >
-              All users
+              {intl.formatMessage({ id: 'admin.users.nav.allUsers', defaultMessage: 'All users' })}
             </button>
             <div className="border-b border-border/30 my-1" />
             {segments.map((seg) => (

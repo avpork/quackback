@@ -8,34 +8,46 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePortalInvites } from './use-portal-invites'
 import { InviteRow } from './invite-row'
 import { InvitePeopleDialog } from './invite-people-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 type InvitesStatus = 'pending' | 'accepted' | 'expired' | 'all'
 
 const STATUSES: InvitesStatus[] = ['pending', 'accepted', 'expired', 'all']
 
-const STATUS_LABEL: Record<InvitesStatus, string> = {
-  pending: 'Pending',
-  accepted: 'Accepted',
-  expired: 'Expired',
-  all: 'All',
+const STATUS_LABEL: Record<InvitesStatus, { en: string; id: string }> = {
+  pending: { en: 'Pending', id: 'admin.users.invites.statusPending' },
+  accepted: { en: 'Accepted', id: 'admin.users.invites.statusAccepted' },
+  expired: { en: 'Expired', id: 'admin.users.invites.statusExpired' },
+  all: { en: 'All', id: 'admin.users.invites.statusAll' },
 }
 
-const EMPTY_COPY: Record<InvitesStatus, { title: string; body: string }> = {
+const EMPTY_COPY: Record<
+  InvitesStatus,
+  { title: string; titleId: string; body: string; bodyId: string }
+> = {
   pending: {
     title: 'No invitations yet',
+    titleId: 'admin.users.invites.emptyPendingTitle',
     body: 'Invitations appear here until the recipient signs in.',
+    bodyId: 'admin.users.invites.emptyPendingBody',
   },
   accepted: {
     title: 'No accepted invitations yet',
+    titleId: 'admin.users.invites.emptyAcceptedTitle',
     body: 'Accepted invitations move here once the recipient signs in.',
+    bodyId: 'admin.users.invites.emptyAcceptedBody',
   },
   expired: {
     title: 'No expired invitations',
+    titleId: 'admin.users.invites.emptyExpiredTitle',
     body: 'Pending invitations expire after 30 days and show here to resend.',
+    bodyId: 'admin.users.invites.emptyExpiredBody',
   },
   all: {
     title: 'No invitations yet',
+    titleId: 'admin.users.invites.emptyAllTitle',
     body: 'Invite users to give them access to your portal.',
+    bodyId: 'admin.users.invites.emptyAllBody',
   },
 }
 
@@ -53,6 +65,7 @@ interface InvitationsViewProps {
  */
 export function InvitationsView({ status }: InvitationsViewProps) {
   const navigate = useNavigate()
+  const intl = useOptionalIntl()
   const portal = usePortalInvites()
 
   const setStatus = (next: InvitesStatus) => {
@@ -77,10 +90,13 @@ export function InvitationsView({ status }: InvitationsViewProps) {
     <div className="flex h-full flex-col">
       <div className="w-full max-w-5xl space-y-4 px-4 pt-4 sm:px-6">
         <PageHeader
-          title="Invitations"
+          title={intl.formatMessage({
+            id: 'admin.users.invites.title',
+            defaultMessage: 'Invitations',
+          })}
           actions={
             <NewButton noun="user" onClick={portal.openDialog}>
-              Invite users
+              {intl.formatMessage({ id: 'admin.users.invites.inviteUsers', defaultMessage: 'Invite users' })}
             </NewButton>
           }
         />
@@ -93,7 +109,10 @@ export function InvitationsView({ status }: InvitationsViewProps) {
           <TabsList>
             {STATUSES.map((value) => (
               <TabsTrigger key={value} value={value}>
-                {STATUS_LABEL[value]}
+                {intl.formatMessage({
+                  id: STATUS_LABEL[value].id,
+                  defaultMessage: STATUS_LABEL[value].en,
+                })}
                 {value === 'pending' && portal.pendingCount > 0 && (
                   <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">
                     {portal.pendingCount}
@@ -118,7 +137,14 @@ export function InvitationsView({ status }: InvitationsViewProps) {
               {portal.actionError}
             </p>
           )}
-          {portal.resendConfirm && <p className="text-xs text-muted-foreground">Invite resent.</p>}
+          {portal.resendConfirm && (
+            <p className="text-xs text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.users.invites.resent',
+                defaultMessage: 'Invite resent.',
+              })}
+            </p>
+          )}
         </div>
       )}
 
@@ -127,17 +153,32 @@ export function InvitationsView({ status }: InvitationsViewProps) {
         {portal.isLoading ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />
-            <span>Loading invites…</span>
+            <span>
+              {intl.formatMessage({
+                id: 'admin.users.invites.loading',
+                defaultMessage: 'Loading invites…',
+              })}
+            </span>
           </div>
         ) : visible.length === 0 ? (
           <EmptyState
             size="compact"
             icon={EnvelopeIcon}
-            title={empty.title}
-            description={empty.body}
+            title={intl.formatMessage({ id: empty.titleId, defaultMessage: empty.title })}
+            description={intl.formatMessage({
+              id: empty.bodyId,
+              defaultMessage: empty.body,
+            })}
           />
         ) : (
-          <ul className="space-y-1.5" role="list" aria-label="Portal invitations">
+          <ul
+            className="space-y-1.5"
+            role="list"
+            aria-label={intl.formatMessage({
+              id: 'admin.users.invites.listLabel',
+              defaultMessage: 'Portal invitations',
+            })}
+          >
             {visible.map((inv) => (
               <InviteRow
                 key={inv.id}

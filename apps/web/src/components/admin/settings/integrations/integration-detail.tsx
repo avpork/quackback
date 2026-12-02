@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { DocsLink } from '@/components/ui/docs-link'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { canEditPlatformCredentials, showOAuthConnect } from '@/lib/shared/integration-connect'
 import type { PlatformCredentialField } from '@/lib/shared/integration-types'
 
@@ -55,6 +56,7 @@ export function IntegrationDetail({
   historyRequested,
   onHistoryHandled,
 }: IntegrationDetailProps) {
+  const intl = useOptionalIntl()
   const integration = data.integration as IntegrationSettingsData | null
   const {
     platformCredentialFields,
@@ -81,9 +83,15 @@ export function IntegrationDetail({
   // panels, so the form that ran it unmounts before it can report success.
   const hadIntegration = useRef(integration !== null)
   useEffect(() => {
-    if (!hadIntegration.current && status === 'active') toast.success('Connected successfully')
+    if (!hadIntegration.current && status === 'active')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.integrations.connectedSuccessfully',
+          defaultMessage: 'Connected successfully',
+        })
+      )
     hadIntegration.current = integration !== null
-  }, [integration, status])
+  }, [integration, status, intl])
   const isConnected = status === 'active'
   const isPaused = status === 'paused'
   const hasCredentials = platformCredentialFields.length > 0
@@ -111,7 +119,15 @@ export function IntegrationDetail({
     : emptyHealth
 
   const description =
-    (workspaceName ? `Connected to ${workspaceName}` : null) || catalog.description
+    (workspaceName
+      ? intl.formatMessage(
+          {
+            id: 'admin.settings.integrations.connectedTo',
+            defaultMessage: 'Connected to {name}',
+          },
+          { name: workspaceName }
+        )
+      : null) || catalog.description
 
   const connection = (
     <Suspense fallback={null}>
@@ -123,7 +139,15 @@ export function IntegrationDetail({
     <SettingsPage
       title={catalog.name}
       description={description}
-      crumbs={[{ label: 'Integrations', to: '/admin/settings/integrations' }]}
+      crumbs={[
+        {
+          label: intl.formatMessage({
+            id: 'admin.settings.integrations.breadcrumb',
+            defaultMessage: 'Integrations',
+          }),
+          to: '/admin/settings/integrations',
+        },
+      ]}
       logo={
         <div
           className={`flex size-6 shrink-0 items-center justify-center rounded-md ${catalog.iconBg}`}
@@ -136,7 +160,13 @@ export function IntegrationDetail({
           {isPaused && <StateBadge state="off" />}
           {catalog.docsUrl && (
             <DocsLink href={catalog.docsUrl} className="text-[13px] text-muted-foreground">
-              Learn how to set up {catalog.name}
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.integrations.learnHowToSetUp',
+                  defaultMessage: 'Learn how to set up {name}',
+                },
+                { name: catalog.name }
+              )}
             </DocsLink>
           )}
           {showCredentials && (
@@ -145,7 +175,10 @@ export function IntegrationDetail({
               size="sm"
               onClick={() => setCredentialsOpen(true)}
             >
-              Configure credentials
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.configureCredentials',
+                defaultMessage: 'Configure credentials',
+              })}
             </Button>
           )}
           {(showDisconnect || showConnect) && !connectInSetup && connection}
@@ -184,7 +217,12 @@ export function IntegrationDetail({
       <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
         <DialogContent className="max-h-[min(80vh,720px)] sm:max-w-3xl overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Sync history</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.title',
+                defaultMessage: 'Sync history',
+              })}
+            </DialogTitle>
           </DialogHeader>
           {historyOpen && <IntegrationSyncHistory key={type} provider={type} />}
         </DialogContent>

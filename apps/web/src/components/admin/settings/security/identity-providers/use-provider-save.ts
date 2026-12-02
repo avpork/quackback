@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useServerFn } from '@tanstack/react-start'
 import { toast } from 'sonner'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   saveIdentityProviderClaimMappingFn,
   upsertIdentityProviderFn,
@@ -29,6 +30,7 @@ import { toastError } from '@/lib/client/error-notice'
 export type ProviderPatch = Partial<Omit<UpsertIdentityProviderInput, 'id' | 'registrationId'>>
 
 export function useProviderSave(provider: IdentityProvider) {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const upsert = useServerFn(upsertIdentityProviderFn)
   const saveMappingFn = useServerFn(saveIdentityProviderClaimMappingFn)
@@ -38,7 +40,10 @@ export function useProviderSave(provider: IdentityProvider) {
    *  A null message saves quietly, for the first of two writes behind one Save. */
   const save = async (
     patch: ProviderPatch,
-    successMessage: string | null = 'Saved.',
+    successMessage: string | null = intl.formatMessage({
+      id: 'admin.settings.security.identityProviders.save.saved',
+      defaultMessage: 'Saved.',
+    }),
     /** Shows a refusal where it belongs. Returns true when it did, so no toast follows. */
     onError?: (err: unknown) => boolean
   ): Promise<boolean> => {
@@ -58,7 +63,13 @@ export function useProviderSave(provider: IdentityProvider) {
       return true
     } catch (err) {
       if (onError?.(err)) return false
-      toastError(err, 'Could not save the identity provider.')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.save.failed',
+          defaultMessage: 'Could not save the identity provider.',
+        })
+      )
       return false
     } finally {
       setSaving(false)
@@ -74,7 +85,10 @@ export function useProviderSave(provider: IdentityProvider) {
       acknowledgeIdentifierChange?: boolean
       acknowledgeAdminRules?: boolean
     },
-    successMessage: string | null = 'Claim mapping saved.',
+    successMessage: string | null = intl.formatMessage({
+      id: 'admin.settings.security.identityProviders.save.claimMappingSaved',
+      defaultMessage: 'Claim mapping saved.',
+    }),
     /** Shows a refusal where it belongs. Returns true when it did, so no toast follows. */
     onError?: (err: unknown) => boolean
   ): Promise<IdentityProvider | false> => {
@@ -97,7 +111,13 @@ export function useProviderSave(provider: IdentityProvider) {
       return saved ?? (provider as IdentityProvider)
     } catch (err) {
       if (onError?.(err)) return false
-      toastError(err, 'Could not save the identity provider.')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.save.failed',
+          defaultMessage: 'Could not save the identity provider.',
+        })
+      )
       return false
     } finally {
       setSaving(false)

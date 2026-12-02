@@ -16,6 +16,7 @@ import { NewButton } from '@/components/shared/new-button'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MENU_LABEL } from '@/components/ui/menu'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { Label } from '@/components/ui/label'
 import {
@@ -62,23 +63,23 @@ export function SourceBadge({ source }: { source: 'api' | 'manual' }) {
 }
 
 const MRR_OPERATORS = [
-  { value: 'gte', label: 'at least' },
-  { value: 'gt', label: 'more than' },
-  { value: 'lte', label: 'at most' },
-  { value: 'lt', label: 'less than' },
-  { value: 'eq', label: 'exactly' },
+  { value: 'gte', labelId: 'admin.users.companies.op.atLeast', label: 'at least' },
+  { value: 'gt', labelId: 'admin.users.companies.op.moreThan', label: 'more than' },
+  { value: 'lte', labelId: 'admin.users.companies.op.atMost', label: 'at most' },
+  { value: 'lt', labelId: 'admin.users.companies.op.lessThan', label: 'less than' },
+  { value: 'eq', labelId: 'admin.users.companies.op.exactly', label: 'exactly' },
 ]
 
-const OP_LABELS: Record<string, string> = {
-  eq: 'equals',
-  neq: 'not equals',
-  contains: 'contains',
-  is_set: 'is set',
-  is_not_set: 'is not set',
-  gt: 'more than',
-  gte: 'at least',
-  lt: 'less than',
-  lte: 'at most',
+const OP_LABELS: Record<string, { labelId: string; label: string }> = {
+  eq: { labelId: 'admin.users.companies.op.equals', label: 'equals' },
+  neq: { labelId: 'admin.users.companies.op.notEquals', label: 'not equals' },
+  contains: { labelId: 'admin.users.companies.op.contains', label: 'contains' },
+  is_set: { labelId: 'admin.users.companies.op.isSet', label: 'is set' },
+  is_not_set: { labelId: 'admin.users.companies.op.isNotSet', label: 'is not set' },
+  gt: { labelId: 'admin.users.companies.op.moreThan', label: 'more than' },
+  gte: { labelId: 'admin.users.companies.op.atLeast', label: 'at least' },
+  lt: { labelId: 'admin.users.companies.op.lessThan', label: 'less than' },
+  lte: { labelId: 'admin.users.companies.op.atMost', label: 'at most' },
 }
 
 /** Split the encoded companyAttrs param into its parts. */
@@ -87,11 +88,11 @@ function splitParts(encoded?: string): string[] {
 }
 
 const STRING_FIELD_OPERATORS = [
-  { value: 'eq', label: 'equals' },
-  { value: 'neq', label: 'not equals' },
-  { value: 'contains', label: 'contains' },
-  { value: 'is_set', label: 'is set' },
-  { value: 'is_not_set', label: 'is not set' },
+  { value: 'eq', labelId: 'admin.users.companies.op.equals', label: 'equals' },
+  { value: 'neq', labelId: 'admin.users.companies.op.notEquals', label: 'not equals' },
+  { value: 'contains', labelId: 'admin.users.companies.op.contains', label: 'contains' },
+  { value: 'is_set', labelId: 'admin.users.companies.op.isSet', label: 'is set' },
+  { value: 'is_not_set', labelId: 'admin.users.companies.op.isNotSet', label: 'is not set' },
 ]
 
 /** One text/number/boolean predicate editor for a filter key. */
@@ -106,10 +107,11 @@ function FilterPredicateInput({
 }) {
   const isNumeric = kind === 'number'
   const isBool = kind === 'boolean'
+  const intl = useOptionalIntl()
   const operators = isNumeric
     ? MRR_OPERATORS
     : isBool
-      ? [{ value: 'eq', label: 'is' }]
+      ? [{ value: 'eq', labelId: 'admin.users.companies.op.is', label: 'is' }]
       : STRING_FIELD_OPERATORS
   const [op, setOp] = useState(operators[0].value)
   const [value, setValue] = useState(isBool ? 'true' : '')
@@ -130,7 +132,7 @@ function FilterPredicateInput({
         <SelectContent>
           {operators.map((o) => (
             <SelectItem key={o.value} value={o.value}>
-              {o.label}
+              {intl.formatMessage({ id: o.labelId, defaultMessage: o.label })}
             </SelectItem>
           ))}
         </SelectContent>
@@ -142,8 +144,18 @@ function FilterPredicateInput({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="true">True</SelectItem>
-              <SelectItem value="false">False</SelectItem>
+              <SelectItem value="true">
+                {intl.formatMessage({
+                  id: 'admin.users.companies.true',
+                  defaultMessage: 'True',
+                })}
+              </SelectItem>
+              <SelectItem value="false">
+                {intl.formatMessage({
+                  id: 'admin.users.companies.false',
+                  defaultMessage: 'False',
+                })}
+              </SelectItem>
             </SelectContent>
           </Select>
         ) : (
@@ -160,18 +172,28 @@ function FilterPredicateInput({
           />
         ))}
       <Button size="sm" className="w-full h-7 text-xs" disabled={!canApply} onClick={apply}>
-        Apply
+        {intl.formatMessage({ id: 'admin.users.companies.apply', defaultMessage: 'Apply' })}
       </Button>
     </div>
   )
 }
 
 /** The standard-column filter categories (plan/mrr handled specially by kind). */
-const STANDARD_FILTER_CATEGORIES: { key: string; label: string; kind: 'string' | 'number' }[] = [
-  { key: 'plan', label: 'Plan', kind: 'string' },
-  { key: 'mrr', label: 'Monthly spend', kind: 'number' },
-  { key: 'size', label: 'Size', kind: 'string' },
-  { key: 'industry', label: 'Industry', kind: 'string' },
+const STANDARD_FILTER_CATEGORIES: {
+  key: string
+  labelId: string
+  label: string
+  kind: 'string' | 'number'
+}[] = [
+  { key: 'plan', labelId: 'admin.users.companies.plan', label: 'Plan', kind: 'string' },
+  {
+    key: 'mrr',
+    labelId: 'admin.users.companies.monthlySpend',
+    label: 'Monthly spend',
+    kind: 'number',
+  },
+  { key: 'size', labelId: 'admin.users.companies.size', label: 'Size', kind: 'string' },
+  { key: 'industry', labelId: 'admin.users.companies.industry', label: 'Industry', kind: 'string' },
 ]
 
 /** The Filter control that opens the category menu; lives in the list toolbar. */
@@ -183,8 +205,10 @@ function AddCompanyFilterButton({
   onChange: (encoded: string | undefined) => void
 }) {
   const [open, setOpen] = useState(false)
+  const intl = useOptionalIntl()
   const [category, setCategory] = useState<{
     key: string
+    labelId?: string
     label: string
     kind: 'string' | 'number' | 'boolean' | 'source'
   } | null>(null)
@@ -245,7 +269,9 @@ function AddCompanyFilterButton({
                   ) : (
                     <TagIcon className="size-4 text-muted-foreground" />
                   )}
-                  {cat.label}
+                  {cat.labelId
+                    ? intl.formatMessage({ id: cat.labelId, defaultMessage: cat.label })
+                    : cat.label}
                 </span>
                 <ChevronRightIcon className="size-3.5 text-muted-foreground" />
               </button>
@@ -253,12 +279,22 @@ function AddCompanyFilterButton({
             {sourceAvailable && (
               <button
                 type="button"
-                onClick={() => setCategory({ key: 'source', label: 'Source', kind: 'source' })}
+                onClick={() =>
+                  setCategory({
+                    key: 'source',
+                    labelId: 'admin.users.companies.source',
+                    label: 'Source',
+                    kind: 'source',
+                  })
+                }
                 className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-[13px] text-left hover:bg-muted/50 transition-colors"
               >
                 <span className="flex items-center gap-2">
                   <TagIcon className="size-4 text-muted-foreground" />
-                  Source
+                  {intl.formatMessage({
+                    id: 'admin.users.companies.source',
+                    defaultMessage: 'Source',
+                  })}
                 </span>
                 <ChevronRightIcon className="size-3.5 text-muted-foreground" />
               </button>
@@ -267,7 +303,10 @@ function AddCompanyFilterButton({
               <>
                 <div className="border-b border-border/30 my-1" />
                 <div className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                  Custom attributes
+                  {intl.formatMessage({
+                    id: 'admin.users.companies.customAttributes',
+                    defaultMessage: 'Custom attributes',
+                  })}
                 </div>
                 {availableCustom.map((attr) => (
                   <button
@@ -296,7 +335,9 @@ function AddCompanyFilterButton({
               className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground border-b border-border/50"
             >
               <ChevronRightIcon className="h-2.5 w-2.5 rotate-180" />
-              {category.label}
+              {category.labelId
+                ? intl.formatMessage({ id: category.labelId, defaultMessage: category.label })
+                : category.label}
             </button>
             {category.kind === 'source' ? (
               <div className="py-1">
@@ -328,6 +369,7 @@ function CompanyFiltersBar({
   companyAttrs?: string
   onChange: (encoded: string | undefined) => void
 }) {
+  const intl = useOptionalIntl()
   const parts = splitParts(companyAttrs)
   if (parts.length === 0) return null
 
@@ -342,7 +384,10 @@ function CompanyFiltersBar({
         const [key, op, ...rest] = part.split(':')
         if (!key || !op) return null
         const value = rest.join(':')
-        const opLabel = OP_LABELS[op] ?? op
+        const opEntry = OP_LABELS[op]
+        const opLabel = opEntry
+          ? intl.formatMessage({ id: opEntry.labelId, defaultMessage: opEntry.label })
+          : op
         const label = key === 'mrr' ? 'Spend:' : key === 'plan' ? 'Plan:' : `${key}:`
         const display =
           op === 'is_set' || op === 'is_not_set'
@@ -367,7 +412,10 @@ function CompanyFiltersBar({
           onClick={() => onChange(undefined)}
           className="text-xs text-muted-foreground hover:text-foreground px-2 py-1 rounded hover:bg-muted/50 transition-colors"
         >
-          Clear all
+          {intl.formatMessage({
+            id: 'admin.users.companies.clearAll',
+            defaultMessage: 'Clear all',
+          })}
         </button>
       )}
     </div>
@@ -384,6 +432,7 @@ function NewCompanyDialog({
   onCreated: (id: string) => void
 }) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const [name, setName] = useState('')
   const [domain, setDomain] = useState('')
 
@@ -406,7 +455,12 @@ function NewCompanyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>New company</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.users.companies.newCompany',
+              defaultMessage: 'New company',
+            })}
+          </DialogTitle>
         </DialogHeader>
         <form
           className="space-y-4"
@@ -416,7 +470,9 @@ function NewCompanyDialog({
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="company-name">Name</Label>
+            <Label htmlFor="company-name">
+              {intl.formatMessage({ id: 'admin.users.companies.name', defaultMessage: 'Name' })}
+            </Label>
             <Input
               id="company-name"
               value={name}
@@ -427,7 +483,16 @@ function NewCompanyDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="company-domain">
-              Email domain <span className="text-muted-foreground font-normal">(optional)</span>
+              {intl.formatMessage({
+                id: 'admin.users.companies.emailDomain',
+                defaultMessage: 'Email domain',
+              })}{' '}
+              <span className="text-muted-foreground font-normal">
+                {intl.formatMessage({
+                  id: 'admin.users.companies.optional',
+                  defaultMessage: '(optional)',
+                })}
+              </span>
             </Label>
             <Input
               id="company-domain"
@@ -443,7 +508,7 @@ function NewCompanyDialog({
               onClick={() => onOpenChange(false)}
               disabled={create.isPending}
             >
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!name.trim() || create.isPending}>
               {create.isPending ? 'Creating…' : 'Create company'}
@@ -490,6 +555,7 @@ export function CompaniesView({
   canManage,
 }: CompaniesViewProps) {
   const [createOpen, setCreateOpen] = useState(false)
+  const intl = useOptionalIntl()
   const { value: searchValue, setValue: setSearchValue } = useDebouncedSearch({
     externalValue: search,
     onChange: (value) => onSearchChange(value),
@@ -520,7 +586,10 @@ export function CompaniesView({
             <Button variant="outline" size="sm" asChild>
               <a href={buildCompaniesExportUrl(search, companyAttrs)} download>
                 <ArrowDownTrayIcon className="h-3.5 w-3.5" />
-                Export CSV
+                {intl.formatMessage({
+                  id: 'admin.users.companies.exportCsv',
+                  defaultMessage: 'Export CSV',
+                })}
               </a>
             </Button>
             {canManage && <NewButton noun="company" onClick={() => setCreateOpen(true)} />}
@@ -570,7 +639,10 @@ export function CompaniesView({
                     }}
                     className="text-sm text-primary hover:underline"
                   >
-                    Clear filters
+                    {intl.formatMessage({
+                      id: 'admin.users.companies.clearFilters',
+                      defaultMessage: 'Clear filters',
+                    })}
                   </button>
                 ) : undefined
               }
@@ -582,13 +654,30 @@ export function CompaniesView({
             {/* Column header */}
             <div className="hidden sm:flex items-center gap-3 px-3 py-2">
               <div className="h-9 w-9 shrink-0" aria-hidden="true" />
-              <span className={cn('min-w-0 flex-1', MENU_LABEL)}>Company</span>
-              <span className={cn('w-24 text-left', MENU_LABEL)}>Plan</span>
-              <span className={cn('w-28 whitespace-nowrap text-right', MENU_LABEL)}>
-                Monthly spend
+              <span className={cn('min-w-0 flex-1', MENU_LABEL)}>
+                {intl.formatMessage({
+                  id: 'admin.users.companies.company',
+                  defaultMessage: 'Company',
+                })}
               </span>
-              <span className={cn('w-16 text-right', MENU_LABEL)}>Users</span>
-              <span className={cn('w-16 text-right', MENU_LABEL)}>Source</span>
+              <span className={cn('w-24 text-left', MENU_LABEL)}>
+                {intl.formatMessage({ id: 'admin.users.companies.plan', defaultMessage: 'Plan' })}
+              </span>
+              <span className={cn('w-28 whitespace-nowrap text-right', MENU_LABEL)}>
+                {intl.formatMessage({
+                  id: 'admin.users.companies.monthlySpend',
+                  defaultMessage: 'Monthly spend',
+                })}
+              </span>
+              <span className={cn('w-16 text-right', MENU_LABEL)}>
+                {intl.formatMessage({ id: 'admin.users.companies.users', defaultMessage: 'Users' })}
+              </span>
+              <span className={cn('w-16 text-right', MENU_LABEL)}>
+                {intl.formatMessage({
+                  id: 'admin.users.companies.source',
+                  defaultMessage: 'Source',
+                })}
+              </span>
             </div>
             {companies.map((company) => (
               <button
@@ -645,7 +734,10 @@ export function CompaniesView({
                 onClick={() => onLoadMore?.()}
                 className="text-muted-foreground"
               >
-                Load more
+                {intl.formatMessage({
+                  id: 'admin.users.companies.loadMore',
+                  defaultMessage: 'Load more',
+                })}
               </Button>
             )}
           </div>

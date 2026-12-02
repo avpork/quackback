@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { IdpLogo } from '@/components/icons/idp-provider-icons'
 import { effectiveScopes, normalizeScopesInput } from '@/lib/shared/oidc-scopes'
 import {
@@ -24,7 +25,7 @@ import {
 } from '@/lib/shared/oidc-request'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
 import type { OidcRedirectStyle } from '@/lib/shared/oidc-redirect'
-import { IDP_KIND_NAMES, inferIdpKind, type IdpKind } from '../idp-shortcuts'
+import { IDP_KIND_NAME_IDS, IDP_KIND_NAMES, inferIdpKind, type IdpKind } from '../idp-shortcuts'
 import { ConnectionOptions } from './connection-options'
 import {
   EMPTY_MANUAL_ENDPOINTS,
@@ -137,12 +138,18 @@ export function ConnectionFields({
   optionsChildren?: React.ReactNode
 }) {
   const [changingKind, setChangingKind] = useState(!existing)
+  const intl = useOptionalIntl()
   const patch = (p: Partial<ConnectionDraft>) => onChange({ ...draft, ...p })
 
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <Label>Provider</Label>
+        <Label>
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.connection.provider',
+            defaultMessage: 'Provider',
+          })}
+        </Label>
         {changingKind ? (
           <ProviderKindPicker
             kind={draft.kind}
@@ -159,7 +166,12 @@ export function ConnectionFields({
                 className="h-8 w-8 shrink-0"
                 iconClassName="h-[18px] w-[18px]"
               />
-              <span className="truncate text-sm font-medium">{IDP_KIND_NAMES[draft.kind]}</span>
+              <span className="truncate text-sm font-medium">
+                {intl.formatMessage({
+                  id: IDP_KIND_NAME_IDS[draft.kind],
+                  defaultMessage: IDP_KIND_NAMES[draft.kind],
+                })}
+              </span>
             </div>
             <Button
               type="button"
@@ -168,7 +180,10 @@ export function ConnectionFields({
               disabled={disabled}
               onClick={() => setChangingKind(true)}
             >
-              Change
+              {intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.connection.change',
+                defaultMessage: 'Change',
+              })}
             </Button>
           </div>
         )}
@@ -187,7 +202,12 @@ export function ConnectionFields({
       </RedirectUriCallout>
 
       <div className="space-y-2">
-        <Label htmlFor="idp-client-id">Client ID</Label>
+        <Label htmlFor="idp-client-id">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.connection.clientId',
+            defaultMessage: 'Client ID',
+          })}
+        </Label>
         <Input
           id="idp-client-id"
           value={draft.clientId}
@@ -197,7 +217,12 @@ export function ConnectionFields({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="idp-client-secret">Client secret</Label>
+        <Label htmlFor="idp-client-secret">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.connection.clientSecret',
+            defaultMessage: 'Client secret',
+          })}
+        </Label>
         <Input
           id="idp-client-secret"
           type="password"
@@ -205,7 +230,14 @@ export function ConnectionFields({
           spellCheck={false}
           value={draft.secret}
           onChange={(e) => patch({ secret: e.target.value })}
-          placeholder={existing ? 'Leave blank to keep the current secret' : undefined}
+          placeholder={
+            existing
+              ? intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.connection.keepSecret',
+                  defaultMessage: 'Leave blank to keep the current secret',
+                })
+              : undefined
+          }
           disabled={disabled}
         />
       </div>

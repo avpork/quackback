@@ -18,11 +18,12 @@ import type { IdentityProviderId } from '@quackback/ids'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { SettingsPage } from '@/components/admin/settings/settings-page'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { IdpLogo } from '@/components/icons/idp-provider-icons'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import { adminQueries } from '@/lib/client/queries/admin'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
-import { inferIdpKind, IDP_KIND_NAMES } from '../idp-shortcuts'
+import { IDP_KIND_NAME_IDS, inferIdpKind, IDP_KIND_NAMES } from '../idp-shortcuts'
 import { countEnabledAuthMethods } from '../auth-method-count'
 import { SsoTestSignInProvider } from '../sso/use-sso-test-sign-in'
 import { ConnectionCard } from './connection-card'
@@ -32,7 +33,8 @@ import { RolesDraftProvider } from './roles-draft-context'
 import { SignInCard } from './sign-in-card'
 import { UserDetailsCard } from './user-details-card'
 import { isOnlyWorkingMethod } from './only-working-method'
-import { identityMappingIssue, SSO_CRUMBS } from './provider-shared'
+import { identityMappingIssue, identityMappingIssueMessage, crumbsFor, SSO_CRUMBS } from './provider-shared'
+import { MISSING_ROLE_NOTE } from './role-outcome'
 import { useConnectionTest } from './use-connection-test'
 import { useProviderSave } from './use-provider-save'
 
@@ -47,12 +49,24 @@ export function ProviderDetailPage({
   onAutoTestConsumed?: () => void
 }) {
   const providers = useSuspenseQuery(settingsQueries.identityProviders()).data ?? []
+  const intl = useOptionalIntl()
   const provider = providers.find((p) => p.id === providerId) ?? null
 
   if (!provider) {
     return (
-      <SettingsPage title="Identity provider" crumbs={SSO_CRUMBS}>
-        <p className="text-sm text-muted-foreground">Identity provider not found.</p>
+      <SettingsPage
+        title={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.detail.title',
+          defaultMessage: 'Identity provider',
+        })}
+        crumbs={crumbsFor(intl, SSO_CRUMBS)}
+      >
+        <p className="text-sm text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.detail.notFound',
+            defaultMessage: 'Identity provider not found.',
+          })}
+        </p>
       </SettingsPage>
     )
   }
@@ -140,16 +154,31 @@ function ProviderPageShell({
   children: React.ReactNode
 }) {
   const { saving, save } = useProviderSave(provider)
+  const intl = useOptionalIntl()
   const [enabled, setEnabled] = useState(provider.enabled)
   // Resync when the query refetches with a server-side change.
   useEffect(() => setEnabled(provider.enabled), [provider.enabled])
 
   const kind = provider.kind ?? inferIdpKind(provider.discoveryUrl)
   const mappingIssue = identityMappingIssue(provider.claimMapping)
+  // The issue helper stays plain English (tests read it directly); the pill
+  // words its sentence through the descriptor this derives from it.
+  const mappingIssueMessage = mappingIssue ? identityMappingIssueMessage(mappingIssue, intl) : null
 
   const toggle = async (checked: boolean) => {
     setEnabled(checked)
-    const ok = await save({ enabled: checked }, checked ? 'Sign-in enabled.' : 'Sign-in disabled.')
+    const ok = await save(
+      { enabled: checked },
+      checked
+        ? intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.detail.enabled',
+            defaultMessage: 'Sign-in enabled.',
+          })
+        : intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.detail.disabled',
+            defaultMessage: 'Sign-in disabled.',
+          })
+    )
     if (!ok) setEnabled(!checked)
   }
 
@@ -157,13 +186,19 @@ function ProviderPageShell({
     <>
       {!provider.configured && (
         <Badge size="sm" variant="outline">
-          No client secret
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.detail.noClientSecret',
+            defaultMessage: 'No client secret',
+          })}
         </Badge>
       )}
-      {mappingIssue && (
+      {mappingIssueMessage && (
         <Badge size="sm" variant="warning">
           <ExclamationTriangleIcon />
-          {mappingIssue}
+          {intl.formatMessage(
+            { id: mappingIssueMessage.id, defaultMessage: mappingIssueMessage.defaultMessage },
+            mappingIssueMessage.values
+          )}
         </Badge>
       )}
     </>
@@ -172,8 +207,11 @@ function ProviderPageShell({
   return (
     <SettingsPage
       title={provider.label}
-      description={IDP_KIND_NAMES[kind]}
-      crumbs={SSO_CRUMBS}
+      description={intl.formatMessage({
+        id: IDP_KIND_NAME_IDS[kind],
+        defaultMessage: IDP_KIND_NAMES[kind],
+      })}
+      crumbs={crumbsFor(intl, SSO_CRUMBS)}
       logo={
         provider.logoUrl ? (
           <img
@@ -190,14 +228,37 @@ function ProviderPageShell({
         <>
           <div
             className="flex items-center gap-2 text-sm"
-            title={isOnlyMethod ? 'At least one sign-in method must stay enabled.' : undefined}
+            title={
+              isOnlyMethod
+                ? intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.detail.keepOneMethod',
+                    defaultMessage: 'At least one sign-in method must stay enabled.',
+                  })
+                : undefined
+            }
           >
-            <span className="text-muted-foreground">{enabled ? 'On' : 'Off'}</span>
+            <span className="text-muted-foreground">
+              {enabled
+                ? intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.detail.on',
+                    defaultMessage: 'On',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.settings.security.identityProviders.detail.off',
+                    defaultMessage: 'Off',
+                  })}
+            </span>
             <Switch
               checked={enabled}
               onCheckedChange={(v) => void toggle(v)}
               disabled={saving || isOnlyMethod}
-              aria-label={`Enable ${provider.label}`}
+              aria-label={intl.formatMessage(
+                {
+                  id: 'admin.settings.security.identityProviders.list.enableFor',
+                  defaultMessage: 'Enable {provider}',
+                },
+                { provider: provider.label }
+              )}
             />
           </div>
           <ProviderMenu provider={provider} isOnlyMethod={isOnlyMethod} />

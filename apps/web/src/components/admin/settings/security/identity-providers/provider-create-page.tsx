@@ -24,8 +24,9 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { SettingsPage } from '@/components/admin/settings/settings-page'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { setProviderCredentialsFn, upsertIdentityProviderFn } from '@/lib/server/functions/sso'
-import { IDP_KIND_NAMES } from '../idp-shortcuts'
+import { IDP_KIND_NAME_IDS, IDP_KIND_NAMES } from '../idp-shortcuts'
 import {
   ConnectionFields,
   connectionPatchFrom,
@@ -34,6 +35,7 @@ import {
 } from './connection-form'
 import {
   IDENTITY_PROVIDERS_KEY,
+  crumbsFor,
   newRegistrationId,
   reportMissingIdpFields,
   SIGN_IN_TAB,
@@ -51,6 +53,7 @@ export function ProviderCreatePage({
 }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const upsert = useServerFn(upsertIdentityProviderFn)
   const setCreds = useServerFn(setProviderCredentialsFn)
   const baseUrl = useBaseUrl()
@@ -65,11 +68,17 @@ export function ProviderCreatePage({
   const [labelOverride, setLabelOverride] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  const defaultLabel = IDP_KIND_NAMES[draft.kind]
+  const defaultLabel = intl.formatMessage({
+    id: IDP_KIND_NAME_IDS[draft.kind],
+    defaultMessage: IDP_KIND_NAMES[draft.kind],
+  })
   const label = labelOverride ?? defaultLabel
+  // The breadcrumb carries its key beside the English (see `provider-shared`),
+  // so each page words it for the viewer.
+  const crumbs = crumbsFor(intl, SSO_CRUMBS)
 
   const handleSaveAndTest = async () => {
-    if (reportMissingIdpFields({ clientId: draft.clientId })) return
+    if (reportMissingIdpFields({ clientId: draft.clientId }, intl)) return
     setSaving(true)
     let saved: { id: string } | null = null
     try {
@@ -81,7 +90,13 @@ export function ProviderCreatePage({
         },
       })
     } catch (err) {
-      toastError(err, 'Could not create the identity provider.')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.createPage.createFailed',
+          defaultMessage: 'Could not create the identity provider.',
+        })
+      )
       setSaving(false)
       return
     }
@@ -93,11 +108,22 @@ export function ProviderCreatePage({
         await setCreds({ data: { id: saved.id, clientSecret: draft.secret.trim() } })
         credentialsSaved = true
       } catch (err) {
-        toastError(err, 'Could not save the client secret.')
+        toastError(
+          err,
+          intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.createPage.secretFailed',
+            defaultMessage: 'Could not save the client secret.',
+          })
+        )
       }
     }
     await queryClient.invalidateQueries({ queryKey: IDENTITY_PROVIDERS_KEY })
-    toast.success('Connection saved.')
+    toast.success(
+      intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.createPage.saved',
+        defaultMessage: 'Connection saved.',
+      })
+    )
     await navigate({
       to: '/admin/settings/security/sso/$providerId',
       params: { providerId: saved.id },
@@ -107,9 +133,15 @@ export function ProviderCreatePage({
 
   return (
     <SettingsPage
-      title="Connect single sign-on"
-      description="Connect an OpenID Connect provider, test it, then enable sign-in."
-      crumbs={SSO_CRUMBS}
+      title={intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.createPage.title',
+        defaultMessage: 'Connect single sign-on',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.createPage.description',
+        defaultMessage: 'Connect an OpenID Connect provider, test it, then enable sign-in.',
+      })}
+      crumbs={crumbs}
     >
       <SettingsCard contentClassName="space-y-6">
         <ConnectionFields
@@ -122,7 +154,12 @@ export function ProviderCreatePage({
           existing={false}
           optionsChildren={
             <div className="space-y-2">
-              <Label htmlFor="idp-label">Display name</Label>
+              <Label htmlFor="idp-label">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.createPage.displayName',
+                  defaultMessage: 'Display name',
+                })}
+              </Label>
               <Input
                 id="idp-label"
                 value={label}
@@ -131,7 +168,13 @@ export function ProviderCreatePage({
                 disabled={saving}
               />
               <p className="text-sm text-muted-foreground">
-                The sign-in button reads &ldquo;Sign in with {label.trim() || defaultLabel}&rdquo;.
+                {intl.formatMessage(
+                  {
+                    id: 'admin.settings.security.identityProviders.createPage.buttonHint',
+                    defaultMessage: 'The sign-in button reads “Sign in with {label}”.',
+                  },
+                  { label: label.trim() || defaultLabel }
+                )}
               </p>
             </div>
           }
@@ -139,10 +182,20 @@ export function ProviderCreatePage({
 
         <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-5">
           <Button type="button" variant="outline" size="sm" asChild disabled={saving}>
-            <Link {...SIGN_IN_TAB}>Cancel</Link>
+            <Link {...SIGN_IN_TAB}>
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
+            </Link>
           </Button>
           <Button type="button" size="sm" onClick={handleSaveAndTest} disabled={saving}>
-            {saving ? 'Saving…' : 'Save and test'}
+            {saving
+              ? intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.createPage.saving',
+                  defaultMessage: 'Saving…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.createPage.saveAndTest',
+                  defaultMessage: 'Save and test',
+                })}
           </Button>
         </div>
       </SettingsCard>

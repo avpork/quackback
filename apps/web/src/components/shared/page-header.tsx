@@ -47,7 +47,7 @@ export function PageHeader({
       {crumbs && crumbs.length > 0 && (
         <nav
           aria-label={intl.formatMessage({
-            id: 'portal.hc.breadcrumbs.ariaLabel',
+            id: 'ui.breadcrumb.ariaLabel',
             defaultMessage: 'Breadcrumb',
           })}
           className="flex flex-wrap items-center gap-1.5 text-[13px]"

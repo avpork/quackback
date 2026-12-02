@@ -27,6 +27,7 @@ import {
   ClipboardDocumentIcon,
   ExclamationTriangleIcon,
 } from '@heroicons/react/24/solid'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminQueries } from '@/lib/client/queries/admin'
 import { generateRecoveryCodesFn } from '@/lib/server/functions/recovery-codes'
 
@@ -48,6 +49,7 @@ async function copyCodes(codes: string[]): Promise<void> {
 }
 
 export function RecoveryCodesSection() {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const { data } = useSuspenseQuery(adminQueries.recoveryCodes())
   const codes = data.codes
@@ -79,18 +81,48 @@ export function RecoveryCodesSection() {
           <KeyIcon className="h-5 w-5 text-muted-foreground" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="text-sm font-medium">Recovery codes</h3>
+          <h3 className="text-sm font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.security.sso.recoveryCodes.title',
+              defaultMessage: 'Recovery codes',
+            })}
+          </h3>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            One-time break-glass codes to sign in when single sign-on is unavailable.
+            {intl.formatMessage({
+              id: 'admin.settings.security.sso.recoveryCodes.subtitle',
+              defaultMessage:
+                'One-time break-glass codes to sign in when single sign-on is unavailable.',
+            })}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            {activeCount > 0 && <Badge variant="secondary">{activeCount} active</Badge>}
+            {activeCount > 0 && (
+              <Badge variant="secondary">
+                {intl.formatMessage(
+                  {
+                    id: 'admin.settings.security.sso.recoveryCodes.activeCount',
+                    defaultMessage: '{count} active',
+                  },
+                  { count: activeCount }
+                )}
+              </Badge>
+            )}
             {latest ? (
               <span className="text-muted-foreground">
-                Last generated <LocalDate date={latest.createdAt} />
+                {intl.formatMessage(
+                  {
+                    id: 'admin.settings.security.sso.recoveryCodes.lastGenerated',
+                    defaultMessage: 'Last generated {date}',
+                  },
+                  { date: <LocalDate date={latest.createdAt} /> }
+                )}
               </span>
             ) : (
-              <span className="text-muted-foreground">No codes generated yet.</span>
+              <span className="text-muted-foreground">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.sso.recoveryCodes.none',
+                  defaultMessage: 'No codes generated yet.',
+                })}
+              </span>
             )}
           </div>
         </div>
@@ -101,7 +133,15 @@ export function RecoveryCodesSection() {
           disabled={generate.isPending}
           className="h-9 shrink-0"
         >
-          {generate.isPending ? 'Generating…' : 'Generate new codes'}
+          {generate.isPending
+            ? intl.formatMessage({
+                id: 'admin.settings.security.sso.recoveryCodes.generating',
+                defaultMessage: 'Generating…',
+              })
+            : intl.formatMessage({
+                id: 'admin.settings.security.sso.recoveryCodes.generate',
+                defaultMessage: 'Generate new codes',
+              })}
         </Button>
       </div>
 
@@ -114,9 +154,14 @@ export function RecoveryCodesSection() {
         <Alert variant="destructive" className="mt-4">
           <ExclamationTriangleIcon className="size-4" />
           <AlertDescription>
-            Only {activeCount} recovery {activeCount === 1 ? 'code' : 'codes'} left. Generate a
-            fresh batch before you run out. Running out during a broken-SSO incident leaves you
-            locked out.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.security.sso.recoveryCodes.lowWarning',
+                defaultMessage:
+                  'Only {count, plural, one {# recovery code} other {# recovery codes}} left. Generate a fresh batch before you run out. Running out during a broken-SSO incident leaves you locked out.',
+              },
+              { count: activeCount }
+            )}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -135,10 +180,18 @@ export function RecoveryCodesSection() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Save these recovery codes</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.security.sso.recoveryCodes.saveTitle',
+                defaultMessage: 'Save these recovery codes',
+              })}
+            </DialogTitle>
             <DialogDescription>
-              These codes will not be shown again. Store them somewhere safe, such as a password
-              manager, an encrypted note or a printed copy in a locked drawer.
+              {intl.formatMessage({
+                id: 'admin.settings.security.sso.recoveryCodes.saveDescription',
+                defaultMessage:
+                  'These codes will not be shown again. Store them somewhere safe, such as a password manager, an encrypted note or a printed copy in a locked drawer.',
+              })}
             </DialogDescription>
           </DialogHeader>
           {revealedCodes ? (
@@ -154,14 +207,23 @@ export function RecoveryCodesSection() {
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => void copyCodes(revealedCodes)}>
                   <ClipboardDocumentIcon className="size-3.5" />
-                  Copy
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.sso.recoveryCodes.copy',
+                    defaultMessage: 'Copy',
+                  })}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => downloadCodes(revealedCodes)}>
                   <ArrowDownTrayIcon className="size-3.5" />
-                  Download .txt
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.sso.recoveryCodes.download',
+                    defaultMessage: 'Download .txt',
+                  })}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => window.print()}>
-                  Print
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.sso.recoveryCodes.print',
+                    defaultMessage: 'Print',
+                  })}
                 </Button>
               </div>
 
@@ -172,8 +234,11 @@ export function RecoveryCodesSection() {
                   data-in-label
                 />
                 <span>
-                  I&apos;ve saved these codes somewhere safe. I understand they won&apos;t be shown
-                  again.
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.sso.recoveryCodes.acknowledge',
+                    defaultMessage:
+                      "I've saved these codes somewhere safe. I understand they won't be shown again.",
+                  })}
                 </span>
               </label>
             </div>
@@ -186,7 +251,10 @@ export function RecoveryCodesSection() {
                 setAcknowledged(false)
               }}
             >
-              Done
+              {intl.formatMessage({
+                id: 'admin.settings.security.sso.recoveryCodes.done',
+                defaultMessage: 'Done',
+              })}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -13,6 +13,7 @@
  * in WO-11.)
  */
 import { lazy, type ComponentType, type ReactNode } from 'react'
+import type { IntlShape } from 'react-intl'
 import { CustomerContextConfig } from './shared/customer-context-config'
 import type { IntegrationCatalogEntry } from '@/lib/shared/integration-types'
 import type { NotificationChannel } from '@/components/admin/settings/integrations/shared/notification-channel-router'
@@ -50,8 +51,20 @@ export interface IntegrationSettingsEntry {
   Icon: ComponentType<{ className?: string }>
   /** Connect / disconnect (or webhook / key) actions. */
   ConnectionActions: ConnectionActionsComponent
-  /** Setup card copy shown when not connected. */
-  setup: { title: string; description: string; steps: ReactNode[] }
+  /**
+   * Setup card copy shown when not connected. The English text is the
+   * `defaultMessage`; the neighbouring `*Id` names the message key the route
+   * translates it with (see `integration-detail.tsx`). `steps` is either ready
+   * JSX or a factory that receives the page's intl, for the steps that run a
+   * labelled element (a connect button or a link) inside their sentence.
+   */
+  setup: {
+    titleId?: string
+    title: string
+    descriptionId?: string
+    description: string
+    steps: ReactNode[] | ((intl: IntlShape) => ReactNode[])
+  }
   /** Connected-state capability configuration. */
   renderConfig?: (ctx: { integration: IntegrationSettingsData; isConnected: boolean }) => ReactNode
   /** Override the "Connected to X" workspace label (e.g. azure_devops → organizationName). */
@@ -277,17 +290,43 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('asana')!,
     ConnectionActions: AsanaConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.asana.setup.title',
       title: 'Connect your Asana workspace',
+      descriptionId: 'admin.settings.integrations.asana.setup.description',
       description:
         'Connect Asana to create tasks from feedback and review incoming status changes.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect Asana</span> to authorize
-          Quackback to create tasks in your Asana workspace.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.asana.setup.step1',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to create tasks in your Asana workspace.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.asana.setup.connectLabel',
+                    defaultMessage: 'Connect Asana',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="2">Select which project new feedback tasks should be created in.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.asana.setup.step2',
+            defaultMessage: 'Select which project new feedback tasks should be created in.',
+          })}
+        </p>,
         <p key="3">
-          Choose which events trigger task creation. You can change these settings at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.asana.setup.step3',
+            defaultMessage:
+              'Choose which events trigger task creation. You can change these settings at any time.',
+          })}
         </p>,
       ],
     },
@@ -308,32 +347,69 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('azure_devops')!,
     ConnectionActions: AzureDevOpsConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.azureDevOps.setup.title',
       title: 'Connect Azure DevOps',
+      descriptionId: 'admin.settings.integrations.azureDevOps.setup.description',
       description:
         "Connect Azure DevOps to automatically create work items from feedback posts, keeping your team's workflow in sync.",
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a{' '}
-          <a
-            href="https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={INLINE_LINK}
-          >
-            Personal access token
-            <NewTabHint />
-          </a>{' '}
-          in Azure DevOps with{' '}
-          <span className="font-medium text-foreground">Work Items (Read & Write)</span> scope.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.azureDevOps.setup.step1',
+              defaultMessage: 'Create a {link} in Azure DevOps with {scope} scope.',
+            },
+            {
+              link: (
+                <a
+                  href="https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={INLINE_LINK}
+                >
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.azureDevOps.setup.step1.link',
+                    defaultMessage: 'Personal access token',
+                  })}
+                  <NewTabHint />
+                </a>
+              ),
+              scope: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.azureDevOps.setup.step1.scope',
+                    defaultMessage: 'Work Items (Read & Write)',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Enter your organization URL and PAT below, then click{' '}
-          <span className="font-medium text-foreground">Connect</span>. Quackback will verify access
-          to your organization.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.azureDevOps.setup.step2',
+              defaultMessage:
+                'Enter your organization URL and PAT below, then click {connect}. Quackback will verify access to your organization.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.azureDevOps.setup.step2.connect',
+                    defaultMessage: 'Connect',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Select which project and work item type to use, then enable the events that should trigger
-          work item creation.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.azureDevOps.setup.step3',
+            defaultMessage:
+              'Select which project and work item type to use, then enable the events that should trigger work item creation.',
+          })}
         </p>,
       ],
     },
@@ -355,17 +431,43 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('clickup')!,
     ConnectionActions: ClickUpConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.clickup.setup.title',
       title: 'Connect your ClickUp workspace',
+      descriptionId: 'admin.settings.integrations.clickup.setup.description',
       description:
         'Connect ClickUp to turn feedback into tasks and track progress directly from your workspace.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect ClickUp</span> to authorize
-          Quackback to create tasks in your ClickUp workspace.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.clickup.setup.step1',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to create tasks in your ClickUp workspace.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.clickup.setup.connectLabel',
+                    defaultMessage: 'Connect ClickUp',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="2">Select a space and list where new feedback tasks should be created.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.setup.step2',
+            defaultMessage: 'Select a space and list where new feedback tasks should be created.',
+          })}
+        </p>,
         <p key="3">
-          Choose which events trigger task creation. You can change these settings at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.clickup.setup.step3',
+            defaultMessage:
+              'Choose which events trigger task creation. You can change these settings at any time.',
+          })}
         </p>,
       ],
     },
@@ -385,21 +487,44 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('discord')!,
     ConnectionActions: DiscordConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.discord.setup.title',
       title: 'Connect your Discord server',
+      descriptionId: 'admin.settings.integrations.discord.setup.description',
       description:
         'Connect Discord to receive notifications when users submit feedback, when statuses change, and when comments are added.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect Discord</span> to add the
-          Quackback bot to your Discord server.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.discord.setup.step1',
+              defaultMessage:
+                'Click {connect} to add the Quackback bot to your Discord server.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.discord.setup.connectLabel',
+                    defaultMessage: 'Connect Discord',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Select which text channel notifications should be posted to. The bot needs access to the
-          channel.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.discord.setup.step2',
+            defaultMessage:
+              'Select which text channel notifications should be posted to. The bot needs access to the channel.',
+          })}
         </p>,
         <p key="3">
-          Choose which events trigger notifications. You can enable or disable individual event
-          types at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.discord.setup.step3',
+            defaultMessage:
+              'Choose which events trigger notifications. You can enable or disable individual event types at any time.',
+          })}
         </p>,
       ],
     },
@@ -421,20 +546,56 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('freshdesk')!,
     ConnectionActions: FreshdeskConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.freshdesk.setup.title',
       title: 'Connect Freshdesk',
+      descriptionId: 'admin.settings.integrations.freshdesk.setup.description',
       description:
         'Connect Freshdesk to see contact details and open the customer’s Freshdesk profile.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Find your <span className="font-medium text-foreground">API key</span> in your Freshdesk
-          profile settings.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.freshdesk.setup.step1',
+              defaultMessage: 'Find your {apiKey} in your Freshdesk profile settings.',
+            },
+            {
+              apiKey: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.freshdesk.setup.step1.apiKey',
+                    defaultMessage: 'API key',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Enter your Freshdesk subdomain and API key below, then click{' '}
-          <span className="font-medium text-foreground">Save</span>. Quackback will verify the
-          connection.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.freshdesk.setup.step2',
+              defaultMessage:
+                'Enter your Freshdesk subdomain and API key below, then click {save}. Quackback will verify the connection.',
+            },
+            {
+              save: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.freshdesk.setup.step2.save',
+                    defaultMessage: 'Save',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="3">Customer details are looked up by email when you open customer context.</p>,
+        <p key="3">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.freshdesk.setup.step3',
+            defaultMessage:
+              'Customer details are looked up by email when you open customer context.',
+          })}
+        </p>,
       ],
     },
     renderConfig: ({ integration, isConnected }) => (
@@ -448,17 +609,43 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('github')!,
     ConnectionActions: GitHubConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.github.setup.title',
       title: 'Connect your GitHub account',
+      descriptionId: 'admin.settings.integrations.github.setup.description',
       description:
         'Connect GitHub to automatically create issues from user feedback and sync statuses when issues are closed or reopened.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect GitHub</span> to authorize
-          Quackback to create issues in your GitHub repositories.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.github.setup.step1',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to create issues in your GitHub repositories.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.github.setup.connectLabel',
+                    defaultMessage: 'Connect GitHub',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="2">Select which repository new feedback issues should be created in.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.github.setup.step2',
+            defaultMessage: 'Select which repository new feedback issues should be created in.',
+          })}
+        </p>,
         <p key="3">
-          Choose which events trigger issue creation. You can change these settings at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.github.setup.step3',
+            defaultMessage:
+              'Choose which events trigger issue creation. You can change these settings at any time.',
+          })}
         </p>,
       ],
     },
@@ -479,24 +666,64 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('gitlab')!,
     ConnectionActions: GitLabConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.gitlab.setup.title',
       title: 'Connect GitLab',
+      descriptionId: 'admin.settings.integrations.gitlab.setup.description',
       description:
         'Connect GitLab.com or a self-hosted GitLab instance to create issues from feedback and review incoming status changes.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Configure your GitLab{' '}
-          <span className="font-medium text-foreground">Application ID and Secret</span>. For a
-          self-hosted instance, also set the{' '}
-          <span className="font-medium text-foreground">GitLab instance URL</span>. Register the
-          redirect URI shown in the credentials form on your GitLab OAuth application.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.gitlab.setup.step1',
+              defaultMessage:
+                'Configure your GitLab {applicationId}. For a self-hosted instance, also set the {instanceUrl}. Register the redirect URI shown in the credentials form on your GitLab OAuth application.',
+            },
+            {
+              applicationId: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.gitlab.setup.step1.applicationId',
+                    defaultMessage: 'Application ID and Secret',
+                  })}
+                </span>
+              ),
+              instanceUrl: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.gitlab.setup.step1.instanceUrl',
+                    defaultMessage: 'GitLab instance URL',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Click <span className="font-medium text-foreground">Connect GitLab</span> to authorize
-          Quackback with your GitLab account. You will be sent to GitLab.com or your instance,
-          depending on the URL you configured.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.gitlab.setup.step2',
+              defaultMessage:
+                'Click {connect} to authorize Quackback with your GitLab account. You will be sent to GitLab.com or your instance, depending on the URL you configured.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.gitlab.setup.connectLabel',
+                    defaultMessage: 'Connect GitLab',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Select a project to create issues in, then choose which events should trigger new issues.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.gitlab.setup.step3',
+            defaultMessage:
+              'Select a project to create issues in, then choose which events should trigger new issues.',
+          })}
         </p>,
       ],
     },
@@ -516,17 +743,32 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('hubspot')!,
     ConnectionActions: HubSpotConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.hubspot.setup.title',
       title: 'Connect your HubSpot account',
+      descriptionId: 'admin.settings.integrations.hubspot.setup.description',
       description:
         'Connect HubSpot to enrich feedback with CRM context like company, deal value, and lifecycle stage.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Connect your HubSpot account to authorize read-only access to contact and deal data.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.hubspot.setup.step1',
+            defaultMessage:
+              'Connect your HubSpot account to authorize read-only access to contact and deal data.',
+          })}
         </p>,
-        <p key="2">Open customer context to look up the customer’s HubSpot profile by email.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.hubspot.setup.step2',
+            defaultMessage:
+              'Open customer context to look up the customer’s HubSpot profile by email.',
+          })}
+        </p>,
         <p key="3">
-          CRM context (company, deal value, lifecycle stage) appears alongside their feedback to
-          help you prioritize by revenue impact.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.hubspot.setup.step3',
+            defaultMessage:
+              'CRM context (company, deal value, lifecycle stage) appears alongside their feedback to help you prioritize by revenue impact.',
+          })}
         </p>,
       ],
     },
@@ -541,15 +783,32 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('intercom')!,
     ConnectionActions: IntercomConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.intercom.setup.title',
       title: 'Connect your Intercom account',
+      descriptionId: 'admin.settings.integrations.intercom.setup.description',
       description:
         'Connect Intercom to enrich feedback with customer context like company, plan, and tags.',
-      steps: [
-        <p key="1">Connect your Intercom account to authorize read-only access to contact data.</p>,
-        <p key="2">Open customer context to look up the customer’s Intercom profile by email.</p>,
+      steps: (intl) => [
+        <p key="1">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.intercom.setup.step1',
+            defaultMessage:
+              'Connect your Intercom account to authorize read-only access to contact data.',
+          })}
+        </p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.intercom.setup.step2',
+            defaultMessage:
+              'Open customer context to look up the customer’s Intercom profile by email.',
+          })}
+        </p>,
         <p key="3">
-          Customer context (company, plan, tags) appears alongside their feedback to help you
-          prioritize.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.intercom.setup.step3',
+            defaultMessage:
+              'Customer context (company, plan, tags) appears alongside their feedback to help you prioritize.',
+          })}
         </p>,
       ],
     },
@@ -564,17 +823,43 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('jira')!,
     ConnectionActions: JiraConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.jira.setup.title',
       title: 'Connect your Jira instance',
+      descriptionId: 'admin.settings.integrations.jira.setup.description',
       description:
         'Connect Jira to create issues from feedback and review incoming status changes.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect Jira</span> to authorize
-          Quackback to create issues in your Jira instance.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.jira.setup.step1',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to create issues in your Jira instance.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.jira.setup.connectLabel',
+                    defaultMessage: 'Connect Jira',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="2">Select which project and issue type to use for new feedback issues.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.setup.step2',
+            defaultMessage: 'Select which project and issue type to use for new feedback issues.',
+          })}
+        </p>,
         <p key="3">
-          Choose which events trigger issue creation. You can change these settings at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.jira.setup.step3',
+            defaultMessage:
+              'Choose which events trigger issue creation. You can change these settings at any time.',
+          })}
         </p>,
       ],
     },
@@ -594,17 +879,43 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('linear')!,
     ConnectionActions: LinearConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.linear.setup.title',
       title: 'Connect your Linear workspace',
+      descriptionId: 'admin.settings.integrations.linear.setup.description',
       description:
         'Connect Linear to create issues from feedback and receive verified status updates on linked items.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect Linear</span> to authorize
-          Quackback to create issues in your Linear workspace.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.linear.setup.step1',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to create issues in your Linear workspace.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.linear.setup.connectLabel',
+                    defaultMessage: 'Connect Linear',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="2">Select which team new feedback issues should be created in.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.linear.setup.step2',
+            defaultMessage: 'Select which team new feedback issues should be created in.',
+          })}
+        </p>,
         <p key="3">
-          Choose which events trigger issue creation. You can change these settings at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.linear.setup.step3',
+            defaultMessage:
+              'Choose which events trigger issue creation. You can change these settings at any time.',
+          })}
         </p>,
       ],
     },
@@ -625,21 +936,55 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('make')!,
     ConnectionActions: MakeConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.make.setup.title',
       title: 'Connect Make',
+      descriptionId: 'admin.settings.integrations.make.setup.description',
       description:
         'Connect Make (formerly Integromat) to trigger automation scenarios when users submit feedback, when statuses change, and when comments are added.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a new scenario in Make and add a{' '}
-          <span className="font-medium text-foreground">Webhooks</span> module as the trigger.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.make.setup.step1',
+              defaultMessage: 'Create a new scenario in Make and add a {webhooks} module as the trigger.',
+            },
+            {
+              webhooks: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.make.setup.step1.webhooks',
+                    defaultMessage: 'Webhooks',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Copy the webhook URL and paste it below, then click{' '}
-          <span className="font-medium text-foreground">Save</span>. Quackback will send a test
-          payload.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.make.setup.step2',
+              defaultMessage:
+                'Copy the webhook URL and paste it below, then click {save}. Quackback will send a test payload.',
+            },
+            {
+              save: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.make.setup.step2.save',
+                    defaultMessage: 'Save',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Choose which events should trigger your scenario, then continue building in Make.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.make.setup.step3',
+            defaultMessage:
+              'Choose which events should trigger your scenario, then continue building in Make.',
+          })}
         </p>,
       ],
     },
@@ -658,20 +1003,54 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('monday')!,
     ConnectionActions: MondayConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.monday.setup.title',
       title: 'Connect Monday.com',
+      descriptionId: 'admin.settings.integrations.monday.setup.description',
       description: 'Connect Monday.com to create items from feedback in your selected board.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Configure your Monday.com{' '}
-          <span className="font-medium text-foreground">OAuth credentials</span> in the platform
-          settings.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.monday.setup.step1',
+              defaultMessage: 'Configure your Monday.com {oauth} in the platform settings.',
+            },
+            {
+              oauth: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.monday.setup.step1.oauth',
+                    defaultMessage: 'OAuth credentials',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Click <span className="font-medium text-foreground">Connect Monday.com</span> to authorize
-          Quackback with your Monday.com workspace.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.monday.setup.step2',
+              defaultMessage:
+                'Click {connect} to authorize Quackback with your Monday.com workspace.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.monday.setup.connectLabel',
+                    defaultMessage: 'Connect Monday.com',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Select a board to create items in, then choose which events should trigger new items.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.monday.setup.step3',
+            defaultMessage:
+              'Select a board to create items in, then choose which events should trigger new items.',
+          })}
         </p>,
       ],
     },
@@ -692,21 +1071,55 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('n8n')!,
     ConnectionActions: N8nConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.n8n.setup.title',
       title: 'Connect n8n',
+      descriptionId: 'admin.settings.integrations.n8n.setup.description',
       description:
         'Connect n8n to trigger automated workflows when users submit feedback, when statuses change, and when comments are added.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a new workflow in n8n and add a{' '}
-          <span className="font-medium text-foreground">Webhook</span> trigger node.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.n8n.setup.step1',
+              defaultMessage: 'Create a new workflow in n8n and add a {webhook} trigger node.',
+            },
+            {
+              webhook: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.n8n.setup.step1.webhook',
+                    defaultMessage: 'Webhook',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Copy the production webhook URL and paste it below, then click{' '}
-          <span className="font-medium text-foreground">Save</span>. Quackback will send a test
-          payload.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.n8n.setup.step2',
+              defaultMessage:
+                'Copy the production webhook URL and paste it below, then click {save}. Quackback will send a test payload.',
+            },
+            {
+              save: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.n8n.setup.step2.save',
+                    defaultMessage: 'Save',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Choose which events should trigger your workflow, then continue building in n8n.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.n8n.setup.step3',
+            defaultMessage:
+              'Choose which events should trigger your workflow, then continue building in n8n.',
+          })}
         </p>,
       ],
     },
@@ -725,20 +1138,44 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('notion')!,
     ConnectionActions: NotionConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.notion.setup.title',
       title: 'Connect your Notion workspace',
+      descriptionId: 'admin.settings.integrations.notion.setup.description',
       description:
         'Connect Notion to automatically create database items when users submit feedback. Link feedback to your product roadmap in Notion.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Click <span className="font-medium text-foreground">Connect Notion</span> to authorize
-          Quackback with your Notion workspace.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.notion.setup.step1',
+              defaultMessage:
+                'Click {connect} to authorize Quackback with your Notion workspace.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.notion.setup.connectLabel',
+                    defaultMessage: 'Connect Notion',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Select which database new feedback items should be created in. The database must have a
-          Title property.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.notion.setup.step2',
+            defaultMessage:
+              'Select which database new feedback items should be created in. The database must have a Title property.',
+          })}
         </p>,
         <p key="3">
-          Choose which events trigger new database items. You can change this at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.notion.setup.step3',
+            defaultMessage:
+              'Choose which events trigger new database items. You can change this at any time.',
+          })}
         </p>,
       ],
     },
@@ -759,23 +1196,57 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('ntfy')!,
     ConnectionActions: NtfyConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.ntfy.setup.title',
       title: 'Connect ntfy',
+      descriptionId: 'admin.settings.integrations.ntfy.setup.description',
       description:
         'Connect ntfy to receive instant push notifications when users submit feedback, statuses change, and comments are added.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a topic on <span className="font-medium text-foreground">ntfy.sh</span> or your
-          self-hosted ntfy server. Copy the full topic URL (e.g.{' '}
-          <code className="text-xs">https://ntfy.sh/my-alerts</code>).
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.ntfy.setup.step1',
+              defaultMessage:
+                'Create a topic on {server} or your self-hosted ntfy server. Copy the full topic URL (e.g. {example}).',
+            },
+            {
+              server: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.ntfy.setup.step1.server',
+                    defaultMessage: 'ntfy.sh',
+                  })}
+                </span>
+              ),
+              example: <code className="text-xs">https://ntfy.sh/my-alerts</code>,
+            }
+          )}
         </p>,
         <p key="2">
-          Paste the topic URL below. If your topic is protected, add an access token too. Click{' '}
-          <span className="font-medium text-foreground">Save</span>. Quackback will send a test
-          notification to verify the channel.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.ntfy.setup.step2',
+              defaultMessage:
+                'Paste the topic URL below. If your topic is protected, add an access token too. Click {save}. Quackback will send a test notification to verify the channel.',
+            },
+            {
+              save: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.ntfy.setup.step2.save',
+                    defaultMessage: 'Save',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Choose which events should trigger notifications, then install the ntfy app on your
-          devices and subscribe to your topic.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.ntfy.setup.step3',
+            defaultMessage:
+              'Choose which events should trigger notifications, then install the ntfy app on your devices and subscribe to your topic.',
+          })}
         </p>,
       ],
     },
@@ -794,19 +1265,54 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('salesforce')!,
     ConnectionActions: SalesforceConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.salesforce.setup.title',
       title: 'Connect Salesforce',
+      descriptionId: 'admin.settings.integrations.salesforce.setup.description',
       description: 'Connect Salesforce to see customer and account details alongside feedback.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Configure your Salesforce{' '}
-          <span className="font-medium text-foreground">Connected App credentials</span> in the
-          platform settings.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.salesforce.setup.step1',
+              defaultMessage: 'Configure your Salesforce {credentials} in the platform settings.',
+            },
+            {
+              credentials: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.salesforce.setup.step1.credentials',
+                    defaultMessage: 'Connected App credentials',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Click <span className="font-medium text-foreground">Connect Salesforce</span> to authorize
-          Quackback with your Salesforce org.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.salesforce.setup.step2',
+              defaultMessage: 'Click {connect} to authorize Quackback with your Salesforce org.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.salesforce.setup.connectLabel',
+                    defaultMessage: 'Connect Salesforce',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="3">Customer details are looked up by email when you open customer context.</p>,
+        <p key="3">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.salesforce.setup.step3',
+            defaultMessage:
+              'Customer details are looked up by email when you open customer context.',
+          })}
+        </p>,
       ],
     },
     renderConfig: ({ integration, isConnected }) => (
@@ -830,15 +1336,33 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: SegmentIcon,
     ConnectionActions: SegmentConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.segment.setup.title',
       title: 'Connect Segment',
+      descriptionId: 'admin.settings.integrations.segment.setup.description',
       description:
         'Verify signed identify events and optionally publish segment membership changes.',
-      steps: [
-        <p key="secret">Copy the signing secret from your Segment source or destination.</p>,
-        <p key="endpoint">
-          Send identify events to <code>/api/integrations/segment/identify</code>.
+      steps: (intl) => [
+        <p key="secret">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.segment.setup.step1',
+            defaultMessage: 'Copy the signing secret from your Segment source or destination.',
+          })}
         </p>,
-        <p key="rotate">Reconnect here whenever you rotate either secret.</p>,
+        <p key="endpoint">
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.segment.setup.step2',
+              defaultMessage: 'Send identify events to {endpoint}.',
+            },
+            { endpoint: <code>/api/integrations/segment/identify</code> }
+          )}
+        </p>,
+        <p key="rotate">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.segment.setup.step3',
+            defaultMessage: 'Reconnect here whenever you rotate either secret.',
+          })}
+        </p>,
       ],
     },
   },
@@ -850,16 +1374,31 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('shortcut')!,
     ConnectionActions: ShortcutConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.shortcut.setup.title',
       title: 'Connect your Shortcut workspace',
+      descriptionId: 'admin.settings.integrations.shortcut.setup.description',
       description:
         'Connect Shortcut to create stories from feedback and review incoming status changes.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Generate an API token from your Shortcut account settings and paste it below.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.shortcut.setup.step1',
+            defaultMessage:
+              'Generate an API token from your Shortcut account settings and paste it below.',
+          })}
         </p>,
-        <p key="2">Select which project new feedback stories should be created in.</p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.shortcut.setup.step2',
+            defaultMessage: 'Select which project new feedback stories should be created in.',
+          })}
+        </p>,
         <p key="3">
-          Choose which events trigger story creation. You can change these settings at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.shortcut.setup.step3',
+            defaultMessage:
+              'Choose which events trigger story creation. You can change these settings at any time.',
+          })}
         </p>,
       ],
     },
@@ -879,17 +1418,30 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('slack')!,
     ConnectionActions: SlackConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.slack.setup.title',
       title: 'Connect your Slack workspace',
+      descriptionId: 'admin.settings.integrations.slack.setup.description',
       description: 'Post notifications to the Slack channel you choose.',
-      steps: [
-        <p key="1">Authorize Quackback to post messages to your Slack workspace.</p>,
+      steps: (intl) => [
+        <p key="1">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.setup.step1',
+            defaultMessage: 'Authorize Quackback to post messages to your Slack workspace.',
+          })}
+        </p>,
         <p key="2">
-          Select which channel notifications should be posted to. The bot must be added to private
-          channels before they appear in the list.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.setup.step2',
+            defaultMessage:
+              'Select which channel notifications should be posted to. The bot must be added to private channels before they appear in the list.',
+          })}
         </p>,
         <p key="3">
-          Choose which events trigger notifications. You can enable or disable individual event
-          types at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.slack.setup.step3',
+            defaultMessage:
+              'Choose which events trigger notifications. You can enable or disable individual event types at any time.',
+          })}
         </p>,
       ],
     },
@@ -911,20 +1463,55 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('stripe')!,
     ConnectionActions: StripeConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.stripe.setup.title',
       title: 'Connect Stripe',
+      descriptionId: 'admin.settings.integrations.stripe.setup.description',
       description: 'Connect Stripe to find customers by email and open their billing profile.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a <span className="font-medium text-foreground">restricted API key</span> in your
-          Stripe dashboard with read access to Customers.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.stripe.setup.step1',
+              defaultMessage:
+                'Create a {apiKey} in your Stripe dashboard with read access to Customers.',
+            },
+            {
+              apiKey: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.stripe.setup.step1.apiKey',
+                    defaultMessage: 'restricted API key',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Paste the API key below and click{' '}
-          <span className="font-medium text-foreground">Save</span>. Quackback will verify the
-          connection.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.stripe.setup.step2',
+              defaultMessage:
+                'Paste the API key below and click {save}. Quackback will verify the connection.',
+            },
+            {
+              save: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.stripe.setup.step2.save',
+                    defaultMessage: 'Save',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Customer data will be automatically looked up by email when new feedback is submitted.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.stripe.setup.step3',
+            defaultMessage:
+              'Customer data will be automatically looked up by email when new feedback is submitted.',
+          })}
         </p>,
       ],
     },
@@ -939,19 +1526,44 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('teams')!,
     ConnectionActions: TeamsConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.teams.setup.title',
       title: 'Connect Microsoft Teams',
+      descriptionId: 'admin.settings.integrations.teams.setup.description',
       description:
         'Connect Microsoft Teams to receive notifications when users submit feedback, when statuses change, and when comments are added.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Register Quackback in your Azure AD workspace and add the Teams bot permissions.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.teams.setup.step1',
+            defaultMessage:
+              'Register Quackback in your Azure AD workspace and add the Teams bot permissions.',
+          })}
         </p>,
         <p key="2">
-          Click <span className="font-medium text-foreground">Connect Teams</span> to authorize
-          Quackback to post to your Teams channels.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.teams.setup.step2',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to post to your Teams channels.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.teams.setup.connectLabel',
+                    defaultMessage: 'Connect Teams',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Select a team and channel for notifications, then choose which events trigger messages.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.teams.setup.step3',
+            defaultMessage:
+              'Select a team and channel for notifications, then choose which events trigger messages.',
+          })}
         </p>,
       ],
     },
@@ -971,20 +1583,50 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('trello')!,
     ConnectionActions: TrelloConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.trello.setup.title',
       title: 'Connect your Trello workspace',
+      descriptionId: 'admin.settings.integrations.trello.setup.description',
       description: 'Connect Trello to create cards from feedback and review incoming list changes.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a Trello Power-Up in your workspace (optional, only needed for custom branding).
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.setup.step1',
+            defaultMessage:
+              'Create a Trello Power-Up in your workspace (optional, only needed for custom branding).',
+          })}
         </p>,
         <p key="2">
-          Click <span className="font-medium text-foreground">Connect Trello</span> to authorize
-          Quackback to access your Trello workspace.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.trello.setup.step2',
+              defaultMessage:
+                'Click {connect} to authorize Quackback to access your Trello workspace.',
+            },
+            {
+              connect: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.trello.setup.connectLabel',
+                    defaultMessage: 'Connect Trello',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
-        <p key="3">Select which board and list new feedback cards should be created in.</p>,
+        <p key="3">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.setup.step3',
+            defaultMessage:
+              'Select which board and list new feedback cards should be created in.',
+          })}
+        </p>,
         <p key="4">
-          Choose which events trigger card creation. You can enable or disable individual event
-          types at any time.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.trello.setup.step4',
+            defaultMessage:
+              'Choose which events trigger card creation. You can enable or disable individual event types at any time.',
+          })}
         </p>,
       ],
     },
@@ -1005,23 +1647,64 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('zapier')!,
     ConnectionActions: ZapierConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.zapier.setup.title',
       title: 'Connect Zapier',
+      descriptionId: 'admin.settings.integrations.zapier.setup.description',
       description:
         'Connect Zapier to trigger automated workflows when users submit feedback, when statuses change, and when comments are added.',
-      steps: [
+      steps: (intl) => [
         <p key="1">
-          Create a new Zap in Zapier and add a{' '}
-          <span className="font-medium text-foreground">Webhooks by Zapier</span> trigger with{' '}
-          <span className="font-medium text-foreground">Catch Hook</span>.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.zapier.setup.step1',
+              defaultMessage:
+                'Create a new Zap in Zapier and add a {webhooks} trigger with {catchHook}.',
+            },
+            {
+              webhooks: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.zapier.setup.step1.webhooks',
+                    defaultMessage: 'Webhooks by Zapier',
+                  })}
+                </span>
+              ),
+              catchHook: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.zapier.setup.step1.catchHook',
+                    defaultMessage: 'Catch Hook',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="2">
-          Copy the webhook URL from Zapier and paste it below, then click{' '}
-          <span className="font-medium text-foreground">Save</span>. Quackback will send a test
-          payload.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.integrations.zapier.setup.step2',
+              defaultMessage:
+                'Copy the webhook URL from Zapier and paste it below, then click {save}. Quackback will send a test payload.',
+            },
+            {
+              save: (
+                <span className="font-medium text-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.zapier.setup.step2.save',
+                    defaultMessage: 'Save',
+                  })}
+                </span>
+              ),
+            }
+          )}
         </p>,
         <p key="3">
-          Choose which events should trigger your Zap, then continue building your workflow in
-          Zapier.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.zapier.setup.step3',
+            defaultMessage:
+              'Choose which events should trigger your Zap, then continue building your workflow in Zapier.',
+          })}
         </p>,
       ],
     },
@@ -1041,13 +1724,33 @@ export const INTEGRATION_SETTINGS: Record<string, IntegrationSettingsEntry> = {
     Icon: getIntegrationIcon('zendesk')!,
     ConnectionActions: ZendeskConnectionActions,
     setup: {
+      titleId: 'admin.settings.integrations.zendesk.setup.title',
       title: 'Connect your Zendesk account',
+      descriptionId: 'admin.settings.integrations.zendesk.setup.description',
       description:
         'Connect Zendesk to enrich feedback with support context like organization, role, and tags.',
-      steps: [
-        <p key="1">Connect your Zendesk account to authorize read-only access to user data.</p>,
-        <p key="2">Open customer context to look up the customer’s Zendesk profile by email.</p>,
-        <p key="3">Support context (organization, role, tags) appears alongside their feedback.</p>,
+      steps: (intl) => [
+        <p key="1">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.zendesk.setup.step1',
+            defaultMessage:
+              'Connect your Zendesk account to authorize read-only access to user data.',
+          })}
+        </p>,
+        <p key="2">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.zendesk.setup.step2',
+            defaultMessage:
+              'Open customer context to look up the customer’s Zendesk profile by email.',
+          })}
+        </p>,
+        <p key="3">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.zendesk.setup.step3',
+            defaultMessage:
+              'Support context (organization, role, tags) appears alongside their feedback.',
+          })}
+        </p>,
       ],
     },
     renderConfig: ({ integration, isConnected }) => (

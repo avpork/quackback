@@ -8,10 +8,10 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import {
   defineMessage,
   defineMessages,
-  useIntl,
   type IntlShape,
   type MessageDescriptor,
 } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useDebouncedValue } from '@/lib/client/hooks/use-debounced-value'
 import { ArrowDownTrayIcon } from '@heroicons/react/24/solid'
 import {
@@ -54,6 +54,7 @@ import { displayAssistantName } from '@/lib/shared/assistant/config'
  */
 interface FilterEventOption {
   label: string
+  labelId: string
   value: string
   group?: string
   excludeByDefault?: boolean
@@ -61,73 +62,211 @@ interface FilterEventOption {
 
 const WIDGET_ACTIVITY_GROUP = 'Widget activity'
 
+/** Message ids for the filter dropdown's group headings, by their English text. */
+const GROUP_LABEL_IDS: Record<string, string> = {
+  Portal: 'admin.settings.security.auditLog.group.portal',
+  Labs: 'admin.settings.security.auditLog.group.labs',
+  'API and MCP': 'admin.settings.security.auditLog.group.apiAndMcp',
+  Settings: 'admin.settings.security.auditLog.group.settings',
+  'AI config': 'admin.settings.security.auditLog.group.aiConfig',
+  [WIDGET_ACTIVITY_GROUP]: 'admin.settings.security.auditLog.group.widgetActivity',
+}
+
+/**
+ * The message id for an assistant config event's label. The shared label map
+ * carries only the English (its ids would change what that module is for), so
+ * the id is derived from the event name here: `assistant.guidance.created`
+ * becomes the `...eventType.assistant.guidanceCreated` key.
+ */
+function assistantEventLabelId(event: string): string {
+  const suffix = event
+    .replace(/^assistant\./, '')
+    .replace(/[._](\w)/g, (_match, letter: string) => letter.toUpperCase())
+  return `admin.settings.security.auditLog.eventType.assistant.${suffix}`
+}
+
 const FILTER_EVENT_TYPES: FilterEventOption[] = [
-  { label: 'All events', value: 'all' },
-  { label: 'SSO enforcement enabled (domain)', value: 'sso.enforcement.domain.enabled' },
-  { label: 'SSO enforcement disabled (domain)', value: 'sso.enforcement.domain.disabled' },
-  { label: 'SSO config changed', value: 'sso.config.changed' },
-  { label: 'Password sign-in enabled', value: 'auth.password.enabled' },
-  { label: 'Password sign-in disabled', value: 'auth.password.disabled' },
-  { label: 'Email sign-in enabled', value: 'auth.magic_link.enabled' },
-  { label: 'Email sign-in disabled', value: 'auth.magic_link.disabled' },
-  { label: 'Two-factor reset by admin', value: 'two_factor.reset_by_admin' },
-  { label: 'Restore: external side effects settled', value: 'restore.side_effects_settled' },
+  {
+    label: 'All events',
+    labelId: 'admin.settings.security.auditLog.eventType.all',
+    value: 'all',
+  },
+  {
+    label: 'SSO enforcement enabled (domain)',
+    labelId: 'admin.settings.security.auditLog.eventType.ssoEnforcementEnabled',
+    value: 'sso.enforcement.domain.enabled',
+  },
+  {
+    label: 'SSO enforcement disabled (domain)',
+    labelId: 'admin.settings.security.auditLog.eventType.ssoEnforcementDisabled',
+    value: 'sso.enforcement.domain.disabled',
+  },
+  {
+    label: 'SSO config changed',
+    labelId: 'admin.settings.security.auditLog.eventType.ssoConfigChanged',
+    value: 'sso.config.changed',
+  },
+  {
+    label: 'Password sign-in enabled',
+    labelId: 'admin.settings.security.auditLog.eventType.passwordEnabled',
+    value: 'auth.password.enabled',
+  },
+  {
+    label: 'Password sign-in disabled',
+    labelId: 'admin.settings.security.auditLog.eventType.passwordDisabled',
+    value: 'auth.password.disabled',
+  },
+  {
+    label: 'Email sign-in enabled',
+    labelId: 'admin.settings.security.auditLog.eventType.emailSignInEnabled',
+    value: 'auth.magic_link.enabled',
+  },
+  {
+    label: 'Email sign-in disabled',
+    labelId: 'admin.settings.security.auditLog.eventType.emailSignInDisabled',
+    value: 'auth.magic_link.disabled',
+  },
+  {
+    label: 'Two-factor reset by admin',
+    labelId: 'admin.settings.security.auditLog.eventType.twoFactorResetByAdmin',
+    value: 'two_factor.reset_by_admin',
+  },
+  {
+    label: 'Restore: external side effects settled',
+    labelId: 'admin.settings.security.auditLog.eventType.restoreSideEffectsSettled',
+    value: 'restore.side_effects_settled',
+  },
   // Portal events
   {
-    group: 'Portal',
-    label: 'Allowed domains changed',
+    group: 'Portal',    label: 'Allowed domains changed',
+    labelId: 'admin.settings.security.auditLog.eventType.allowedDomainsChanged',
     value: 'portal.allowed_domains.changed',
   },
   {
-    group: 'Portal',
-    label: 'Allowed segments changed',
+    group: 'Portal',    label: 'Allowed segments changed',
+    labelId: 'admin.settings.security.auditLog.eventType.allowedSegmentsChanged',
     value: 'portal.allowed_segments.changed',
   },
-  { group: 'Portal', label: 'Access denied', value: 'portal.access.denied' },
-  { group: 'Portal', label: 'Invite accepted', value: 'portal.invite.accepted' },
-  { group: 'Portal', label: 'Invite expired', value: 'portal.invite.expired' },
-  { group: 'Portal', label: 'Invite link minted', value: 'portal.invite.link_minted' },
-  { group: 'Portal', label: 'Invite resent', value: 'portal.invite.resent' },
-  { group: 'Portal', label: 'Invite revoked', value: 'portal.invite.revoked' },
-  { group: 'Portal', label: 'Invite sent', value: 'portal.invite.sent' },
-  { group: 'Portal', label: 'Sign-in failed', value: 'auth.signin.failed' },
-  { group: 'Portal', label: 'Customisation published', value: 'portal.customise.published' },
-  { group: 'Portal', label: 'Visibility changed', value: 'portal.visibility.changed' },
-  { group: 'Labs', label: 'Experiment changed', value: 'labs.experiment.changed' },
+  {
+    group: 'Portal',    label: 'Access denied',
+    labelId: 'admin.settings.security.auditLog.eventType.accessDenied',
+    value: 'portal.access.denied',
+  },
+  {
+    group: 'Portal',    label: 'Invite accepted',
+    labelId: 'admin.settings.security.auditLog.eventType.inviteAccepted',
+    value: 'portal.invite.accepted',
+  },
+  {
+    group: 'Portal',    label: 'Invite expired',
+    labelId: 'admin.settings.security.auditLog.eventType.inviteExpired',
+    value: 'portal.invite.expired',
+  },
+  {
+    group: 'Portal',    label: 'Invite link minted',
+    labelId: 'admin.settings.security.auditLog.eventType.inviteLinkMinted',
+    value: 'portal.invite.link_minted',
+  },
+  {
+    group: 'Portal',    label: 'Invite resent',
+    labelId: 'admin.settings.security.auditLog.eventType.inviteResent',
+    value: 'portal.invite.resent',
+  },
+  {
+    group: 'Portal',    label: 'Invite revoked',
+    labelId: 'admin.settings.security.auditLog.eventType.inviteRevoked',
+    value: 'portal.invite.revoked',
+  },
+  {
+    group: 'Portal',    label: 'Invite sent',
+    labelId: 'admin.settings.security.auditLog.eventType.inviteSent',
+    value: 'portal.invite.sent',
+  },
+  {
+    group: 'Portal',    label: 'Sign-in failed',
+    labelId: 'admin.settings.security.auditLog.eventType.signInFailed',
+    value: 'auth.signin.failed',
+  },
+  {
+    group: 'Portal',    label: 'Customisation published',
+    labelId: 'admin.settings.security.auditLog.eventType.customisationPublished',
+    value: 'portal.customise.published',
+  },
+  {
+    group: 'Portal',    label: 'Visibility changed',
+    labelId: 'admin.settings.security.auditLog.eventType.visibilityChanged',
+    value: 'portal.visibility.changed',
+  },
+  {
+    group: 'Labs',    label: 'Experiment changed',
+    labelId: 'admin.settings.security.auditLog.eventType.experimentChanged',
+    value: 'labs.experiment.changed',
+  },
   // Changes made with an API key or an MCP client, recorded at the boundary.
-  { group: 'API and MCP', label: 'API write', value: 'api.write' },
-  { group: 'API and MCP', label: 'API import', value: 'api.import' },
-  { group: 'API and MCP', label: 'MCP tool call', value: 'mcp.tool_call' },
-  { group: 'Settings', label: 'Settings applied', value: 'settings.applied' },
-  { group: 'Settings', label: 'Settings undone', value: 'settings.undone' },
-  { group: 'Portal', label: 'Widget sign-in changed', value: 'portal.widget_signin.changed' },
+  {
+    group: 'API and MCP',
+    label: 'API write',
+    labelId: 'admin.settings.security.auditLog.eventType.apiWrite',
+    value: 'api.write',
+  },
+  {
+    group: 'API and MCP',
+    label: 'API import',
+    labelId: 'admin.settings.security.auditLog.eventType.apiImport',
+    value: 'api.import',
+  },
+  {
+    group: 'API and MCP',
+    label: 'MCP tool call',
+    labelId: 'admin.settings.security.auditLog.eventType.mcpToolCall',
+    value: 'mcp.tool_call',
+  },
+  {
+    group: 'Settings',    label: 'Settings applied',
+    labelId: 'admin.settings.security.auditLog.eventType.settingsApplied',
+    value: 'settings.applied',
+  },
+  {
+    group: 'Settings',    label: 'Settings undone',
+    labelId: 'admin.settings.security.auditLog.eventType.settingsUndone',
+    value: 'settings.undone',
+  },
+  {
+    group: 'Portal',    label: 'Widget sign-in changed',
+    labelId: 'admin.settings.security.auditLog.eventType.widgetSignInChanged',
+    value: 'portal.widget_signin.changed',
+  },
   // Widget activity, separated because handshake events are high-volume on active workspaces.
   // portal.widget_handshake.consumed is flagged excludeByDefault for future multi-select support.
   {
     group: WIDGET_ACTIVITY_GROUP,
     label: 'Handshake consumed',
+    labelId: 'admin.settings.security.auditLog.eventType.handshakeConsumed',
     value: 'portal.widget_handshake.consumed',
     excludeByDefault: true,
   },
   {
     group: WIDGET_ACTIVITY_GROUP,
     label: 'Handshake invalid',
+    labelId: 'admin.settings.security.auditLog.eventType.handshakeInvalid',
     value: 'portal.widget_handshake.invalid',
   },
   // AI config changelog events. The assistant admin page reads the same set
-  // from the shared label map so the two can never list a different set.
+  // from the shared label map so the two can never list a different set; the
+  // map carries the English, and the id is derived from the event name.
   ...Object.entries(ASSISTANT_CONFIG_EVENT_LABELS).map(([value, label]) => ({
     group: 'AI config',
     label,
+    labelId: assistantEventLabelId(value),
     value,
   })),
 ]
 
 const TIME_RANGES = [
-  { label: 'Last 7 days', value: '7d' },
-  { label: 'Last 30 days', value: '30d' },
-  { label: 'Last 90 days', value: '90d' },
-  { label: 'All time', value: 'all' },
+  { label: 'Last 7 days', labelId: 'portal.filters.last7Days', value: '7d' },
+  { label: 'Last 30 days', labelId: 'portal.filters.last30Days', value: '30d' },
+  { label: 'Last 90 days', labelId: 'portal.filters.last90Days', value: '90d' },
+  { label: 'All time', labelId: 'admin.settings.security.auditLog.range.allTime', value: 'all' },
 ] as const
 
 type TimeRange = (typeof TIME_RANGES)[number]['value']
@@ -312,7 +451,7 @@ export function attributionTooltip(
 }
 
 function ViaLine({ row }: { row: AuditEventRow }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const line = attributionLine(row, intl)
   if (!line) return null
   return (
@@ -326,12 +465,19 @@ function ViaLine({ row }: { row: AuditEventRow }) {
 }
 
 function ActorCell({ row }: { row: AuditEventRow }) {
+  const intl = useOptionalIntl()
   // Anonymous + service principals don't have an email, fall back to
   // actorType so the row is never blank. This is the in-table
   // surface for the 0070_audit_log_observability migration's
   // actorType + authMethod columns; request_id stays in the CSV.
   const primary = row.actorEmail ?? (row.actorType ? `(${row.actorType})` : null)
-  if (!primary) return <span className="text-muted-foreground">None</span>
+  if (!primary) {
+    return (
+      <span className="text-muted-foreground">
+        {intl.formatMessage({ id: 'common.none', defaultMessage: 'None' })}
+      </span>
+    )
+  }
   const role = row.actorRole ? row.actorRole.charAt(0).toUpperCase() + row.actorRole.slice(1) : null
   const subtitle = [role, row.authMethod].filter(Boolean).join(' · ')
   return (
@@ -351,7 +497,14 @@ function ActorCell({ row }: { row: AuditEventRow }) {
  * row width.
  */
 function TargetCell({ row }: { row: AuditEventRow }) {
-  if (!row.targetType) return <span className="text-muted-foreground">None</span>
+  const intl = useOptionalIntl()
+  if (!row.targetType) {
+    return (
+      <span className="text-muted-foreground">
+        {intl.formatMessage({ id: 'common.none', defaultMessage: 'None' })}
+      </span>
+    )
+  }
   return (
     <div className="flex flex-col">
       <span className="text-xs uppercase tracking-wide text-muted-foreground">
@@ -388,7 +541,7 @@ function downloadCsv(rows: AuditEventRow[]): void {
 }
 
 export function AuditLogPage() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [eventType, setEventType] = useState<string>('all')
   const [timeRange, setTimeRange] = useState<TimeRange>('30d')
   const [actorEmailInput, setActorEmailInput] = useState<string>('')
@@ -431,13 +584,18 @@ export function AuditLogPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Select value={eventType} onValueChange={setEventType}>
             <SelectTrigger size="sm" className="w-full sm:w-64">
-              <SelectValue placeholder="Event type" />
+              <SelectValue
+                placeholder={intl.formatMessage({
+                  id: 'admin.settings.security.auditLog.eventTypePlaceholder',
+                  defaultMessage: 'Event type',
+                })}
+              />
             </SelectTrigger>
             <SelectContent>
               {/* Ungrouped items first */}
               {FILTER_EVENT_TYPES.filter((o) => !o.group).map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {intl.formatMessage({ id: opt.labelId, defaultMessage: opt.label })}
                 </SelectItem>
               ))}
               {/* Grouped items */}
@@ -445,15 +603,24 @@ export function AuditLogPage() {
                 new Set(FILTER_EVENT_TYPES.filter((o) => !!o.group).map((o) => o.group!))
               ).map((group) => (
                 <SelectGroup key={group}>
-                  <SelectLabel className="text-muted-foreground px-2 py-1">{group}</SelectLabel>
+                  <SelectLabel className="text-muted-foreground px-2 py-1">
+                    {intl.formatMessage({
+                      id: GROUP_LABEL_IDS[group],
+                      defaultMessage: group,
+                    })}
+                  </SelectLabel>
                   {group === WIDGET_ACTIVITY_GROUP && (
                     <p className="px-2 pb-1 text-xs text-muted-foreground leading-snug">
-                      High-volume on active workspaces. Pick a specific event to view it.
+                      {intl.formatMessage({
+                        id: 'admin.settings.security.auditLog.widgetActivity.hint',
+                        defaultMessage:
+                          'High-volume on active workspaces. Pick a specific event to view it.',
+                      })}
                     </p>
                   )}
                   {FILTER_EVENT_TYPES.filter((o) => o.group === group).map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {intl.formatMessage({ id: opt.labelId, defaultMessage: opt.label })}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -467,18 +634,24 @@ export function AuditLogPage() {
             <SelectContent>
               {TIME_RANGES.map((opt) => (
                 <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {intl.formatMessage({ id: opt.labelId, defaultMessage: opt.label })}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Input
             type="search"
-            placeholder="Filter by actor email"
+            placeholder={intl.formatMessage({
+              id: 'admin.settings.security.auditLog.actorEmailFilterPlaceholder',
+              defaultMessage: 'Filter by actor email',
+            })}
             value={actorEmailInput}
             onChange={(e) => setActorEmailInput(e.target.value)}
             className="h-9 w-full sm:w-56 text-xs"
-            aria-label="Filter audit events by actor email"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.security.auditLog.actorEmailFilterLabel',
+              defaultMessage: 'Filter audit events by actor email',
+            })}
           />
         </div>
         <Button
@@ -489,7 +662,10 @@ export function AuditLogPage() {
           className="h-9"
         >
           <ArrowDownTrayIcon className="size-3.5" />
-          Export CSV
+          {intl.formatMessage({
+            id: 'admin.settings.security.auditLog.exportCsv',
+            defaultMessage: 'Export CSV',
+          })}
         </Button>
       </div>
 
@@ -501,18 +677,46 @@ export function AuditLogPage() {
         <Table className="table-fixed text-xs">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[7rem]">When</TableHead>
-              <TableHead className="w-[18rem]">Event</TableHead>
-              <TableHead className="w-[16rem]">Actor</TableHead>
-              <TableHead className="w-[18rem]">Target</TableHead>
-              <TableHead className="w-[5rem]">Outcome</TableHead>
+              <TableHead className="w-[7rem]">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.auditLog.column.when',
+                  defaultMessage: 'When',
+                })}
+              </TableHead>
+              <TableHead className="w-[18rem]">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.auditLog.column.event',
+                  defaultMessage: 'Event',
+                })}
+              </TableHead>
+              <TableHead className="w-[16rem]">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.auditLog.column.actor',
+                  defaultMessage: 'Actor',
+                })}
+              </TableHead>
+              <TableHead className="w-[18rem]">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.auditLog.column.target',
+                  defaultMessage: 'Target',
+                })}
+              </TableHead>
+              <TableHead className="w-[5rem]">
+                {intl.formatMessage({
+                  id: 'admin.settings.security.auditLog.column.outcome',
+                  defaultMessage: 'Outcome',
+                })}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                  No audit events match these filters yet.
+                  {intl.formatMessage({
+                    id: 'admin.settings.security.auditLog.empty',
+                    defaultMessage: 'No audit events match these filters yet.',
+                  })}
                 </TableCell>
               </TableRow>
             ) : (
@@ -546,7 +750,10 @@ export function AuditLogPage() {
       <div className="md:hidden rounded-md border divide-y divide-border">
         {rows.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">
-            No audit events match these filters yet.
+            {intl.formatMessage({
+              id: 'admin.settings.security.auditLog.empty',
+              defaultMessage: 'No audit events match these filters yet.',
+            })}
           </p>
         ) : (
           rows.map((row) => {
@@ -565,12 +772,22 @@ export function AuditLogPage() {
                 {/* Secondary fields */}
                 <div className="space-y-1 text-xs text-muted-foreground">
                   <div className="flex gap-2">
-                    <span className="w-12 shrink-0 font-medium text-foreground/60">When</span>
+                    <span className="w-12 shrink-0 font-medium text-foreground/60">
+                      {intl.formatMessage({
+                        id: 'admin.settings.security.auditLog.column.when',
+                        defaultMessage: 'When',
+                      })}
+                    </span>
                     <InlineTimestamp iso={row.occurredAt} />
                   </div>
                   {row.actorEmail || attributionLine(row, intl) ? (
                     <div className="flex gap-2">
-                      <span className="w-12 shrink-0 font-medium text-foreground/60">Actor</span>
+                      <span className="w-12 shrink-0 font-medium text-foreground/60">
+                        {intl.formatMessage({
+                          id: 'admin.settings.security.auditLog.column.actor',
+                          defaultMessage: 'Actor',
+                        })}
+                      </span>
                       <div className="flex min-w-0 flex-col">
                         <span className="truncate">
                           {row.actorEmail ?? (row.actorType ? `(${row.actorType})` : null)}
@@ -581,7 +798,12 @@ export function AuditLogPage() {
                   ) : null}
                   {row.targetType && (
                     <div className="flex gap-2">
-                      <span className="w-12 shrink-0 font-medium text-foreground/60">Target</span>
+                      <span className="w-12 shrink-0 font-medium text-foreground/60">
+                        {intl.formatMessage({
+                          id: 'admin.settings.security.auditLog.column.target',
+                          defaultMessage: 'Target',
+                        })}
+                      </span>
                       <div className="min-w-0">
                         <span className="uppercase tracking-wide text-xs">{row.targetType}</span>
                         {row.targetId && (
@@ -601,7 +823,14 @@ export function AuditLogPage() {
 
       {data.hasMore ? (
         <p className="text-xs text-muted-foreground">
-          Showing the most recent {rows.length} events. Narrow the filters to see older entries.
+          {intl.formatMessage(
+            {
+              id: 'admin.settings.security.auditLog.showingRecent',
+              defaultMessage:
+                'Showing the most recent {count} events. Narrow the filters to see older entries.',
+            },
+            { count: rows.length }
+          )}
         </p>
       ) : null}
     </div>

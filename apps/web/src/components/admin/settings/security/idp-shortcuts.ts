@@ -23,11 +23,27 @@ export const IDP_KIND_NAMES: Record<IdpKind, string> = {
   other: 'Custom OIDC',
 }
 
+/** The catalog key for each `IDP_KIND_NAMES` value, for surfaces with intl.
+ *  This module has no hooks, so the consumer formats `*Id` with
+ *  `defaultMessage: IDP_KIND_NAMES[kind]`. */
+export const IDP_KIND_NAME_IDS: Record<IdpKind, string> = {
+  okta: 'admin.settings.security.identityProviders.kind.okta',
+  auth0: 'admin.settings.security.identityProviders.kind.auth0',
+  entra: 'admin.settings.security.identityProviders.kind.entra',
+  keycloak: 'admin.settings.security.identityProviders.kind.keycloak',
+  google: 'admin.settings.security.identityProviders.kind.google',
+  other: 'admin.settings.security.identityProviders.kind.other',
+}
+
 export interface IdpShortcutField {
   /** Field key — used in the shortcut state shape and form input. */
   key: string
   label: string
+  /** Message id for `label`; the consumer renders it through intl. */
+  labelId: string
   placeholder: string
+  /** Message id for `placeholder`; the consumer renders it through intl. */
+  placeholderId: string
   /** Help text shown under the input. */
   help?: string
 }
@@ -55,7 +71,9 @@ const OKTA: IdpShortcutDef = {
     {
       key: 'domain',
       label: 'Okta domain',
+      labelId: 'admin.settings.security.identityProviders.okta.domainLabel',
       placeholder: 'yourorg.okta.com',
+      placeholderId: 'admin.settings.security.identityProviders.okta.domainPlaceholder',
     },
   ],
   build: (v) => {
@@ -79,7 +97,9 @@ const AUTH0: IdpShortcutDef = {
     {
       key: 'domain',
       label: 'Auth0 domain',
+      labelId: 'admin.settings.security.identityProviders.auth0.domainLabel',
       placeholder: 'yourworkspace.us.auth0.com',
+      placeholderId: 'admin.settings.security.identityProviders.auth0.domainPlaceholder',
     },
   ],
   build: (v) => {
@@ -103,7 +123,9 @@ const ENTRA: IdpShortcutDef = {
     {
       key: 'workspace',
       label: 'Tenant ID or domain',
+      labelId: 'admin.settings.security.identityProviders.entra.tenantLabel',
       placeholder: 'acme.onmicrosoft.com  /  6045704a-f241-4b8d-99ba-...',
+      placeholderId: 'admin.settings.security.identityProviders.entra.tenantPlaceholder',
     },
   ],
   build: (v) => {
@@ -127,12 +149,16 @@ const KEYCLOAK: IdpShortcutDef = {
     {
       key: 'baseUrl',
       label: 'Keycloak base URL',
+      labelId: 'admin.settings.security.identityProviders.keycloak.baseUrlLabel',
       placeholder: 'https://sso.acme.com',
+      placeholderId: 'admin.settings.security.identityProviders.keycloak.baseUrlPlaceholder',
     },
     {
       key: 'realm',
       label: 'Realm',
+      labelId: 'admin.settings.security.identityProviders.keycloak.realmLabel',
       placeholder: 'acme',
+      placeholderId: 'admin.settings.security.identityProviders.keycloak.realmPlaceholder',
     },
   ],
   build: (v) => {

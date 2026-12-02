@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import {
   Select,
   SelectContent,
@@ -21,14 +22,28 @@ const ADMIN_TIER_KEYS: ReadonlySet<string> = new Set([SYSTEM_ROLES.OWNER, SYSTEM
  * Resolves it to what the server takes plus its display name. `held` is the
  * role the person holds now, which the list may not otherwise carry.
  */
-export function useRoleChoice(value: string, held?: RoleChoice): RoleChoice {
+export function useRoleChoice(intl: IntlShape, value: string, held?: RoleChoice): RoleChoice {
   const { data } = useQuery(settingsQueries.roles())
   if (held && value === roleValueOf(held)) return held
-  if (value === 'admin') return { role: 'admin', label: 'Admin' }
-  if (value === 'member') return { role: 'member', label: 'Member' }
+  if (value === 'admin') {
+    return {
+      role: 'admin',
+      label: intl.formatMessage({ id: 'admin.team.role.admin', defaultMessage: 'Admin' }),
+    }
+  }
+  if (value === 'member') {
+    return {
+      role: 'member',
+      label: intl.formatMessage({ id: 'admin.team.role.member', defaultMessage: 'Member' }),
+    }
+  }
   const found = (data?.roles ?? []).find((r) => r.id === value)
   const tier = found?.isSystem && ADMIN_TIER_KEYS.has(found.key) ? 'admin' : 'member'
-  return { role: tier, roleId: value, label: found?.name ?? 'Member' }
+  const memberLabel = intl.formatMessage({
+    id: 'admin.team.role.member',
+    defaultMessage: 'Member',
+  })
+  return { role: tier, roleId: value, label: found?.name ?? memberLabel }
 }
 
 /** The select's value for a role the person holds. */
@@ -58,7 +73,7 @@ export function RoleSelect({
   invalid?: boolean
   held?: RoleChoice
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const { data } = useQuery(settingsQueries.roles())
   const customRoles = (data?.roles ?? []).filter((r) => !r.isSystem)
   const supportLead = (data?.roles ?? []).find(
@@ -82,10 +97,20 @@ export function RoleSelect({
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>
-          <SelectLabel>Presets</SelectLabel>
-          <SelectItem value="member">Member - Can view and create feedback</SelectItem>
+          <SelectLabel>
+            {intl.formatMessage({ id: 'admin.team.roleSelect.presets', defaultMessage: 'Presets' })}
+          </SelectLabel>
+          <SelectItem value="member">
+            {intl.formatMessage({
+              id: 'admin.team.roleSelect.memberPreset',
+              defaultMessage: 'Member - Can view and create feedback',
+            })}
+          </SelectItem>
           <SelectItem value="admin" disabled={!canGrantAdmin}>
-            Admin - Can manage settings and members
+            {intl.formatMessage({
+              id: 'admin.team.roleSelect.adminPreset',
+              defaultMessage: 'Admin - Can manage settings and members',
+            })}
           </SelectItem>
           {supportLead && (
             <SelectItem value={supportLead.id}>
@@ -100,7 +125,9 @@ export function RoleSelect({
         </SelectGroup>
         {customRoles.length > 0 && (
           <SelectGroup>
-            <SelectLabel>Custom</SelectLabel>
+            <SelectLabel>
+              {intl.formatMessage({ id: 'admin.team.roleSelect.custom', defaultMessage: 'Custom' })}
+            </SelectLabel>
             {customRoles.map((r) => (
               <SelectItem key={r.id} value={r.id}>
                 {r.name}
@@ -115,17 +142,25 @@ export function RoleSelect({
 
 /** The one-line consequence under the select, and a refused grant from the server. */
 export function RoleNotes({ role, refused }: { role: RoleChoice; refused: boolean }) {
+  const intl = useOptionalIntl()
   if (refused) {
     return (
       <p role="alert" className="text-xs text-destructive">
-        You can only give a role with no more access than your own. Choose another role.
+        {intl.formatMessage({
+          id: 'admin.team.roleSelect.grantCeiling',
+          defaultMessage:
+            'You can only give a role with no more access than your own. Choose another role.',
+        })}
       </p>
     )
   }
   if (role.role === 'admin') {
     return (
       <p className="text-xs text-warning">
-        Admins can change settings, billing, members and sign-in.
+        {intl.formatMessage({
+          id: 'admin.team.roleSelect.adminNote',
+          defaultMessage: 'Admins can change settings, billing, members and sign-in.',
+        })}
       </p>
     )
   }

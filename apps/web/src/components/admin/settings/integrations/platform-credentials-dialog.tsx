@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PlatformCredentialsForm } from './platform-credentials-form'
 import type { PlatformCredentialField } from '@/lib/shared/integration-types'
 
@@ -43,13 +44,29 @@ export function PlatformCredentialsDialog({
   open,
   onOpenChange,
 }: PlatformCredentialsDialogProps) {
+  const intl = useOptionalIntl()
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Configure {integrationName}</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.integrations.credentials.dialogTitle',
+                defaultMessage: 'Configure {name}',
+              },
+              { name: integrationName }
+            )}
+          </DialogTitle>
           <DialogDescription>
-            Enter your {integrationName} app credentials to enable the integration.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.integrations.credentials.dialogDescription',
+                defaultMessage: 'Enter your {name} app credentials to enable the integration.',
+              },
+              { name: integrationName }
+            )}
           </DialogDescription>
         </DialogHeader>
         <Suspense fallback={<FormSkeleton fieldCount={fields.length || 2} />}>

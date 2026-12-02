@@ -10,6 +10,7 @@
  * `claim_mapping` column without erasing the slices it does not render.
  */
 import { toast } from 'sonner'
+import type { IntlShape } from 'react-intl'
 import { oidcRedirectUri, type OidcRedirectStyle } from '@/lib/shared/oidc-redirect'
 import {
   DEFAULT_IDENTITY_SOURCES,
@@ -30,43 +31,79 @@ import { sourcesAreDefault } from '@/lib/shared/sso-claim-mapping-edit'
  * muted line under it saying what the field expects, the dialog description
  * where the claim is chosen, and what the test sign-in column shows when the
  * field gets nothing from the test.
+ *
+ * Every phrase carries its catalog key beside the English, because this module
+ * has no hooks: a surface that holds intl formats `*Id` with
+ * `defaultMessage: <english>` (see `claim-row-dialog.tsx`). The consumers of
+ * `hintId`, `emptyTestTextId` and the unsupported-row `detailId` live in
+ * `claims-table.tsx` and `outcome-preview-rail.tsx`, which are another group's
+ * files and still print the plain English.
  */
 export const PROFILE_FIELD_SPECS: Record<
   ProfileField,
-  { label: string; hint: string; helper: string; emptyTestText: string }
+  {
+    label: string
+    labelId: string
+    hint: string
+    hintId: string
+    helper: string
+    helperId: string
+    emptyTestText: string
+    emptyTestTextId: string
+  }
 > = {
   id: {
     label: 'Account ID',
+    labelId: 'admin.settings.security.identityProviders.profileField.id',
     hint: 'Unique, never changes',
+    hintId: 'admin.settings.security.identityProviders.profileField.id.hint',
     helper:
       'Matches accounts on every sign-in. Choose a stable, unique value. Leave blank for the standard behaviour: sub, then a userinfo id fallback for older providers. Setting sub explicitly turns that fallback off.',
+    helperId: 'admin.settings.security.identityProviders.profileField.id.helper',
     emptyTestText: 'Not sent',
+    emptyTestTextId: 'admin.settings.security.identityProviders.emptyTest.notSent',
   },
   email: {
     label: 'Email',
+    labelId: 'admin.settings.security.identityProviders.profileField.email',
     hint: 'Email address',
+    hintId: 'admin.settings.security.identityProviders.profileField.email.hint',
     helper: 'Set when the account is created.',
+    helperId: 'admin.settings.security.identityProviders.profileField.email.helper',
     emptyTestText: 'Not sent',
+    emptyTestTextId: 'admin.settings.security.identityProviders.emptyTest.notSent',
   },
   name: {
     label: 'Name',
+    labelId: 'admin.settings.security.identityProviders.profileField.name',
     hint: 'Display name',
+    hintId: 'admin.settings.security.identityProviders.profileField.name.hint',
     helper:
       'Set when the account is created. If missing, a name is generated from a username or the account ID.',
+    helperId: 'admin.settings.security.identityProviders.profileField.name.helper',
     emptyTestText: 'Not sent',
+    emptyTestTextId: 'admin.settings.security.identityProviders.emptyTest.notSent',
   },
   username: {
     label: 'Username',
+    labelId: 'admin.settings.security.identityProviders.profileField.username',
     hint: 'Used when no name is sent',
+    hintId: 'admin.settings.security.identityProviders.profileField.username.hint',
     helper:
       'Names the account when the provider sends no name. Unmapped, it uses preferred_username, then nickname.',
+    helperId: 'admin.settings.security.identityProviders.profileField.username.helper',
     emptyTestText: 'Name is used',
+    emptyTestTextId: 'admin.settings.security.identityProviders.emptyTest.nameUsed',
   },
   image: {
     label: 'Avatar',
+    labelId: 'admin.settings.security.identityProviders.profileField.avatar',
     hint: 'Image URL',
+    hintId: 'admin.settings.security.identityProviders.profileField.avatar.hint',
     helper: "Choose the claim that holds a link to the person's picture.",
+    helperId: 'admin.settings.security.identityProviders.profileField.avatar.helper',
     emptyTestText: 'Not sent, initials are shown',
+    emptyTestTextId: 'admin.settings.security.identityProviders.emptyTest.notSentInitials',
   },
 }
 
@@ -78,10 +115,27 @@ export const PEOPLE_TYPE_LABEL: Record<string, string> = {
   currency: 'Currency',
 }
 
+/** The catalog key for each `PEOPLE_TYPE_LABEL` value, for surfaces with intl. */
+export const PEOPLE_TYPE_LABEL_IDS: Record<string, string> = {
+  string: 'admin.settings.security.identityProviders.peopleType.string',
+  number: 'admin.settings.security.identityProviders.peopleType.number',
+  boolean: 'admin.settings.security.identityProviders.peopleType.boolean',
+  date: 'admin.settings.security.identityProviders.peopleType.date',
+  currency: 'admin.settings.security.identityProviders.peopleType.currency',
+}
+
 export const SOURCE_LABELS: Record<IdentitySource, string> = {
   idToken: 'ID token',
   userinfo: 'Userinfo',
   accessTokenJwt: 'Access-token JWT',
+}
+
+/** The catalog key for each `SOURCE_LABELS` value, for the surfaces that can
+ *  format one (this module has no hooks). */
+export const SOURCE_LABEL_IDS: Record<IdentitySource, string> = {
+  idToken: 'admin.settings.security.identityProviders.source.idToken',
+  userinfo: 'admin.settings.security.identityProviders.source.userinfo',
+  accessTokenJwt: 'admin.settings.security.identityProviders.source.accessTokenJwt',
 }
 
 export const IDENTITY_PROVIDERS_KEY = ['settings', 'identityProviders'] as const
@@ -92,8 +146,33 @@ export const SIGN_IN_TAB = {
   search: { tab: 'sign-in' as const },
 } as const
 
-/** The parent of both provider pages in the breadcrumb row. */
-export const SSO_CRUMBS = [{ label: 'Access & Security', ...SIGN_IN_TAB }]
+/** The parent of both provider pages in the breadcrumb row. The `labelId`
+ *  beside the English is formatted by the pages (see `provider-create-page`),
+ *  because this module cannot call a hook. */
+export const SSO_CRUMBS = [
+  {
+    label: 'Access & Security',
+    labelId: 'admin.settings.security.identityProviders.crumbs.accessAndSecurity',
+    ...SIGN_IN_TAB,
+  },
+] as const
+
+/** The breadcrumb rows worded for the viewer. A page calls this with the
+ *  optional intl it already holds, so the English above is only the default. */
+export function crumbsFor(
+  intl: Pick<IntlShape, 'formatMessage'>,
+  crumbs: readonly {
+    label: string
+    labelId: string
+    to: string
+    search: Record<string, unknown>
+  }[]
+): { label: string; to: string; search: Record<string, unknown> }[] {
+  return crumbs.map((crumb) => ({
+    ...crumb,
+    label: intl.formatMessage({ id: crumb.labelId, defaultMessage: crumb.label }),
+  }))
+}
 
 export const IDP_KIND_OPTIONS: IdpKind[] = ['okta', 'auth0', 'entra', 'keycloak', 'google', 'other']
 
@@ -260,6 +339,63 @@ export function identityMappingIssue(
 }
 
 /**
+ * The catalog entry for an `identityMappingIssue` sentence. That helper stays
+ * plain English (it is asserted verbatim in tests), so a surface that holds
+ * intl words the sentence through this instead of printing the raw string.
+ */
+export function identityMappingIssueMessage(
+  issue: string,
+  intl: Pick<IntlShape, 'formatMessage'>
+): {
+  id: string
+  defaultMessage: string
+  values?: Record<string, string>
+} {
+  const blank = PROFILE_FIELDS.find((field) =>
+    issue.startsWith(`${PROFILE_FIELD_SPECS[field].label} mapping has no claim path`)
+  )
+  if (blank) {
+    const field = intl.formatMessage({
+      id: PROFILE_FIELD_SPECS[blank].labelId,
+      defaultMessage: PROFILE_FIELD_SPECS[blank].label,
+    })
+    return {
+      id: 'admin.settings.security.identityProviders.issue.blankProfilePath',
+      defaultMessage: '{field} mapping has no claim path',
+      values: { field },
+    }
+  }
+  if (issue === MISSING_ROLE_NOTE) {
+    return {
+      id: 'admin.settings.security.identityProviders.rolesCard.missingRoleNote',
+      defaultMessage: issue,
+    }
+  }
+  if (issue === 'Identity sources are not valid') {
+    return {
+      id: 'admin.settings.security.identityProviders.issue.invalidSources',
+      defaultMessage: issue,
+    }
+  }
+  if (issue === 'A role rule has no value') {
+    return {
+      id: 'admin.settings.security.identityProviders.issue.ruleNoValue',
+      defaultMessage: issue,
+    }
+  }
+  if (issue === 'Role mapping has no claim path') {
+    return {
+      id: 'admin.settings.security.identityProviders.issue.roleNoClaimPath',
+      defaultMessage: issue,
+    }
+  }
+  return {
+    id: 'admin.settings.security.identityProviders.issue.roleSyncNoRules',
+    defaultMessage: issue,
+  }
+}
+
+/**
  * Whether a stored claim path changes what sign-in reads for a field. Any
  * stored Account ID does, even `sub`, because an explicit path turns off the
  * userinfo `id` fallback. Any stored username does, even `preferred_username`,
@@ -322,8 +458,11 @@ export type ClaimsProfileRow = {
   kind: 'profile'
   field: ProfileField
   label: string
+  /** The catalog key for `label`; the table words the row through it. */
+  labelId: string
   /** What the field expects, shown under the label in the editor. */
   hint: string
+  hintId: string
   path: string
   isDefault: boolean
 }
@@ -335,6 +474,8 @@ export type ClaimsPeopleRow = {
   attributeKey: string
   label: string
   typeLabel: string | null
+  /** The catalog key for `typeLabel`, for a surface that holds intl. */
+  typeLabelId: string | null
   orphaned: boolean
   duplicate: boolean
 }
@@ -344,6 +485,8 @@ export type ClaimsUnsupportedRow = {
   id: string
   label: string
   detail: string
+  /** The catalog key for `detail`, for a surface that holds intl. */
+  detailId: string
 }
 
 export type ClaimsTableRow = ClaimsProfileRow | ClaimsPeopleRow | ClaimsUnsupportedRow
@@ -364,7 +507,9 @@ export function buildProfileRows(
       kind: 'profile',
       field,
       label: PROFILE_FIELD_SPECS[field].label,
+      labelId: PROFILE_FIELD_SPECS[field].labelId,
       hint: PROFILE_FIELD_SPECS[field].hint,
+      hintId: PROFILE_FIELD_SPECS[field].hintId,
       path: path || OIDC_PROFILE_DEFAULTS[field],
       isDefault: !isCustomProfilePath(field, path),
     }
@@ -397,6 +542,7 @@ export function buildClaimsTableModel({
       attributeKey: row.attributeKey,
       label: def?.label ?? row.attributeKey,
       typeLabel: def ? (PEOPLE_TYPE_LABEL[def.type] ?? def.type) : null,
+      typeLabelId: def && PEOPLE_TYPE_LABEL_IDS[def.type] ? PEOPLE_TYPE_LABEL_IDS[def.type] : null,
       orphaned: Boolean(row.attributeKey) && !def,
       duplicate: Boolean(row.attributeKey) && (keyCounts.get(row.attributeKey) ?? 0) > 1,
     })
@@ -407,6 +553,7 @@ export function buildClaimsTableModel({
       id: `profile.claims.${key}`,
       label: key,
       detail: 'Stored on this provider and not editable here. Saving other rows keeps it.',
+      detailId: 'admin.settings.security.identityProviders.unsupportedRow.detail',
     })
   }
   return { profile, additional }
@@ -458,7 +605,10 @@ export function draftSources(
  * to and focused because the forms are long enough for the field to be
  * off-screen when the toast fires.
  */
-export function reportMissingIdpFields(fields: { label?: string; clientId?: string }): boolean {
+export function reportMissingIdpFields(
+  fields: { label?: string; clientId?: string },
+  intl?: Pick<IntlShape, 'formatMessage'>
+): boolean {
   const missing =
     fields.clientId !== undefined && !fields.clientId.trim()
       ? 'idp-client-id'
@@ -466,7 +616,17 @@ export function reportMissingIdpFields(fields: { label?: string; clientId?: stri
         ? 'idp-label'
         : null
   if (!missing) return false
-  toast.error(missing === 'idp-label' ? 'Display name is required.' : 'Client ID is required.')
+  const message =
+    missing === 'idp-label'
+      ? {
+          id: 'admin.settings.security.identityProviders.validation.displayNameRequired',
+          defaultMessage: 'Display name is required.',
+        }
+      : {
+          id: 'admin.settings.security.identityProviders.validation.clientIdRequired',
+          defaultMessage: 'Client ID is required.',
+        }
+  toast.error(intl ? intl.formatMessage(message) : message.defaultMessage)
   const field = document.getElementById(missing)
   field?.scrollIntoView({ block: 'center' })
   field?.focus()

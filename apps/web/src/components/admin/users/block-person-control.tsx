@@ -15,6 +15,7 @@ import { toastError } from '@/lib/client/error-notice'
 import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { BLOCK_PERSON_DESCRIPTION } from './block-person-copy'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Shared query key so the badge and the button dedupe to one fetch per person. */
 function blockStatusKey(principalId: PrincipalId) {
@@ -42,6 +43,7 @@ export function usePersonBlockStatus(principalId: PrincipalId | undefined) {
 /** Block / unblock mutations shared by the profile overflow menu and the button. */
 export function usePersonBlockActions(principalId: PrincipalId | undefined) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   const { blocked, isLoading } = usePersonBlockStatus(principalId)
 
   const invalidate = () => {
@@ -53,17 +55,32 @@ export function usePersonBlockActions(principalId: PrincipalId | undefined) {
     mutationFn: () => blockPersonFn({ data: { principalId: principalId as PrincipalId } }),
     onSuccess: async () => {
       await invalidate()
-      toast.success('User blocked')
+      toast.success(
+        intl.formatMessage({ id: 'admin.users.block.blocked', defaultMessage: 'User blocked' })
+      )
     },
-    onError: (e) => toastError(e, 'Failed to block'),
+    onError: (e) =>
+      toastError(
+        e,
+        intl.formatMessage({ id: 'admin.users.block.blockFailed', defaultMessage: 'Failed to block' })
+      ),
   })
   const unblockMut = useMutation({
     mutationFn: () => unblockPersonFn({ data: { principalId: principalId as PrincipalId } }),
     onSuccess: async () => {
       await invalidate()
-      toast.success('User unblocked')
+      toast.success(
+        intl.formatMessage({ id: 'admin.users.block.unblocked', defaultMessage: 'User unblocked' })
+      )
     },
-    onError: (e) => toastError(e, 'Failed to unblock'),
+    onError: (e) =>
+      toastError(
+        e,
+        intl.formatMessage({
+          id: 'admin.users.block.unblockFailed',
+          defaultMessage: 'Failed to unblock',
+        })
+      ),
   })
 
   return {

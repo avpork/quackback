@@ -20,6 +20,7 @@ import {
   useAssignUserTag,
   useRemoveUserTag,
 } from '@/lib/client/hooks/use-user-tags'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface UserTagControlProps {
   principalId: PrincipalId
@@ -28,7 +29,7 @@ interface UserTagControlProps {
 
 export function UserTagControl({ principalId, canManage = false }: UserTagControlProps) {
   const { data: assigned } = useUserTagsForPrincipal(principalId)
-  const { data: allTags } = useUserTags()
+  const intl = useOptionalIntl()
   const assignTag = useAssignUserTag()
   const removeTag = useRemoveUserTag()
   const [popoverOpen, setPopoverOpen] = useState(false)
@@ -70,14 +71,27 @@ export function UserTagControl({ principalId, canManage = false }: UserTagContro
   const handleRemove = (tagId: UserTagId, name: string) => {
     removeTag.mutate(
       { principalId, tagId },
-      { onError: () => toast.error(`Failed to remove tag ${name}`) }
+      {
+        onError: () =>
+          toast.error(
+            intl.formatMessage(
+              {
+                id: 'admin.users.tags.removeFailed',
+                defaultMessage: 'Failed to remove tag {name}',
+              },
+              { name }
+            )
+          ),
+      }
     )
   }
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {tags.length === 0 && !canManage && (
-        <p className="text-sm text-muted-foreground/50 italic">No tags</p>
+        <p className="text-sm text-muted-foreground/50 italic">
+          {intl.formatMessage({ id: 'admin.users.tags.none', defaultMessage: 'No tags' })}
+        </p>
       )}
       {tags.map((tag) => (
         <span
@@ -107,7 +121,7 @@ export function UserTagControl({ principalId, canManage = false }: UserTagContro
           <PopoverTrigger asChild>
             <Button variant="ghost" size="sm" className="h-6 px-2 text-xs gap-1">
               <PlusIcon className="h-3 w-3" />
-              Add tag
+              {intl.formatMessage({ id: 'admin.users.tags.add', defaultMessage: 'Add tag' })}
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-64 p-2">
@@ -115,7 +129,10 @@ export function UserTagControl({ principalId, canManage = false }: UserTagContro
               <Input
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="New tag name"
+                placeholder={intl.formatMessage({
+                  id: 'admin.users.tags.newName',
+                  defaultMessage: 'New tag name',
+                })}
                 className="h-8 text-sm"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
@@ -130,7 +147,7 @@ export function UserTagControl({ principalId, canManage = false }: UserTagContro
                 onClick={handleCreate}
                 disabled={!newName.trim() || assignTag.isPending}
               >
-                Add
+                {intl.formatMessage({ id: 'common.add', defaultMessage: 'Add' })}
               </Button>
             </div>
             {available.length > 0 && (

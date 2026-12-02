@@ -29,6 +29,7 @@ import {
 } from 'react'
 import { useServerFn } from '@tanstack/react-start'
 import { useQueryClient } from '@tanstack/react-query'
+import type { IntlShape } from 'react-intl'
 import {
   ArrowPathIcon,
   CheckCircleIcon,
@@ -38,6 +39,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   Dialog,
   DialogContent,
@@ -110,6 +112,7 @@ export function useSsoTestSignIn(): SsoTestSignInContextValue {
 }
 
 export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
+  const intl = useOptionalIntl()
   const startTest = useServerFn(startSsoTestFn)
   const pollResult = useServerFn(getSsoTestResultFn)
   const queryClient = useQueryClient()
@@ -150,7 +153,10 @@ export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
       clearPoll()
       dispatch({
         type: 'failed',
-        error: 'You closed the popup before sign-in finished. Try again.',
+        error: intl.formatMessage({
+          id: 'admin.settings.security.sso.test.popupClosed',
+          defaultMessage: 'You closed the popup before sign-in finished. Try again.',
+        }),
       })
     },
   })
@@ -169,13 +175,13 @@ export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       dispatch({
         type: 'failed',
-        error: err instanceof Error ? err.message : 'Could not apply the change.',
+        error: err instanceof Error ? err.message : applyFailedMessage(intl),
       })
     } finally {
       setApplying(false)
       onSuccessRef.current = null
     }
-  }, [])
+  }, [intl])
 
   // Shared resolution path for the postMessage and poll routes: stop the
   // trackers, record the result, and kick off the gate's auto-apply.
@@ -262,12 +268,12 @@ export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       dispatch({
         type: 'failed',
-        error: err instanceof Error ? err.message : 'Could not apply the change.',
+        error: err instanceof Error ? err.message : applyFailedMessage(intl),
       })
     } finally {
       setApplying(false)
     }
-  }, [successAction])
+  }, [successAction, intl])
 
   const handleStart = useCallback(async () => {
     dispatch({ type: 'start' })
@@ -277,19 +283,28 @@ export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       dispatch({
         type: 'failed',
-        error: err instanceof Error ? err.message : "Couldn't start the test.",
+        error:
+          err instanceof Error
+            ? err.message
+            : intl.formatMessage({
+                id: 'admin.settings.security.sso.test.startFailed',
+                defaultMessage: "Couldn't start the test.",
+              }),
       })
       return
     }
     if ('error' in r) {
-      dispatch({ type: 'failed', error: friendlyStartError(r.error) })
+      dispatch({ type: 'failed', error: friendlyStartError(r.error, intl) })
       return
     }
     const popup = openAuthPopup(r.authorizeUrl)
     if (!popup) {
       dispatch({
         type: 'failed',
-        error: 'Your browser blocked the popup. Allow popups and try again.',
+        error: intl.formatMessage({
+          id: 'admin.settings.security.sso.test.popupBlocked',
+          defaultMessage: 'Your browser blocked the popup. Allow popups and try again.',
+        }),
       })
       return
     }
@@ -303,7 +318,10 @@ export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
         clearPopup()
         dispatch({
           type: 'failed',
-          error: "Sign-in didn't finish in time. Try again, or check your IdP's redirect URI.",
+          error: intl.formatMessage({
+            id: 'admin.settings.security.sso.test.timeout',
+            defaultMessage: "Sign-in didn't finish in time. Try again, or check your IdP's redirect URI.",
+          }),
         })
         return
       }
@@ -322,7 +340,7 @@ export function SsoTestSignInProvider({ children }: { children: ReactNode }) {
         // Transient poll error — the popup may still postMessage.
       }
     }, POLL_INTERVAL_MS)
-  }, [startTest, pollResult, trackPopup, clearPoll, clearPopup, resolveTest])
+  }, [startTest, pollResult, trackPopup, clearPoll, clearPopup, resolveTest, intl])
 
   return (
     <SsoTestSignInContext.Provider value={{ open, lastSuccess, lastCapture }}>
@@ -355,6 +373,7 @@ function SsoTestSignInModal({
   onClose: () => void
 }) {
   const { phase, reason, result, error, identityMatched, appliedMessage } = state
+  const intl = useOptionalIntl()
   return (
     <Dialog
       open={phase !== 'closed'}
@@ -367,8 +386,13 @@ function SsoTestSignInModal({
     >
       <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 p-0 sm:max-w-lg">
         <DialogHeader className="shrink-0 px-6 pt-6 pb-2">
-          <DialogTitle>Test sign-in</DialogTitle>
-          <DialogDescription>{describeModalState(state, applying)}</DialogDescription>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.settings.security.sso.test.title',
+              defaultMessage: 'Test sign-in',
+            })}
+          </DialogTitle>
+          <DialogDescription>{describeModalState(state, applying, intl)}</DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-6 pb-2">
           <ModalBody
@@ -460,14 +484,18 @@ function ModalFooter({
   onStart: () => void
   onClose: () => void
 }) {
+  const intl = useOptionalIntl()
   if (phase === 'prompt') {
     return (
       <>
         <Button variant="outline" size="sm" onClick={onClose}>
-          Cancel
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         <Button size="sm" onClick={onStart}>
-          Start test sign-in
+          {intl.formatMessage({
+            id: 'admin.settings.security.sso.test.start',
+            defaultMessage: 'Start test sign-in',
+          })}
         </Button>
       </>
     )
@@ -475,23 +503,31 @@ function ModalFooter({
   if (phase === 'testing') {
     return (
       <Button variant="outline" size="sm" onClick={onClose}>
-        Cancel
+        {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
       </Button>
     )
   }
   return (
     <>
       <Button variant="outline" size="sm" onClick={onClose} disabled={applying}>
-        Close
+        {intl.formatMessage({ id: 'ui.close', defaultMessage: 'Close' })}
       </Button>
       {hasResultOrError && !applying && !applied && (
         <Button size="sm" variant={successAction ? 'outline' : 'default'} onClick={onStart}>
-          Try again
+          {intl.formatMessage({
+            id: 'admin.settings.security.sso.test.tryAgain',
+            defaultMessage: 'Try again',
+          })}
         </Button>
       )}
       {successAction && !applied && (
         <Button size="sm" onClick={onSuccessAction} disabled={applying}>
-          {applying ? 'Applying…' : successAction.label}
+          {applying
+            ? intl.formatMessage({
+                id: 'admin.settings.security.sso.test.applying',
+                defaultMessage: 'Applying…',
+              })
+            : successAction.label}
         </Button>
       )}
     </>
@@ -499,6 +535,7 @@ function ModalFooter({
 }
 
 function PromptState({ reason }: { reason: string | null }) {
+  const intl = useOptionalIntl()
   return (
     <div className="space-y-3 py-2">
       {reason ? (
@@ -508,62 +545,149 @@ function PromptState({ reason }: { reason: string | null }) {
         </Alert>
       ) : null}
       <p className="text-sm text-muted-foreground">
-        We&apos;ll open your IdP in a popup. Nothing changes until the test passes.
+        {intl.formatMessage({
+          id: 'admin.settings.security.sso.test.prompt',
+          defaultMessage: "We'll open your IdP in a popup. Nothing changes until the test passes.",
+        })}
       </p>
     </div>
   )
 }
 
 function WaitingState() {
+  const intl = useOptionalIntl()
   return (
     <div className="flex flex-col items-center gap-3 py-10 text-center">
       <ArrowPathIcon className="h-6 w-6 animate-spin text-muted-foreground" />
       <div className="space-y-1">
-        <p className="text-sm font-medium">Waiting for sign-in</p>
-        <p className="text-xs text-muted-foreground">Finish signing in in the popup.</p>
+        <p className="text-sm font-medium">
+          {intl.formatMessage({
+            id: 'admin.settings.security.sso.test.waiting',
+            defaultMessage: 'Waiting for sign-in',
+          })}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.settings.security.sso.test.finishInPopup',
+            defaultMessage: 'Finish signing in in the popup.',
+          })}
+        </p>
       </div>
     </div>
   )
 }
 
 /** Modal description copy for the current phase. */
-function describeModalState(state: ReturnType<typeof ssoTestReducer>, applying: boolean): string {
-  if (applying) return 'Sign-in works. Applying…'
+function describeModalState(
+  state: ReturnType<typeof ssoTestReducer>,
+  applying: boolean,
+  intl: IntlShape
+): string {
+  if (applying) {
+    return intl.formatMessage({
+      id: 'admin.settings.security.sso.test.applyingSentence',
+      defaultMessage: 'Sign-in works. Applying…',
+    })
+  }
   if (state.phase === 'prompt') {
     return state.reason
-      ? 'Verify your SSO connection first.'
-      : 'Check that your SSO connection works.'
+      ? intl.formatMessage({
+          id: 'admin.settings.security.sso.test.verifyFirst',
+          defaultMessage: 'Verify your SSO connection first.',
+        })
+      : intl.formatMessage({
+          id: 'admin.settings.security.sso.test.checkWorks',
+          defaultMessage: 'Check that your SSO connection works.',
+        })
   }
-  if (state.phase === 'testing') return 'Finish signing in in the popup.'
+  if (state.phase === 'testing') {
+    return intl.formatMessage({
+      id: 'admin.settings.security.sso.test.finishInPopup',
+      defaultMessage: 'Finish signing in in the popup.',
+    })
+  }
   if (state.result) {
-    return state.result.ok ? 'Your SSO connection works.' : "Sign-in didn't complete."
+    return state.result.ok
+      ? intl.formatMessage({
+          id: 'admin.settings.security.sso.test.connectionWorks',
+          defaultMessage: 'Your SSO connection works.',
+        })
+      : intl.formatMessage({
+          id: 'admin.settings.security.sso.test.notCompleted',
+          defaultMessage: "Sign-in didn't complete.",
+        })
   }
-  if (state.error) return 'Sign-in failed.'
-  return 'Check that your SSO connection works.'
+  if (state.error) {
+    return intl.formatMessage({
+      id: 'admin.settings.security.sso.test.failed',
+      defaultMessage: 'Sign-in failed.',
+    })
+  }
+  return intl.formatMessage({
+    id: 'admin.settings.security.sso.test.checkWorks',
+    defaultMessage: 'Check that your SSO connection works.',
+  })
 }
 
-function friendlyStartError(error: string): string {
+function friendlyStartError(error: string, intl: IntlShape): string {
   switch (error) {
     case 'sso-not-configured':
-      return 'Add your discovery URL and client ID first.'
+      return intl.formatMessage({
+        id: 'admin.settings.security.sso.test.error.notConfigured',
+        defaultMessage: 'Add your discovery URL and client ID first.',
+      })
     case 'no-secret':
-      return 'Add your client secret first.'
+      return intl.formatMessage({
+        id: 'admin.settings.security.sso.test.error.noSecret',
+        defaultMessage: 'Add your client secret first.',
+      })
     case 'discovery-unreachable':
-      return "We couldn't reach your IdP. Check that your discovery URL is correct."
+      return intl.formatMessage({
+        id: 'admin.settings.security.sso.test.error.discoveryUnreachable',
+        defaultMessage: "We couldn't reach your IdP. Check that your discovery URL is correct.",
+      })
     default:
       return error
   }
 }
 
-const STAGE_LABELS: Record<string, string> = {
-  'state-validation': 'State validation',
-  'idp-authorize': 'IdP authorize',
-  'discovery-fetch': 'Discovery fetch',
-  'token-exchange': 'Token exchange',
-  'id-token-decode': 'ID token decode',
-  'signature-verify': 'Signature verify',
-  'claim-check': 'Claim check',
-  userinfo: 'Userinfo',
+function applyFailedMessage(intl: IntlShape): string {
+  return intl.formatMessage({
+    id: 'admin.settings.security.sso.test.applyFailed',
+    defaultMessage: 'Could not apply the change.',
+  })
+}
+
+const STAGE_LABEL_IDS: Record<string, { id: string; defaultMessage: string }> = {
+  'state-validation': {
+    id: 'admin.settings.security.sso.test.stage.stateValidation',
+    defaultMessage: 'State validation',
+  },
+  'idp-authorize': {
+    id: 'admin.settings.security.sso.test.stage.idpAuthorize',
+    defaultMessage: 'IdP authorize',
+  },
+  'discovery-fetch': {
+    id: 'admin.settings.security.sso.test.stage.discoveryFetch',
+    defaultMessage: 'Discovery fetch',
+  },
+  'token-exchange': {
+    id: 'admin.settings.security.sso.test.stage.tokenExchange',
+    defaultMessage: 'Token exchange',
+  },
+  'id-token-decode': {
+    id: 'admin.settings.security.sso.test.stage.idTokenDecode',
+    defaultMessage: 'ID token decode',
+  },
+  'signature-verify': {
+    id: 'admin.settings.security.sso.test.stage.signatureVerify',
+    defaultMessage: 'Signature verify',
+  },
+  'claim-check': {
+    id: 'admin.settings.security.sso.test.stage.claimCheck',
+    defaultMessage: 'Claim check',
+  },
+  userinfo: { id: 'admin.settings.security.sso.test.stage.userinfo', defaultMessage: 'Userinfo' },
 }
 
 function StepList({ steps }: { steps: WireResult['steps'] }) {
@@ -596,12 +720,16 @@ function TestResultPanel({
   result: WireResult
   identityMatched: boolean | undefined
 }) {
+  const intl = useOptionalIntl()
   if (result.ok) {
     return (
       <div className="rounded-md border border-success/30 bg-success/5 p-3 space-y-2">
         <div className="flex items-center gap-2 text-sm font-medium text-success">
           <CheckCircleIcon className="h-4 w-4" />
-          Sign-in works
+          {intl.formatMessage({
+            id: 'admin.settings.security.sso.test.signInWorks',
+            defaultMessage: 'Sign-in works',
+          })}
         </div>
         <StepList steps={result.steps} />
         {/* Identity is informational only — it doesn't gate anything.
@@ -609,8 +737,14 @@ function TestResultPanel({
          *  wrong account, but the SSO connection itself is verified. */}
         {identityMatched === false && result.claims.email ? (
           <div className="rounded border border-muted bg-muted/30 p-2 text-xs text-muted-foreground">
-            Tested as {result.claims.email}, a different account than yours. The connection still
-            works.
+            {intl.formatMessage(
+              {
+                id: 'admin.settings.security.sso.test.testedAs',
+                defaultMessage:
+                  'Tested as {email}, a different account than yours. The connection still works.',
+              },
+              { email: result.claims.email }
+            )}
           </div>
         ) : null}
         <ClaimList
@@ -629,7 +763,17 @@ function TestResultPanel({
     <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 space-y-2">
       <div className="flex items-center gap-2 text-sm font-medium text-destructive">
         <ExclamationTriangleIcon className="h-4 w-4" />
-        Stopped at: {STAGE_LABELS[result.stage] ?? result.stage}
+        {intl.formatMessage(
+          {
+            id: 'admin.settings.security.sso.test.stoppedAt',
+            defaultMessage: 'Stopped at: {stage}',
+          },
+          {
+            stage: STAGE_LABEL_IDS[result.stage]
+              ? intl.formatMessage(STAGE_LABEL_IDS[result.stage])
+              : result.stage,
+          }
+        )}
         {result.errorCode && (
           <code className="ml-1 text-[11px] text-muted-foreground">({result.errorCode})</code>
         )}
@@ -661,10 +805,26 @@ function ClaimList({
   tokenInfo: Record<string, unknown>
   bound: { sub?: string; email?: string; name?: string }
 }) {
+  const intl = useOptionalIntl()
   const boundFor = (key: string, value: unknown): string | null => {
-    if (key === 'sub' || value === bound.sub) return 'Account ID'
-    if (bound.email !== undefined && value === bound.email) return 'Email'
-    if (bound.name !== undefined && value === bound.name) return 'Name'
+    if (key === 'sub' || value === bound.sub) {
+      return intl.formatMessage({
+        id: 'admin.settings.security.sso.test.bound.accountId',
+        defaultMessage: 'Account ID',
+      })
+    }
+    if (bound.email !== undefined && value === bound.email) {
+      return intl.formatMessage({
+        id: 'admin.settings.security.sso.test.bound.email',
+        defaultMessage: 'Email',
+      })
+    }
+    if (bound.name !== undefined && value === bound.name) {
+      return intl.formatMessage({
+        id: 'admin.settings.security.sso.test.bound.name',
+        defaultMessage: 'Name',
+      })
+    }
     return null
   }
 
@@ -673,7 +833,13 @@ function ClaimList({
   return (
     <details className="text-xs">
       <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
-        Show the {entries.length} claims your IdP returned
+        {intl.formatMessage(
+          {
+            id: 'admin.settings.security.sso.test.showClaims',
+            defaultMessage: 'Show the {count} claims your IdP returned',
+          },
+          { count: entries.length }
+        )}
       </summary>
       <div className="mt-2 space-y-1">
         {entries.map(([key, value]) => {

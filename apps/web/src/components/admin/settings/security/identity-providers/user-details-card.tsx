@@ -23,6 +23,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useUserAttributes } from '@/lib/client/hooks/use-user-attributes-queries'
 import { settingsQueries } from '@/lib/client/queries/settings'
 import type { IdentityProvider } from '@/lib/server/domains/settings/identity-providers.service'
@@ -50,6 +51,7 @@ import { ClaimsTable, IdentitySourcesEditor } from './claims-table'
 import { Disclosure } from './disclosure'
 import { OutcomePreviewRail } from './outcome-preview-rail'
 import {
+  SOURCE_LABEL_IDS,
   SOURCE_LABELS,
   availableAddTargets,
   buildClaimsTableModel,
@@ -57,6 +59,7 @@ import {
   hasCustomProfileClaims,
   hasCustomSources,
   identityMappingIssue,
+  identityMappingIssueMessage,
   isCustomProfilePath,
   mergeClaimMapping,
   normalizeAttributeMapping,
@@ -66,7 +69,7 @@ import {
   type ClaimsTableRow,
   type PeopleDefinition,
 } from './provider-shared'
-import { grantableRoles, verifiedDomainNames } from './role-outcome'
+import { MISSING_ROLE_NOTE, grantableRoles, verifiedDomainNames } from './role-outcome'
 import { useRolesDraft } from './roles-draft-context'
 
 /** The table needs a label per attribute; the write planner needs its typed
@@ -77,13 +80,30 @@ import { useProviderSave } from './use-provider-save'
 
 export function UserDetailsCard({ provider }: { provider: IdentityProvider }) {
   const definitions = useDefinitions()
+  const intl = useOptionalIntl()
   const label = provider.label.trim()
 
   return (
     <div id="mapping" className="scroll-mt-6">
       <SettingsCard
-        title="Profile"
-        description={`What Quackback takes from ${label || 'your provider'} for each person.`}
+        title={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.userDetails.title',
+          defaultMessage: 'Profile',
+        })}
+        description={intl.formatMessage(
+          {
+            id: 'admin.settings.security.identityProviders.userDetails.description',
+            defaultMessage: 'What Quackback takes from {provider} for each person.',
+          },
+          {
+            provider:
+              label ||
+              intl.formatMessage({
+                id: 'admin.settings.security.identityProviders.userDetails.yourProvider',
+                defaultMessage: 'your provider',
+              }),
+          }
+        )}
         contentClassName="space-y-4"
       >
         {/* Keyed so a draft never carries from one provider to another. */}
@@ -244,6 +264,7 @@ function ProfileEditor({
   const { saving, saveClaimMapping } = useProviderSave(provider)
   const { openTest } = useConnectionTest(provider)
   const capture = useProviderCapture(provider)
+  const intl = useOptionalIntl()
   // Names a matched rule's custom role in the preview, or shows it missing.
   const { data: rolesData } = useQuery(settingsQueries.roles())
   // Unsaved edits on the Roles card, so the preview's Role line matches them.
@@ -314,7 +335,10 @@ function ProfileEditor({
         // This card never edits role rules; stored ones are carried through.
         acknowledgeAdminRules: true,
       },
-      'Profile saved.'
+      intl.formatMessage({
+        id: 'admin.settings.security.identityProviders.userDetails.profileSaved',
+        defaultMessage: 'Profile saved.',
+      })
     )
     if (saved && thenTest) openTest()
   }
@@ -374,7 +398,13 @@ function ProfileEditor({
         const map = (prev.map ?? []).filter((_, i) => i !== index)
         return map.length === 0 ? null : { ...prev, map }
       })
-      label = `the ${row.label} mapping`
+      label = intl.formatMessage(
+        {
+          id: 'admin.settings.security.identityProviders.userDetails.theMapping',
+          defaultMessage: 'the {label} mapping',
+        },
+        { label: row.label }
+      )
       // Put back this one row, and the section's flags if it went with it.
       undo = () =>
         updateAttributes((prev) => {
@@ -385,7 +415,24 @@ function ProfileEditor({
     } else {
       return
     }
-    toast(`Removed ${label}.`, { action: { label: 'Undo', onClick: undo } })
+    toast(
+      intl.formatMessage(
+        {
+          id: 'admin.settings.security.identityProviders.userDetails.removed',
+          defaultMessage: 'Removed {label}.',
+        },
+        { label }
+      ),
+      {
+        action: {
+          label: intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.userDetails.undo',
+            defaultMessage: 'Undo',
+          }),
+          onClick: undo,
+        },
+      }
+    )
   }
 
   const openEdit = (row: ClaimsTableRow) => {
@@ -420,15 +467,29 @@ function ProfileEditor({
   // What each profile field takes from the last test sign-in under this draft.
   const testValues = previewProfileValues(draftMapping, capture)
   const issue = identityMappingIssue(baseline)
+  // The issue helper stays plain English (tests read it directly); the card
+  // words its sentence through the descriptor this derives from it.
+  const issueMessage = issue ? identityMappingIssueMessage(issue, intl) : null
 
   return (
     <div className="space-y-5">
       {conflict && (
         <p role="status" className="text-sm font-medium text-warning">
-          This provider&apos;s profile settings changed elsewhere. Review before saving.
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.userDetails.conflict',
+            defaultMessage:
+              "This provider's profile settings changed elsewhere. Review before saving.",
+          })}
         </p>
       )}
-      {issue && <p className="text-sm font-medium text-warning">{issue}</p>}
+      {issueMessage && (
+        <p className="text-sm font-medium text-warning">
+          {intl.formatMessage(
+            { id: issueMessage.id, defaultMessage: issueMessage.defaultMessage },
+            issueMessage.values
+          )}
+        </p>
+      )}
       <ClaimsTable
         profileRows={tableModel.profile}
         additionalRows={tableModel.additional}
@@ -461,12 +522,22 @@ function ProfileEditor({
         />
         <div className="space-y-1">
           <Label htmlFor={syncId} className="cursor-pointer">
-            Update name and avatar on every sign-in
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.userDetails.syncLabel',
+              defaultMessage: 'Update name and avatar on every sign-in',
+            })}
           </Label>
           <p id={`${syncId}-note`} className="text-muted-foreground">
             {profileSync
-              ? 'Keeps profiles in step with your provider. Names or pictures someone changed in Quackback are kept.'
-              : 'Name and avatar are set when an account is created.'}
+              ? intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.userDetails.syncOn',
+                  defaultMessage:
+                    'Keeps profiles in step with your provider. Names or pictures someone changed in Quackback are kept.',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.userDetails.syncOff',
+                  defaultMessage: 'Name and avatar are set when an account is created.',
+                })}
           </p>
         </div>
       </div>
@@ -481,7 +552,10 @@ function ProfileEditor({
           disabled={saving}
         >
           <PlusIcon className="h-3.5 w-3.5" />
-          Add mapping
+          {intl.formatMessage({
+            id: 'admin.settings.security.identityProviders.claim.addTitle',
+            defaultMessage: 'Add mapping',
+          })}
         </Button>
         {customProfile && (
           <Button
@@ -491,17 +565,27 @@ function ProfileEditor({
             onClick={() => update({ profileClaims: {} })}
             disabled={saving}
           >
-            Use standard profile fields
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.userDetails.useStandardFields',
+              defaultMessage: 'Use standard profile fields',
+            })}
           </Button>
         )}
       </div>
 
       <Disclosure
-        title="Compatibility"
+        title={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.userDetails.compatibility',
+          defaultMessage: 'Compatibility',
+        })}
         defaultOpen={hasCustomSources(provider.claimMapping)}
         summary={
           hasCustomSources({ profile: { sources } })
-            ? sources.map((s) => SOURCE_LABELS[s]).join(' → ')
+            ? sources
+                .map((s) =>
+                  intl.formatMessage({ id: SOURCE_LABEL_IDS[s], defaultMessage: SOURCE_LABELS[s] })
+                )
+                .join(' → ')
             : undefined
         }
         testId="compatibility-section"
@@ -538,10 +622,18 @@ function ProfileEditor({
       {dirty && (
         <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-5">
           <Button type="button" variant="outline" size="sm" onClick={revert} disabled={saving}>
-            Cancel
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button type="button" size="sm" onClick={() => requestSave(false)} disabled={saving}>
-            {saving ? 'Saving…' : 'Save changes'}
+            {saving
+              ? intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.list.saving',
+                  defaultMessage: 'Saving…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.list.save',
+                  defaultMessage: 'Save changes',
+                })}
           </Button>
         </div>
       )}
@@ -570,12 +662,21 @@ function ProfileEditor({
           setConfirmOpen(open)
           if (!open) pendingTest.current = false
         }}
-        title="Confirm these changes"
-        confirmLabel="Save changes"
+        title={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.userDetails.confirmTitle',
+          defaultMessage: 'Confirm these changes',
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.list.save',
+          defaultMessage: 'Save changes',
+        })}
         description={
           <p className="text-sm">
-            Changing the Account ID can stop existing accounts matching and create new ones instead.
-            Existing accounts are not migrated, and the connection must be tested again.
+            {intl.formatMessage({
+              id: 'admin.settings.security.identityProviders.userDetails.confirmDescription',
+              defaultMessage:
+                'Changing the Account ID can stop existing accounts matching and create new ones instead. Existing accounts are not migrated, and the connection must be tested again.',
+            })}
           </p>
         }
         onConfirm={() => {

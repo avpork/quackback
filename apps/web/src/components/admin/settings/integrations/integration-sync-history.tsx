@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import type { IntlShape } from 'react-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowPathIcon,
@@ -22,6 +23,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { TimeAgo } from '@/components/ui/time-ago'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   listIntegrationSyncHistoryFn,
   inspectIntegrationSyncFn,
@@ -52,7 +54,33 @@ const actionLabels: Record<SyncAction, string> = {
 }
 type Cursor = { at: string; id: string }
 
+/** A message id for every hard-coded filter label, in registry order. */
+const FILTER_IDS: Record<SyncFilter, string> = {
+  all: 'admin.settings.integrations.syncHistory.filter.all',
+  attention: 'admin.settings.integrations.syncHistory.filter.attention',
+  progress: 'admin.settings.integrations.syncHistory.filter.progress',
+  successful: 'admin.settings.integrations.syncHistory.filter.successful',
+}
+
+/** A message id for every hard-coded sync action label. */
+const ACTION_IDS: Record<SyncAction, string> = {
+  retry: 'admin.settings.integrations.syncHistory.action.retry',
+  cancel: 'common.cancel',
+  reconcile: 'admin.settings.integrations.syncHistory.action.reconcile',
+  keep_remote: 'admin.settings.integrations.syncHistory.action.dismissChange',
+  link_existing: 'admin.settings.integrations.syncHistory.action.linkExisting',
+}
+
+/** A message id for every extra attempt state the shared labels do not carry. */
+const ATTEMPT_IDS: Record<string, string> = {
+  remote_succeeded: 'admin.settings.integrations.syncHistory.attempt.remoteSucceeded',
+  manually_verified: 'admin.settings.integrations.syncHistory.attempt.manuallyVerified',
+  late_result: 'admin.settings.integrations.syncHistory.attempt.lateResult',
+  interrupted: 'admin.settings.integrations.syncHistory.attempt.interrupted',
+}
+
 export function IntegrationSyncHistory({ provider }: { provider: string }) {
+  const intl = useOptionalIntl()
   const [filter, setFilter] = useState<SyncFilter>('all')
   const [cursors, setCursors] = useState<Cursor[]>([])
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -79,14 +107,32 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'integrations'] })
     },
     onError: (error) => {
-      toastError(error, 'Could not update this sync')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.settings.integrations.syncHistory.couldNotUpdate',
+          defaultMessage: 'Could not update this sync',
+        })
+      )
     },
   })
   if (history.data?.available === false) return null
   return (
-    <section aria-label="Sync history" className="space-y-4">
+    <section
+      aria-label={intl.formatMessage({
+        id: 'admin.settings.integrations.syncHistory.title',
+        defaultMessage: 'Sync history',
+      })}
+      className="space-y-4"
+    >
       <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-wrap gap-1" aria-label="Filter sync history">
+        <div
+          className="flex min-w-0 flex-1 flex-wrap gap-1"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.filterLabel',
+            defaultMessage: 'Filter sync history',
+          })}
+        >
           {filters.map(([value, label]) => (
             <Button
               key={value}
@@ -99,14 +145,17 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
                 setExpanded(null)
               }}
             >
-              {label}
+              {intl.formatMessage({ id: FILTER_IDS[value], defaultMessage: label })}
             </Button>
           ))}
         </div>
         <Button
           size="sm"
           variant="ghost"
-          aria-label="Refresh sync history"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.refresh',
+            defaultMessage: 'Refresh sync history',
+          })}
           onClick={() => void history.refetch()}
           disabled={history.isFetching}
         >
@@ -114,27 +163,49 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Activity from the last 90 days, plus unresolved syncs. Cancelling stops future attempts; it
-        does not undo changes on the platform.
+        {intl.formatMessage({
+          id: 'admin.settings.integrations.syncHistory.description',
+          defaultMessage:
+            'Activity from the last 90 days, plus unresolved syncs. Cancelling stops future attempts; it does not undo changes on the platform.',
+        })}
       </p>
       {history.isPending ? (
-        <div role="status" aria-label="Loading sync history" className="space-y-3">
+        <div
+          role="status"
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.loading',
+            defaultMessage: 'Loading sync history',
+          })}
+          className="space-y-3"
+        >
           {[0, 1, 2].map((row) => (
             <Skeleton key={row} className="h-16 w-full" />
           ))}
         </div>
       ) : history.isError ? (
         <p role="alert" className="py-8 text-sm text-destructive">
-          Could not load sync history. Try refreshing.
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.loadFailed',
+            defaultMessage: 'Could not load sync history. Try refreshing.',
+          })}
         </p>
       ) : !history.data.items.length ? (
         <EmptyState
           icon={ArrowPathIcon}
-          title="No syncs to show"
+          title={intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.emptyTitle',
+            defaultMessage: 'No syncs to show',
+          })}
           description={
             filter === 'all'
-              ? 'New integration activity will appear here.'
-              : 'No syncs match this filter.'
+              ? intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.emptyAll',
+                  defaultMessage: 'New integration activity will appear here.',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.emptyFiltered',
+                  defaultMessage: 'No syncs match this filter.',
+                })
           }
           className="py-8"
         />
@@ -158,13 +229,30 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
                       />
                     )}
                     <span className="truncate" title={item.sourceTitle ?? undefined}>
-                      {item.sourceTitle ?? 'Restricted or deleted item'}
+                      {item.sourceTitle ??
+                        intl.formatMessage({
+                          id: 'admin.settings.integrations.syncHistory.restrictedItem',
+                          defaultMessage: 'Restricted or deleted item',
+                        })}
                     </span>
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground">
-                    {item.direction === 'outbound' ? 'To platform' : 'From platform'} ·{' '}
-                    {SYNC_KIND_LABELS[item.kind] ?? 'Sync activity'} ·{' '}
-                    <TimeAgo date={item.updatedAt} />
+                    {item.direction === 'outbound'
+                      ? intl.formatMessage({
+                          id: 'admin.settings.integrations.syncHistory.toPlatform',
+                          defaultMessage: 'To platform',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.settings.integrations.syncHistory.fromPlatform',
+                          defaultMessage: 'From platform',
+                        })}{' '}
+                    ·{' '}
+                    {SYNC_KIND_LABELS[item.kind] ??
+                      intl.formatMessage({
+                        id: 'admin.settings.integrations.syncHistory.syncActivity',
+                        defaultMessage: 'Sync activity',
+                      })}{' '}
+                    · <TimeAgo date={item.updatedAt} />
                   </span>
                   {item.destinationLabel && (
                     <span
@@ -176,7 +264,10 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
                   )}
                   {item.cancelRequested && ['running', 'uncertain'].includes(item.state) && (
                     <span className="mt-1 block text-xs text-muted-foreground">
-                      Further attempts stopped
+                      {intl.formatMessage({
+                        id: 'admin.settings.integrations.syncHistory.furtherAttemptsStopped',
+                        defaultMessage: 'Further attempts stopped',
+                      })}
                     </span>
                   )}
                 </button>
@@ -206,8 +297,14 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
                         {kind === 'keep_remote' &&
                         item.direction === 'outbound' &&
                         item.kind !== 'create'
-                          ? 'Keep remote content'
-                          : actionLabels[kind]}
+                          ? intl.formatMessage({
+                              id: 'admin.settings.integrations.syncHistory.action.keepRemoteContent',
+                              defaultMessage: 'Keep remote content',
+                            })
+                          : intl.formatMessage({
+                              id: ACTION_IDS[kind],
+                              defaultMessage: actionLabels[kind],
+                            })}
                       </Button>
                     )
                   )}
@@ -226,7 +323,10 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
             disabled={!cursors.length}
             onClick={() => setCursors((c) => c.slice(0, -1))}
           >
-            Previous
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.syncHistory.previous',
+              defaultMessage: 'Previous',
+            })}
           </Button>
           <Button
             size="sm"
@@ -236,7 +336,10 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
               if (history.data?.nextCursor) setCursors((c) => [...c, history.data.nextCursor!])
             }}
           >
-            Next
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.syncHistory.next',
+              defaultMessage: 'Next',
+            })}
           </Button>
         </div>
       )}
@@ -245,6 +348,7 @@ export function IntegrationSyncHistory({ provider }: { provider: string }) {
 }
 
 function SyncDetail({ item }: { item: SyncHistoryItem }) {
+  const intl = useOptionalIntl()
   const incomingStatus = item.direction === 'inbound' && item.kind === 'status'
   const detail = useQuery({
     queryKey: ['integration-sync-detail', item.id, item.version],
@@ -266,7 +370,10 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
                 : `/admin/inbox?i=${encodeURIComponent(item.sourceId)}`
             }
           >
-            View source
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.syncHistory.viewSource',
+              defaultMessage: 'View source',
+            })}
           </a>
         )}
         {item.remoteUrl && (
@@ -276,16 +383,40 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            {item.remoteDisplayId ?? 'View remote item'}
+            {item.remoteDisplayId ??
+              intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.viewRemoteItem',
+                defaultMessage: 'View remote item',
+              })}
             <ArrowTopRightOnSquareIcon className="h-3 w-3" />
           </a>
         )}
       </div>
-      {detail.isPending && <Skeleton aria-label="Loading sync details" className="h-16 w-full" />}
-      {detail.isError && <p role="alert">Could not load details.</p>}
+      {detail.isPending && (
+        <Skeleton
+          aria-label={intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.loadingDetails',
+            defaultMessage: 'Loading sync details',
+          })}
+          className="h-16 w-full"
+        />
+      )}
+      {detail.isError && (
+        <p role="alert">
+          {intl.formatMessage({
+            id: 'admin.settings.integrations.syncHistory.detailsFailed',
+            defaultMessage: 'Could not load details.',
+          })}
+        </p>
+      )}
       {detail.data?.remote && (
         <div className="space-y-2">
-          <p className="text-xs font-medium">Current remote content</p>
+          <p className="text-xs font-medium">
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.syncHistory.currentRemoteContent',
+              defaultMessage: 'Current remote content',
+            })}
+          </p>
           {detail.data.remote.externalUrl && (
             <a
               className="text-xs underline"
@@ -293,11 +424,17 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
               target="_blank"
               rel="noopener noreferrer"
             >
-              Open on platform
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.openOnPlatform',
+                defaultMessage: 'Open on platform',
+              })}
             </a>
           )}
           <Textarea
-            aria-label="Current remote content"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.integrations.syncHistory.currentRemoteContent',
+              defaultMessage: 'Current remote content',
+            })}
             readOnly
             value={`${detail.data.remote.title}\n\n${detail.data.remote.content}`}
             className="min-h-40"
@@ -308,11 +445,29 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
             {incomingStatus
-              ? 'Received status from the platform. Review the source item and update its status manually if appropriate.'
-              : 'Proposed content. Review the remote item and apply changes there to preserve its edits.'}
+              ? intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.receivedStatus',
+                  defaultMessage:
+                    'Received status from the platform. Review the source item and update its status manually if appropriate.',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.proposedContent',
+                  defaultMessage:
+                    'Proposed content. Review the remote item and apply changes there to preserve its edits.',
+                })}
           </p>
           <Textarea
-            aria-label={incomingStatus ? 'Received platform status' : 'Proposed sync content'}
+            aria-label={
+              incomingStatus
+                ? intl.formatMessage({
+                    id: 'admin.settings.integrations.syncHistory.receivedPlatformStatus',
+                    defaultMessage: 'Received platform status',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.settings.integrations.syncHistory.proposedSyncContent',
+                    defaultMessage: 'Proposed sync content',
+                  })
+            }
             readOnly
             value={
               incomingStatus
@@ -331,11 +486,33 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
                   .writeText(
                     incomingStatus ? preview.content : `${preview.title}\n\n${preview.content}`
                   )
-                  .then(() => toast.success('Content copied'))
-                  .catch(() => toast.error('Select the content to copy it'))
+                  .then(() =>
+                    toast.success(
+                      intl.formatMessage({
+                        id: 'admin.settings.integrations.syncHistory.contentCopied',
+                        defaultMessage: 'Content copied',
+                      })
+                    )
+                  )
+                  .catch(() =>
+                    toast.error(
+                      intl.formatMessage({
+                        id: 'admin.settings.integrations.syncHistory.selectToCopy',
+                        defaultMessage: 'Select the content to copy it',
+                      })
+                    )
+                  )
             }}
           >
-            {incomingStatus ? 'Copy received status' : 'Copy proposed content'}
+            {incomingStatus
+              ? intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.copyReceivedStatus',
+                  defaultMessage: 'Copy received status',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.copyProposedContent',
+                  defaultMessage: 'Copy proposed content',
+                })}
           </Button>
         </div>
       )}
@@ -343,8 +520,14 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
         <ol className="space-y-2 text-xs text-muted-foreground">
           {detail.data.attempts.map((attempt) => (
             <li key={attempt.id}>
-              Attempt {attempt.number} · {attemptLabel(attempt.state)} ·{' '}
-              <TimeAgo date={attempt.startedAt} />
+              {intl.formatMessage(
+                {
+                  id: 'admin.settings.integrations.syncHistory.attempt',
+                  defaultMessage: 'Attempt {number}',
+                },
+                { number: attempt.number }
+              )}{' '}
+              · {attemptLabel(intl, attempt.state)} · <TimeAgo date={attempt.startedAt} />
               {attempt.error && <span className="block">{attempt.error}</span>}
             </li>
           ))}
@@ -355,13 +538,20 @@ function SyncDetail({ item }: { item: SyncHistoryItem }) {
 }
 
 function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
+  const intl = useOptionalIntl()
   const [open, setOpen] = useState(false)
   const [reference, setReference] = useState('')
   const request = useRef<{ key: string; id: string } | null>(null)
   const queryClient = useQueryClient()
   const verify = useMutation({
     mutationFn: () => verifyIntegrationSyncReferenceFn({ data: { id: item.id, reference } }),
-    onError: () => toast.error('Could not verify this item in the original destination.'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.integrations.syncHistory.verifyDestinationFailed',
+          defaultMessage: 'Could not verify this item in the original destination.',
+        })
+      ),
   })
   const link = useMutation({
     mutationFn: () => {
@@ -382,15 +572,30 @@ function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
       await queryClient.invalidateQueries({ queryKey: ['integration-sync'] })
       await queryClient.invalidateQueries({ queryKey: ['integration-sync-detail'] })
       await queryClient.invalidateQueries({ queryKey: ['admin', 'integrations'] })
-      toast.success('Remote item linked')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.settings.integrations.syncHistory.remoteItemLinked',
+          defaultMessage: 'Remote item linked',
+        })
+      )
       setOpen(false)
     },
-    onError: (error) => toastError(error, "Couldn't link the remote item"),
+    onError: (error) =>
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.settings.integrations.syncHistory.linkFailed',
+          defaultMessage: "Couldn't link the remote item",
+        })
+      ),
   })
   return (
     <>
       <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
-        Link existing item
+        {intl.formatMessage({
+          id: 'admin.settings.integrations.syncHistory.action.linkExisting',
+          defaultMessage: 'Link existing item',
+        })}
       </Button>
       <Dialog
         open={open}
@@ -400,14 +605,27 @@ function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Link existing item</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.action.linkExisting',
+                defaultMessage: 'Link existing item',
+              })}
+            </DialogTitle>
             <DialogDescription>
-              Find the item created by this sync. Verify its reference, then confirm the link to
-              avoid creating another item.
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.linkExistingDescription',
+                defaultMessage:
+                  'Find the item created by this sync. Verify its reference, then confirm the link to avoid creating another item.',
+              })}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-            <Label htmlFor={`sync-reference-${item.id}`}>Remote issue reference</Label>
+            <Label htmlFor={`sync-reference-${item.id}`}>
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.remoteIssueReference',
+                defaultMessage: 'Remote issue reference',
+              })}
+            </Label>
             <Input
               id={`sync-reference-${item.id}`}
               value={reference}
@@ -423,7 +641,10 @@ function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
               disabled={!reference.trim() || verify.isPending || link.isPending}
               onClick={() => verify.mutate()}
             >
-              Verify item
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.verifyItem',
+                defaultMessage: 'Verify item',
+              })}
             </Button>
             {verify.data && (
               <div className="space-y-2">
@@ -437,14 +658,20 @@ function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
                     rel="noopener noreferrer"
                     className="text-xs underline"
                   >
-                    Open on platform
+                    {intl.formatMessage({
+                      id: 'admin.settings.integrations.syncHistory.openOnPlatform',
+                      defaultMessage: 'Open on platform',
+                    })}
                   </a>
                 )}
               </div>
             )}
             {verify.isError && (
               <p role="alert" className="text-sm text-destructive">
-                Could not verify this item. Check the reference and try again.
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.syncHistory.verifyFailed',
+                  defaultMessage: 'Could not verify this item. Check the reference and try again.',
+                })}
               </p>
             )}
             {link.isError && (
@@ -455,10 +682,18 @@ function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
           </div>
           <DialogFooter>
             <Button variant="outline" disabled={link.isPending} onClick={() => setOpen(false)}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button disabled={!verify.data || link.isPending} onClick={() => link.mutate()}>
-              {link.isPending ? 'Linking…' : 'Confirm link'}
+              {link.isPending
+                ? intl.formatMessage({
+                    id: 'admin.settings.integrations.syncHistory.linking',
+                    defaultMessage: 'Linking…',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.settings.integrations.syncHistory.confirmLink',
+                    defaultMessage: 'Confirm link',
+                  })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -467,16 +702,23 @@ function LinkExistingSyncItem({ item }: { item: SyncHistoryItem }) {
   )
 }
 
-function attemptLabel(state: string): string {
+function attemptLabel(intl: IntlShape, state: string): string {
+  // Shared sync states stay as the API labels them; only this file's own
+  // hard-coded extras are worded here.
   if (state in SYNC_LABELS) return SYNC_LABELS[state as keyof typeof SYNC_LABELS]
-  return (
-    (
-      {
-        remote_succeeded: 'Remote change confirmed',
-        manually_verified: 'Manually linked',
-        late_result: 'Late result received',
-        interrupted: 'Interrupted',
-      } as Record<string, string>
-    )[state] ?? 'Recorded'
-  )
+  const extra = (
+    {
+      remote_succeeded: 'Remote change confirmed',
+      manually_verified: 'Manually linked',
+      late_result: 'Late result received',
+      interrupted: 'Interrupted',
+    } as Record<string, string>
+  )[state]
+  if (extra) {
+    return intl.formatMessage({ id: ATTEMPT_IDS[state]!, defaultMessage: extra })
+  }
+  return intl.formatMessage({
+    id: 'admin.settings.integrations.syncHistory.attempt.recorded',
+    defaultMessage: 'Recorded',
+  })
 }

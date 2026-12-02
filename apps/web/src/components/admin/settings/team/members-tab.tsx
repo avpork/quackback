@@ -42,6 +42,7 @@ import type { UserId, PrincipalId } from '@quackback/ids'
 import { isAdmin } from '@/lib/shared/roles'
 import { useSessionContext, useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
 import { useOpenedOnce } from '@/lib/client/hooks/use-opened-once'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 // Loads the first time it opens, not with the roster.
 const AddPeopleDialog = lazy(() =>
@@ -128,6 +129,7 @@ function SignInLabel({
   prefix?: string
   withTitle?: boolean
 }) {
+  const intl = useOptionalIntl()
   const formatDate = useLocalDateFormatter()
   const date = new Date(at)
   // Days-ago is enough granularity for a team list; the audit
@@ -135,11 +137,14 @@ function SignInLabel({
   const daysAgo = Math.floor((Date.now() - date.getTime()) / (24 * 60 * 60 * 1000))
   const label =
     daysAgo === 0
-      ? 'Today'
+      ? intl.formatMessage({ id: 'admin.team.members.today', defaultMessage: 'Today' })
       : daysAgo === 1
-        ? 'Yesterday'
+        ? intl.formatMessage({ id: 'admin.team.members.yesterday', defaultMessage: 'Yesterday' })
         : daysAgo < 30
-          ? `${daysAgo}d ago`
+          ? intl.formatMessage(
+              { id: 'admin.team.members.daysAgo', defaultMessage: '{days}d ago' },
+              { days: daysAgo }
+            )
           : formatDate(date)
   return (
     <span title={withTitle ? formatDate(date, NUMERIC_DATE_TIME) : undefined}>
@@ -177,6 +182,7 @@ function canActOnMember(
 /** The teammate roster + pending invitations (the Members tab of Members & Teams). */
 export function MembersTab({ currentMember, canManageMembers, initialSearch }: MembersTabProps) {
   const session = useSessionContext()
+  const intl = useOptionalIntl()
   const workspaceName = useWorkspaceSettings()?.name
   const teamDataQuery = useSuspenseQuery(settingsQueries.teamMembersAndInvitations())
   const { members, avatarMap, formattedInvitations, seatUsage } = teamDataQuery.data
@@ -200,10 +206,22 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
   }, [formattedInvitations])
 
   const inviteBlocked = seatInviteBlocked(seatUsage)
-  const seatLine = seatUsage?.limit != null ? `${seatUsage.used} of ${seatUsage.limit} seats` : null
+  const seatLine =
+    seatUsage?.limit != null
+      ? intl.formatMessage(
+          { id: 'admin.team.members.seatLine', defaultMessage: '{used} of {limit} seats' },
+          { used: seatUsage.used, limit: seatUsage.limit }
+        )
+      : null
   const seatDescription = seatLine
     ? inviteBlocked
-      ? `${seatLine}. Upgrade to add more people.`
+      ? intl.formatMessage(
+          {
+            id: 'admin.team.members.seatUpgrade',
+            defaultMessage: '{seatLine}. Upgrade to add more people.',
+          },
+          { seatLine }
+        )
       : seatLine
     : null
 
@@ -256,7 +274,7 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
         id: 'name',
         accessorFn: (row) =>
           `${row.type === 'member' ? row.name : row.name || ''} ${row.email || ''} ${row.role || ''}`,
-        header: 'Name',
+        header: intl.formatMessage({ id: 'admin.team.members.name', defaultMessage: 'Name' }),
         cell: ({ row }) => {
           const r = row.original
           if (r.type === 'member') {
@@ -269,7 +287,9 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                   <p className="font-medium text-foreground truncate">
                     {r.name}
                     {isCurrentUser && (
-                      <span className="ml-2 text-xs text-muted-foreground">(you)</span>
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {intl.formatMessage({ id: 'admin.team.members.you', defaultMessage: '(you)' })}
+                      </span>
                     )}
                   </p>
                   {r.email && <p className="text-sm text-muted-foreground truncate">{r.email}</p>}
@@ -289,12 +309,13 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                 <p className="font-medium text-foreground truncate">
                   {r.name || r.email}
                   <Badge variant="warning" className="ml-2">
-                    Invited
+                    {intl.formatMessage({ id: 'admin.team.members.invited', defaultMessage: 'Invited' })}
                   </Badge>
                 </p>
                 {r.name && <p className="text-sm text-muted-foreground truncate">{r.email}</p>}
                 <p className="text-xs text-muted-foreground">
-                  Sent <InviteDate date={r.lastSentAt || r.createdAt} />
+                  {intl.formatMessage({ id: 'admin.team.members.sent', defaultMessage: 'Sent' })}{' '}
+                  <InviteDate date={r.lastSentAt || r.createdAt} />
                   <span className="mx-1">&middot;</span>
                   <span className={expiry.className}>{expiry.text}</span>
                 </p>
@@ -305,7 +326,7 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
       },
       {
         id: 'role',
-        header: 'Role',
+        header: intl.formatMessage({ id: 'admin.team.members.role', defaultMessage: 'Role' }),
         meta: { className: 'w-0 whitespace-nowrap' },
         cell: ({ row }) => {
           const r = row.original
@@ -315,20 +336,32 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
       },
       {
         id: 'lastSignIn',
-        header: 'Last sign-in',
+        header: intl.formatMessage({
+          id: 'admin.team.members.lastSignIn',
+          defaultMessage: 'Last sign-in',
+        }),
         meta: { className: 'w-0 whitespace-nowrap text-xs text-muted-foreground' },
         cell: ({ row }) => {
           const r = row.original
           // Invitation rows have their own time info inline with the
           // name; skip the column.
           if (r.type !== 'member') return null
-          if (!r.lastSignInAt) return <span className="text-muted-foreground">Never</span>
+          if (!r.lastSignInAt)
+            return (
+              <span className="text-muted-foreground">
+                {intl.formatMessage({ id: 'admin.team.members.never', defaultMessage: 'Never' })}
+              </span>
+            )
           return <SignInLabel at={r.lastSignInAt} withTitle />
         },
       },
       {
         id: 'actions',
-        header: () => <span className="sr-only">Actions</span>,
+        header: () => (
+          <span className="sr-only">
+            {intl.formatMessage({ id: 'admin.team.members.actions', defaultMessage: 'Actions' })}
+          </span>
+        ),
         meta: { className: 'w-0 whitespace-nowrap' },
         cell: ({ row }) => {
           const r = row.original
@@ -356,7 +389,11 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
               <MemberActions
                 principalId={r.principalId}
                 userId={r.userId}
-                memberName={r.name || r.email || 'Unnamed'}
+                memberName={
+                  r.name ||
+                  r.email ||
+                  intl.formatMessage({ id: 'admin.team.members.unnamed', defaultMessage: 'Unnamed' })
+                }
                 memberRole={r.role as 'admin' | 'member'}
                 assignedRoleId={r.assignedRole?.id ?? null}
                 isLastAdmin={isLastAdmin && isAdmin(r.role)}
@@ -367,7 +404,7 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
         },
       },
     ],
-    [avatarMap, currentMember.id, isCurrentUserAdmin, isLastAdmin, canManageMembers]
+    [avatarMap, currentMember.id, isCurrentUserAdmin, isLastAdmin, canManageMembers, intl],
   )
 
   const table = useTable({
@@ -396,7 +433,10 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search by name, email or role…"
+            placeholder={intl.formatMessage({
+              id: 'admin.team.members.searchPlaceholder',
+              defaultMessage: 'Search by name, email or role…',
+            })}
           />
         </div>
         {seatDescription && (
@@ -404,8 +444,7 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
         )}
         {canManageMembers && (
           <Button size="sm" className="ml-auto" onClick={() => setShowAddPeople(true)}>
-            <PlusIcon className="h-4 w-4" />
-            Add people
+            {intl.formatMessage({ id: 'admin.team.members.addPeople', defaultMessage: 'Add people' })}
           </Button>
         )}
       </div>
@@ -432,7 +471,15 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                     colSpan={columns.length}
                     className="h-24 text-center text-muted-foreground"
                   >
-                    {data.length === 0 ? 'No team members yet' : 'No results found'}
+                    {data.length === 0
+                      ? intl.formatMessage({
+                          id: 'admin.team.members.empty',
+                          defaultMessage: 'No team members yet',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.team.members.noResults',
+                          defaultMessage: 'No results found',
+                        })}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -465,7 +512,15 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
         <div className="md:hidden divide-y divide-border/50">
           {table.getRowModel().rows.length === 0 ? (
             <p className="h-24 flex items-center justify-center text-muted-foreground text-sm">
-              {data.length === 0 ? 'No team members yet' : 'No results found'}
+              {data.length === 0
+                ? intl.formatMessage({
+                    id: 'admin.team.members.empty',
+                    defaultMessage: 'No team members yet',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.team.members.noResults',
+                    defaultMessage: 'No results found',
+                  })}
             </p>
           ) : (
             table.getRowModel().rows.map((row) => {
@@ -495,11 +550,19 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                           <p className="font-medium text-sm truncate">
                             {r.type === 'member' ? r.name : r.name || r.email}
                             {isCurrentUser && (
-                              <span className="ml-2 text-xs text-muted-foreground">(you)</span>
+                              <span className="ml-2 text-xs text-muted-foreground">
+                                {intl.formatMessage({
+                                  id: 'admin.team.members.you',
+                                  defaultMessage: '(you)',
+                                })}
+                              </span>
                             )}
                             {r.type === 'invitation' && (
                               <Badge variant="warning" className="ml-2">
-                                Invited
+                                {intl.formatMessage({
+                                  id: 'admin.team.members.invited',
+                                  defaultMessage: 'Invited',
+                                })}
                               </Badge>
                             )}
                           </p>
@@ -515,15 +578,28 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                     {r.type === 'member' && (
                       <p className="text-xs text-muted-foreground">
                         {r.lastSignInAt ? (
-                          <SignInLabel at={r.lastSignInAt} prefix="Last sign-in: " />
+                          <SignInLabel
+                            at={r.lastSignInAt}
+                            prefix={intl.formatMessage({
+                              id: 'admin.team.members.lastSignInPrefix',
+                              defaultMessage: 'Last sign-in: ',
+                            })}
+                          />
                         ) : (
-                          'Never signed in'
+                          intl.formatMessage({
+                            id: 'admin.team.members.neverSignedIn',
+                            defaultMessage: 'Never signed in',
+                          })
                         )}
                       </p>
                     )}
                     {r.type === 'invitation' && (
                       <p className="text-xs text-muted-foreground">
-                        Sent <InviteDate date={r.lastSentAt || r.createdAt} />
+                        {intl.formatMessage({
+                          id: 'admin.team.members.sent',
+                          defaultMessage: 'Sent',
+                        })}{' '}
+                        <InviteDate date={r.lastSentAt || r.createdAt} />
                         <span className="mx-1">&middot;</span>
                         <span className={getExpiryText(r.expiresAt).className}>
                           {getExpiryText(r.expiresAt).text}
@@ -546,7 +622,14 @@ export function MembersTab({ currentMember, canManageMembers, initialSearch }: M
                           <MemberActions
                             principalId={r.principalId}
                             userId={r.userId}
-                            memberName={r.name || r.email || 'Unnamed'}
+                            memberName={
+                              r.name ||
+                              r.email ||
+                              intl.formatMessage({
+                                id: 'admin.team.members.unnamed',
+                                defaultMessage: 'Unnamed',
+                              })
+                            }
                             memberRole={r.role as 'admin' | 'member'}
                             assignedRoleId={r.assignedRole?.id ?? null}
                             isLastAdmin={isLastAdmin && isAdmin(r.role)}

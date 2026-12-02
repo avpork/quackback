@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useIntl, type IntlShape } from 'react-intl'
+import type { IntlShape } from 'react-intl'
 import { toast } from 'sonner'
 import { ArrowPathIcon, CheckCircleIcon } from '@heroicons/react/24/solid'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useDeleteIntegration } from '@/lib/client/mutations'
 import { toastError } from '@/lib/client/error-notice'
 
@@ -86,7 +87,7 @@ export function oauthErrorMessage(
  * Returns true for three seconds after a successful connection.
  */
 export function useOAuthResult(searchParamKey: string, displayName: string): boolean {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const search = useSearch({ strict: false }) as Record<string, unknown>
   const navigate = useNavigate()
   const [showSuccess, setShowSuccess] = useState(false)
@@ -150,12 +151,22 @@ export function OAuthConnectionActions({
   getConnectUrl,
   displayName,
   disconnectDescription,
-  connectLabel = `Connect ${displayName}`,
+  connectLabel,
 }: OAuthConnectionActionsProps) {
+  const intl = useOptionalIntl()
   const deleteMutation = useDeleteIntegration()
   const showSuccess = useOAuthResult(searchParamKey, displayName)
   const [connecting, setConnecting] = useState(false)
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false)
+  const resolvedConnectLabel =
+    connectLabel ??
+    intl.formatMessage(
+      {
+        id: 'admin.settings.integrations.oauth.connectLabel',
+        defaultMessage: 'Connect {name}',
+      },
+      { name: displayName }
+    )
 
   const handleConnect = async () => {
     setConnecting(true)
@@ -163,8 +174,20 @@ export function OAuthConnectionActions({
       const url = await getConnectUrl()
       window.location.href = url
     } catch (err) {
-      console.error('Failed to get connect URL:', err)
-      toastError(err, "Couldn't start connection. Try again.")
+      console.error(
+        intl.formatMessage({
+          id: 'admin.settings.integrations.oauth.failedToGetConnectUrl',
+          defaultMessage: 'Failed to get connect URL:',
+        }),
+        err
+      )
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.settings.integrations.oauth.couldNotStart',
+          defaultMessage: "Couldn't start connection. Try again.",
+        })
+      )
       setConnecting(false)
     }
   }
@@ -181,7 +204,12 @@ export function OAuthConnectionActions({
       {showSuccess && (
         <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success">
           <CheckCircleIcon className="h-4 w-4" />
-          <span>Connected.</span>
+          <span>
+            {intl.formatMessage({
+              id: 'admin.settings.integrations.oauth.connected',
+              defaultMessage: 'Connected.',
+            })}
+          </span>
         </div>
       )}
 
@@ -191,10 +219,13 @@ export function OAuthConnectionActions({
             {connecting ? (
               <>
                 <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-                Connecting…
+                {intl.formatMessage({
+                  id: 'admin.settings.integrations.oauth.connecting',
+                  defaultMessage: 'Connecting…',
+                })}
               </>
             ) : (
-              connectLabel
+              resolvedConnectLabel
             )}
           </Button>
         )}
@@ -210,18 +241,33 @@ export function OAuthConnectionActions({
               {disconnecting ? (
                 <>
                   <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-                  Disconnecting…
+                  {intl.formatMessage({
+                    id: 'admin.settings.integrations.oauth.disconnecting',
+                    defaultMessage: 'Disconnecting…',
+                  })}
                 </>
               ) : (
-                'Disconnect'
+                intl.formatMessage({
+                  id: 'admin.settings.integrations.oauth.disconnect',
+                  defaultMessage: 'Disconnect',
+                })
               )}
             </Button>
             <ConfirmDialog
               open={disconnectDialogOpen}
               onOpenChange={setDisconnectDialogOpen}
-              title={`Disconnect ${displayName}?`}
+              title={intl.formatMessage(
+                {
+                  id: 'admin.settings.integrations.oauth.disconnectTitle',
+                  defaultMessage: 'Disconnect {name}?',
+                },
+                { name: displayName }
+              )}
               description={disconnectDescription}
-              confirmLabel="Disconnect"
+              confirmLabel={intl.formatMessage({
+                id: 'admin.settings.integrations.oauth.disconnect',
+                defaultMessage: 'Disconnect',
+              })}
               isPending={disconnecting}
               onConfirm={handleDisconnect}
             />

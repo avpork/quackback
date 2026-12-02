@@ -1,5 +1,6 @@
 import { SettingRow } from '@/components/admin/settings/setting-row'
 import { Switch } from '@/components/ui/switch'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useUpdateIntegration } from '@/lib/client/mutations'
 
 export function CustomerContextConfig({
@@ -9,13 +10,20 @@ export function CustomerContextConfig({
   integrationId: string
   enabled: boolean
 }) {
+  const intl = useOptionalIntl()
   const update = useUpdateIntegration()
   return (
     <div className="space-y-3">
       <SettingRow
-        label="Customer context"
+        label={intl.formatMessage({
+          id: 'admin.settings.integrations.customerContext.title',
+          defaultMessage: 'Customer context',
+        })}
         htmlFor={`context-${integrationId}`}
-        description="Look up customer details by email when you open customer context."
+        description={intl.formatMessage({
+          id: 'admin.settings.integrations.customerContext.description',
+          defaultMessage: 'Look up customer details by email when you open customer context.',
+        })}
         control={
           <Switch
             id={`context-${integrationId}`}
@@ -27,7 +35,11 @@ export function CustomerContextConfig({
       />
       {update.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {update.error.message || 'Failed to save changes'}
+          {update.error.message ||
+            intl.formatMessage({
+              id: 'admin.settings.integrations.customerContext.saveFailed',
+              defaultMessage: 'Failed to save changes',
+            })}
         </p>
       )}
     </div>
