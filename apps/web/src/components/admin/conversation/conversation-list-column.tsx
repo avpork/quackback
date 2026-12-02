@@ -337,6 +337,10 @@ const ConversationListHeader = memo(function ConversationListHeader({
   sort,
   onSort,
 }: ConversationListHeaderProps) {
+  // The search box's placeholder and label. Without this the header referenced an
+  // `intl` that only exists in `EmptyList` further down the file, so the inbox's
+  // search input threw on render.
+  const intl = useOptionalIntl()
   const [composeOpen, setComposeOpen] = useState(false)
   // A tickets-only workspace has no conversations to start.
   const canCompose = useSupportConversationsEnabled()

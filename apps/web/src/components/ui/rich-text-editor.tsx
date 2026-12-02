@@ -1766,6 +1766,9 @@ const EditorChrome = memo(function EditorChrome({
   onImageUpload,
   onVideoUpload,
 }: EditorChromeProps) {
+  // The image context menu's items. Missing here too: the menu referenced an `intl`
+  // that no level of this component provided, so it threw when opened.
+  const intl = useOptionalIntl()
   // Image context menu state - stores the src of the right-clicked image
   const [contextMenuImageSrc, setContextMenuImageSrc] = useState<string | null>(null)
 
