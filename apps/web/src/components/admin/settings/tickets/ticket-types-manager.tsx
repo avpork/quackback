@@ -53,6 +53,7 @@ import { ticketTypesQuery } from './queries'
 import { FieldsEditor } from './fields-editor'
 import { errorText } from '@/lib/client/error-text'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** Category presentation for the registry rows (label comes from the shared
  *  ticketTypeMessage so the inbox chips can't drift). */
