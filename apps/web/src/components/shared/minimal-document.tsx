@@ -14,6 +14,7 @@ export function MinimalDocument({ children }: Readonly<{ children: ReactNode }>)
         <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {/* The product name is a brand: it is not translated, so it has no key. */}
         <title>Quackback</title>
         <HeadContent />
       </head>

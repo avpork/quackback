@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
-import { FormattedMessage, useIntl } from 'react-intl'
 import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PortalAuthFormInline } from '@/components/auth/portal-auth-form-inline'
 import {
   OnboardingHeading,
@@ -84,7 +84,7 @@ function AccountFrame({
   /** What the screen is for, which names the browser tab. */
   purpose?: 'create' | 'signIn'
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const host = useBrowserHost()
   useSetupTitle(
     intl.formatMessage(
@@ -97,13 +97,11 @@ function AccountFrame({
     <OnboardingSplit
       panel={
         <OnboardingPreviewPanel
-          caption={
-            <FormattedMessage
-              id="onboarding.account.previewCaption"
-              defaultMessage="An example of your portal, where customers post feedback, vote and follow what you ship."
-            />
-          }
-        >
+          caption={intl.formatMessage({
+            id: 'onboarding.account.previewCaption',
+            defaultMessage:
+              'An example of your portal, where customers post feedback, vote and follow what you ship.',
+          })}        >
           <PortalPreview variant="example" name={workspaceName ?? ''} hostname={host} />
         </OnboardingPreviewPanel>
       }
@@ -209,20 +207,22 @@ function SetupInProgressStep({
   authConfig: AccountAuthConfig
   workspaceName?: string
 }) {
+  const intl = useOptionalIntl()
   return (
     <AccountFrame workspaceName={workspaceName}>
       <div className="mb-8">
         <OnboardingHeading className={SENTENCE_HEADING}>
-          <FormattedMessage
-            id="onboarding.account.inProgress.title"
-            defaultMessage="Sign in to finish setting up"
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.inProgress.title',
+            defaultMessage: 'Sign in to finish setting up',
+          })}
         </OnboardingHeading>
         <OnboardingLead>
-          <FormattedMessage
-            id="onboarding.account.inProgress.lead"
-            defaultMessage="Setup has started here. Sign in with the account you created to pick up where you left off."
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.inProgress.lead',
+            defaultMessage:
+              'Setup has started here. Sign in with the account you created to pick up where you left off.',
+          })}
         </OnboardingLead>
       </div>
       <div className={cn('max-w-[440px]', SETUP_AUTH_FORM_CLASS)}>
@@ -234,16 +234,17 @@ function SetupInProgressStep({
         />
       </div>
       <p className="mt-6 text-sm text-muted-foreground">
-        <FormattedMessage
-          id="onboarding.account.inProgress.notOwner"
-          defaultMessage="Someone else setting this up? Ask them to invite you once setup is done."
-        />
+        {intl.formatMessage({
+          id: 'onboarding.account.inProgress.notOwner',
+          defaultMessage: 'Someone else setting this up? Ask them to invite you once setup is done.',
+        })}
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
-        <FormattedMessage
-          id="onboarding.account.inProgress.restart"
-          defaultMessage="Setup started by mistake, or can't sign in? The server's operator can restart setup."
-        />
+        {intl.formatMessage({
+          id: 'onboarding.account.inProgress.restart',
+          defaultMessage:
+            "Setup started by mistake, or can't sign in? The server's operator can restart setup.",
+        })}
       </p>
     </AccountFrame>
   )
@@ -280,44 +281,43 @@ function SignInOnlyStep({
   authConfig: AccountAuthConfig
   workspaceName?: string
 }) {
+  const intl = useOptionalIntl()
   return (
     <AccountFrame workspaceName={workspaceName}>
       <div className="mb-8">
         <OnboardingHeading className={SENTENCE_HEADING}>
-          {reason === 'claimed' ? (
-            <FormattedMessage
-              id="onboarding.account.claimed.title"
-              defaultMessage="This workspace already has an owner"
-            />
-          ) : reason === 'setupComplete' ? (
-            <FormattedMessage
-              id="onboarding.account.setupComplete.title"
-              defaultMessage="This workspace is already set up"
-            />
-          ) : (
-            <FormattedMessage
-              id="onboarding.account.notOpen.title"
-              defaultMessage="Sign in to set up this workspace"
-            />
-          )}
+          {reason === 'claimed'
+            ? intl.formatMessage({
+                id: 'onboarding.account.claimed.title',
+                defaultMessage: 'This workspace already has an owner',
+              })
+            : reason === 'setupComplete'
+              ? intl.formatMessage({
+                  id: 'onboarding.account.setupComplete.title',
+                  defaultMessage: 'This workspace is already set up',
+                })
+              : intl.formatMessage({
+                  id: 'onboarding.account.notOpen.title',
+                  defaultMessage: 'Sign in to set up this workspace',
+                })}
         </OnboardingHeading>
         <OnboardingLead>
-          {reason === 'claimed' ? (
-            <FormattedMessage
-              id="onboarding.account.claimed.signIn"
-              defaultMessage="Setup belongs to an existing admin. Sign in as that admin to pick up where setup left off."
-            />
-          ) : reason === 'setupComplete' ? (
-            <FormattedMessage
-              id="onboarding.account.setupComplete.signIn"
-              defaultMessage="Sign in with an admin account."
-            />
-          ) : (
-            <FormattedMessage
-              id="onboarding.account.notOpen.signIn"
-              defaultMessage="This workspace was created for a specific account. Sign in with that account to set it up."
-            />
-          )}
+          {reason === 'claimed'
+            ? intl.formatMessage({
+                id: 'onboarding.account.claimed.signIn',
+                defaultMessage:
+                  'Setup belongs to an existing admin. Sign in as that admin to pick up where setup left off.',
+              })
+            : reason === 'setupComplete'
+              ? intl.formatMessage({
+                  id: 'onboarding.account.setupComplete.signIn',
+                  defaultMessage: 'Sign in with an admin account.',
+                })
+              : intl.formatMessage({
+                  id: 'onboarding.account.notOpen.signIn',
+                  defaultMessage:
+                    'This workspace was created for a specific account. Sign in with that account to set it up.',
+                })}
         </OnboardingLead>
       </div>
 
@@ -334,16 +334,17 @@ function SignInOnlyStep({
       </div>
 
       <p className="mt-6 text-sm text-muted-foreground">
-        <FormattedMessage
-          id="onboarding.account.claimed.notOwner"
-          defaultMessage="Not the admin? Ask them to invite you, then sign in with the account they invite."
-        />{' '}
+        {intl.formatMessage({
+          id: 'onboarding.account.claimed.notOwner',
+          defaultMessage:
+            'Not the admin? Ask them to invite you, then sign in with the account they invite.',
+        })}{' '}
         {claim.setupComplete && (
           <Link to="/" className="font-medium text-foreground hover:underline underline-offset-4">
-            <FormattedMessage
-              id="onboarding.account.claimed.requestAccess"
-              defaultMessage="Request access"
-            />
+            {intl.formatMessage({
+              id: 'onboarding.account.claimed.requestAccess',
+              defaultMessage: 'Request access',
+            })}
           </Link>
         )}
       </p>
@@ -371,7 +372,7 @@ type AdminField = 'name' | 'email' | 'password'
 const ADMIN_FIELDS: AdminField[] = ['name', 'email', 'password']
 
 function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSignIn: () => void }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [accountExists, setAccountExists] = useState(false)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -476,30 +477,36 @@ function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSig
       <SetupSteps current="account" />
       <div className="mt-8">
         <OnboardingHeading>
-          <FormattedMessage
-            id="onboarding.account.firstAdmin.title"
-            defaultMessage="Welcome to {br}Quackback"
-            values={{ br: <br /> }}
-          />
+          {intl.formatMessage(
+            {
+              id: 'onboarding.account.firstAdmin.title',
+              defaultMessage: 'Welcome to {br}Quackback',
+            },
+            { br: <br /> }
+          )}
         </OnboardingHeading>
         <OnboardingLead>
-          <FormattedMessage
-            id="onboarding.account.firstAdmin.lead"
-            defaultMessage="Start with your admin account. You’ll use it to sign in, invite your team and change any setting."
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.firstAdmin.lead',
+            defaultMessage:
+              'Start with your admin account. You’ll use it to sign in, invite your team and change any setting.',
+          })}
         </OnboardingLead>
       </div>
 
       <form onSubmit={submit} noValidate className="mt-8 flex max-w-[440px] flex-col gap-5">
         <div data-field className="flex flex-col gap-2">
           <label htmlFor="admin-name" className="text-sm font-medium">
-            <FormattedMessage id="onboarding.account.field.name" defaultMessage="Name" />
+            {intl.formatMessage({ id: 'onboarding.account.field.name', defaultMessage: 'Name' })}
           </label>
           <Input
             id="admin-name"
             value={name}
             onChange={(event) => edit('name', event.target.value, setName)}
-            placeholder="Jane Doe"
+            placeholder={intl.formatMessage({
+              id: 'portal.auth.name.placeholder',
+              defaultMessage: 'Jane Doe',
+            })}
             autoComplete="name"
             autoFocus
             aria-invalid={fieldErrors.name ? true : undefined}
@@ -511,14 +518,17 @@ function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSig
         </div>
         <div data-field className="flex flex-col gap-2">
           <label htmlFor="admin-email" className="text-sm font-medium">
-            <FormattedMessage id="onboarding.account.field.email" defaultMessage="Email" />
+            {intl.formatMessage({ id: 'onboarding.account.field.email', defaultMessage: 'Email' })}
           </label>
           <Input
             id="admin-email"
             type="email"
             value={email}
             onChange={(event) => edit('email', event.target.value, setEmail)}
-            placeholder="you@company.com"
+            placeholder={intl.formatMessage({
+              id: 'onboarding.account.field.emailPlaceholder',
+              defaultMessage: 'you@company.com',
+            })}
             autoComplete="email"
             aria-invalid={fieldErrors.email ? true : undefined}
             aria-describedby={fieldErrors.email ? 'admin-email-error' : undefined}
@@ -529,7 +539,10 @@ function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSig
         </div>
         <div data-field className="flex flex-col gap-2">
           <label htmlFor="admin-password" className="text-sm font-medium">
-            <FormattedMessage id="onboarding.account.field.password" defaultMessage="Password" />
+            {intl.formatMessage({
+              id: 'onboarding.account.field.password',
+              defaultMessage: 'Password',
+            })}
           </label>
           <div className="relative">
             <Input
@@ -568,10 +581,10 @@ function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSig
             <FieldError id="admin-password-error" message={fieldErrors.password} />
           ) : (
             <p id="admin-password-hint" className="text-xs text-muted-foreground">
-              <FormattedMessage
-                id="onboarding.account.passwordHint"
-                defaultMessage="At least 8 characters."
-              />
+              {intl.formatMessage({
+                id: 'onboarding.account.passwordHint',
+                defaultMessage: 'At least 8 characters.',
+              })}
             </p>
           )}
         </div>
@@ -590,10 +603,10 @@ function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSig
                   onClick={onSignIn}
                   className="mt-2 font-medium text-foreground underline underline-offset-4"
                 >
-                  <FormattedMessage
-                    id="onboarding.account.signInInstead"
-                    defaultMessage="Sign in instead"
-                  />
+                  {intl.formatMessage({
+                    id: 'onboarding.account.signInInstead',
+                    defaultMessage: 'Sign in instead',
+                  })}
                 </button>
               ) : null}
             </div>
@@ -609,20 +622,24 @@ function FirstAdminStep({ offerSignIn, onSignIn }: { offerSignIn: boolean; onSig
           {submitting ? (
             <>
               <ArrowPathIcon className="size-4 animate-spin motion-reduce:animate-none" />
-              <FormattedMessage
-                id="onboarding.account.creating"
-                defaultMessage="Creating account…"
-              />
+              {intl.formatMessage({
+                id: 'onboarding.account.creating',
+                defaultMessage: 'Creating account…',
+              })}
             </>
           ) : (
-            <FormattedMessage id="onboarding.account.create" defaultMessage="Create account" />
+            intl.formatMessage({
+              id: 'onboarding.account.create',
+              defaultMessage: 'Create account',
+            })
           )}
         </Button>
         <p className="text-xs text-muted-foreground">
-          <FormattedMessage
-            id="onboarding.account.firstAdmin.reassure"
-            defaultMessage="Setup takes about a minute. You can change everything later in Settings."
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.firstAdmin.reassure',
+            defaultMessage:
+              'Setup takes about a minute. You can change everything later in Settings.',
+          })}
         </p>
         {offerSignIn && <StartedSetupLink onClick={onSignIn} />}
       </form>
@@ -642,18 +659,19 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 /** The way back in for someone who already created their account here. */
 function StartedSetupLink({ onClick }: { onClick: () => void }) {
+  const intl = useOptionalIntl()
   return (
     <p className="text-sm text-muted-foreground">
-      <FormattedMessage
-        id="onboarding.account.startedSetup"
-        defaultMessage="Already started setting up?"
-      />{' '}
+      {intl.formatMessage({
+        id: 'onboarding.account.startedSetup',
+        defaultMessage: 'Already started setting up?',
+      })}{' '}
       <button
         type="button"
         onClick={onClick}
         className="font-medium text-foreground underline-offset-4 hover:underline"
       >
-        <FormattedMessage id="onboarding.account.signIn" defaultMessage="Sign in" />
+        {intl.formatMessage({ id: 'onboarding.account.signIn', defaultMessage: 'Sign in' })}
       </button>
     </p>
   )
@@ -674,18 +692,22 @@ function ReturningSignIn({
   authConfig: AccountAuthConfig
   onBack: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <AccountFrame>
       <SetupSteps current="account" />
       <div className="mt-8 mb-8">
         <OnboardingHeading>
-          <FormattedMessage id="onboarding.account.returning.title" defaultMessage="Welcome back" />
+          {intl.formatMessage({
+            id: 'onboarding.account.returning.title',
+            defaultMessage: 'Welcome back',
+          })}
         </OnboardingHeading>
         <OnboardingLead>
-          <FormattedMessage
-            id="onboarding.account.returning.lead"
-            defaultMessage="Sign in with the account you created here to finish setting up."
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.returning.lead',
+            defaultMessage: 'Sign in with the account you created here to finish setting up.',
+          })}
         </OnboardingLead>
       </div>
       <div className={cn('max-w-[440px]', SETUP_AUTH_FORM_CLASS)}>
@@ -699,10 +721,10 @@ function ReturningSignIn({
           onClick={onBack}
           className="mt-6 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
         >
-          <FormattedMessage
-            id="onboarding.account.returning.back"
-            defaultMessage="Create a new account instead"
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.returning.back',
+            defaultMessage: 'Create a new account instead',
+          })}
         </button>
       </div>
     </AccountFrame>
@@ -729,22 +751,25 @@ function MethodsStep({
   offerSignIn: boolean
   onSignIn: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <AccountFrame workspaceName={workspaceName} purpose="create">
       <SetupSteps current="account" />
       <div className="mt-8 mb-8">
         <OnboardingHeading>
-          <FormattedMessage
-            id="onboarding.account.firstAdmin.title"
-            defaultMessage="Welcome to {br}Quackback"
-            values={{ br: <br /> }}
-          />
+          {intl.formatMessage(
+            {
+              id: 'onboarding.account.firstAdmin.title',
+              defaultMessage: 'Welcome to {br}Quackback',
+            },
+            { br: <br /> }
+          )}
         </OnboardingHeading>
         <OnboardingLead>
-          <FormattedMessage
-            id="onboarding.account.methodsDescription"
-            defaultMessage="Create your admin account to set up this workspace."
-          />
+          {intl.formatMessage({
+            id: 'onboarding.account.methodsDescription',
+            defaultMessage: 'Create your admin account to set up this workspace.',
+          })}
         </OnboardingLead>
       </div>
       <div className={cn('max-w-[440px]', SETUP_AUTH_FORM_CLASS)}>
@@ -780,7 +805,7 @@ function MethodsStep({
 }
 
 function SsoStep() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [error, setError] = useState('')
   const [ssoRedirecting, setSsoRedirecting] = useState(false)
 
@@ -825,25 +850,27 @@ function SsoStep() {
   return (
     <AccountFrame>
       <OnboardingHeading>
-        <FormattedMessage
-          id="onboarding.account.firstAdmin.title"
-          defaultMessage="Welcome to {br}Quackback"
-          values={{ br: <br /> }}
-        />
+        {intl.formatMessage(
+          {
+            id: 'onboarding.account.firstAdmin.title',
+            defaultMessage: 'Welcome to {br}Quackback',
+          },
+          { br: <br /> }
+        )}
       </OnboardingHeading>
       <OnboardingLead>
-        <FormattedMessage
-          id="onboarding.account.ssoDescription"
-          defaultMessage="Continue with your company account."
-        />
+        {intl.formatMessage({
+          id: 'onboarding.account.ssoDescription',
+          defaultMessage: 'Continue with your company account.',
+        })}
       </OnboardingLead>
       <div aria-live="polite" aria-atomic="true">
         {ssoRedirecting && !error && (
           <p role="status" className="mt-4 text-sm text-muted-foreground">
-            <FormattedMessage
-              id="onboarding.account.redirecting"
-              defaultMessage="Taking you to your identity provider…"
-            />
+            {intl.formatMessage({
+              id: 'onboarding.account.redirecting',
+              defaultMessage: 'Taking you to your identity provider…',
+            })}
           </p>
         )}
         {error && (
@@ -864,18 +891,21 @@ function SsoStep() {
         {ssoRedirecting ? (
           <>
             <ArrowPathIcon className="size-4 animate-spin motion-reduce:animate-none" />
-            <FormattedMessage
-              id="onboarding.account.redirectingShort"
-              defaultMessage="Redirecting…"
-            />
+            {intl.formatMessage({
+              id: 'onboarding.account.redirectingShort',
+              defaultMessage: 'Redirecting…',
+            })}
           </>
         ) : error ? (
-          <FormattedMessage id="onboarding.account.ssoRetry" defaultMessage="Try SSO again" />
+          intl.formatMessage({
+            id: 'onboarding.account.ssoRetry',
+            defaultMessage: 'Try SSO again',
+          })
         ) : (
-          <FormattedMessage
-            id="onboarding.account.ssoContinue"
-            defaultMessage="Continue with SSO"
-          />
+          intl.formatMessage({
+            id: 'onboarding.account.ssoContinue',
+            defaultMessage: 'Continue with SSO',
+          })
         )}
       </Button>
     </AccountFrame>

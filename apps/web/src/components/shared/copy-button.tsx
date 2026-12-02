@@ -1,5 +1,6 @@
 import { CheckIcon, ClipboardDocumentIcon } from '@heroicons/react/24/solid'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useCopyToClipboard } from '@/lib/client/hooks/use-copy-to-clipboard'
 import { cn } from '@/lib/shared/utils'
 
@@ -16,9 +17,11 @@ export function CopyButton({
   variant = 'outline',
   size = 'icon',
   className,
-  'aria-label': ariaLabel = 'Copy to clipboard',
+  'aria-label': ariaLabel,
 }: CopyButtonProps) {
   const { copied, copy } = useCopyToClipboard()
+  // Optional intl: this button is rendered by tests that mount no IntlProvider.
+  const intl = useOptionalIntl()
 
   return (
     <Button
@@ -27,7 +30,13 @@ export function CopyButton({
       size={size}
       onClick={() => copy(value)}
       className={cn('shrink-0', className)}
-      aria-label={ariaLabel}
+      aria-label={
+        ariaLabel ??
+        intl.formatMessage({
+          id: 'ui.copyButton.copyToClipboard',
+          defaultMessage: 'Copy to clipboard',
+        })
+      }
     >
       {copied ? (
         <CheckIcon className="h-4 w-4 text-green-500" />

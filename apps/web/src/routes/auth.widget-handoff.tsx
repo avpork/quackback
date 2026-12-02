@@ -45,6 +45,7 @@ import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { isSafeCallbackUrl } from '@/lib/shared/routing'
 import { buildSigninRedirect } from '@/lib/shared/auth-prompt'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { UserId } from '@quackback/ids'
 
 /** Skip the portal cookie for teammates so a dashboard login is not replaced. */
@@ -366,16 +367,30 @@ export const Route = createFileRoute('/auth/widget-handoff')({
 // ---------------------------------------------------------------------------
 
 function WidgetHandoffErrorPage() {
+  const intl = useOptionalIntl()
   const data = Route.useLoaderData()
 
   return (
     <PageShell>
       <Card>
-        <h1 className="text-xl font-semibold tracking-tight">Sign-in link expired</h1>
+        <h1 className="text-xl font-semibold tracking-tight">
+          {intl.formatMessage({
+            id: 'portal.widgetHandoff.expired.title',
+            defaultMessage: 'Sign-in link expired',
+          })}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {data.status === 'error'
-            ? 'Something went wrong while processing your sign-in link. Please reopen the widget and try again.'
-            : 'This sign-in link has expired or has already been used. Please reopen the widget to get a new link.'}
+            ? intl.formatMessage({
+                id: 'portal.widgetHandoff.error.body',
+                defaultMessage:
+                  'Something went wrong while processing your sign-in link. Please reopen the widget and try again.',
+              })
+            : intl.formatMessage({
+                id: 'portal.widgetHandoff.expired.body',
+                defaultMessage:
+                  'This sign-in link has expired or has already been used. Please reopen the widget to get a new link.',
+              })}
         </p>
       </Card>
     </PageShell>

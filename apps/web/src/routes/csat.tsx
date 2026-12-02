@@ -16,6 +16,7 @@ import { CSAT_FACES } from '@/lib/shared/db-types'
 import { cn } from '@/lib/shared/utils'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** The emailed face, 1 to 5, or nothing to preselect. */
 function faceFrom(value: unknown): number | undefined {
@@ -72,6 +73,7 @@ function CsatPage() {
  *  covers the rating-then-comment follow-up, same as the widget's own
  *  two-POST CSAT flow). */
 function RateView({ token, linkedRating }: { token: string; linkedRating?: number }) {
+  const intl = useOptionalIntl()
   const [recorded, setRecorded] = useState<number | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [rateError, setRateError] = useState(false)
@@ -120,9 +122,17 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
     return (
       <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
         <div className="w-full max-w-md space-y-2 text-center">
-          <h1 className="text-xl font-semibold text-foreground">This conversation is open again</h1>
+          <h1 className="text-xl font-semibold text-foreground">
+            {intl.formatMessage({
+              id: 'portal.csat.reopened.title',
+              defaultMessage: 'This conversation is open again',
+            })}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            You can rate it once it has been resolved.
+            {intl.formatMessage({
+              id: 'portal.csat.reopened.body',
+              defaultMessage: 'You can rate it once it has been resolved.',
+            })}
           </p>
         </div>
       </div>
@@ -142,10 +152,26 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
 
         <div className="text-center space-y-2">
           <h1 className="text-xl font-semibold text-foreground">
-            {recorded ? 'Thanks for the feedback' : 'How did we do?'}
+            {recorded
+              ? intl.formatMessage({
+                  id: 'portal.csat.thanks.title',
+                  defaultMessage: 'Thanks for the feedback',
+                })
+              : intl.formatMessage({
+                  id: 'portal.csat.rate.title',
+                  defaultMessage: 'How did we do?',
+                })}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {recorded ? 'Your rating has been recorded.' : 'Tap a face to confirm your rating.'}
+            {recorded
+              ? intl.formatMessage({
+                  id: 'portal.csat.thanks.body',
+                  defaultMessage: 'Your rating has been recorded.',
+                })
+              : intl.formatMessage({
+                  id: 'portal.csat.rate.body',
+                  defaultMessage: 'Tap a face to confirm your rating.',
+                })}
           </p>
         </div>
 
@@ -160,7 +186,10 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
                     type="button"
                     disabled={submitting}
                     onClick={() => rate(rating)}
-                    aria-label={`Rate ${rating} of 5`}
+                    aria-label={intl.formatMessage(
+                      { id: 'widget.messenger.csat.rateAria', defaultMessage: 'Rate {n} of 5' },
+                      { n: rating }
+                    )}
                     className={cn(
                       'flex h-12 w-12 items-center justify-center rounded-full text-2xl transition-transform hover:scale-110 disabled:opacity-40',
                       linkedRating === rating ? 'bg-primary/10 ring-2 ring-ring' : 'hover:bg-muted'
@@ -173,7 +202,10 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
             </div>
             {rateError && (
               <p className="text-center text-sm text-red-600 dark:text-red-400">
-                Something went wrong. Please try again.
+                {intl.formatMessage({
+                  id: 'portal.auth.error.generic',
+                  defaultMessage: 'Something went wrong. Please try again.',
+                })}
               </p>
             )}
           </div>
@@ -185,12 +217,18 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               maxLength={2000}
-              placeholder="Anything you'd like to add? (optional)"
+              placeholder={intl.formatMessage({
+                id: 'portal.csat.comment.placeholder',
+                defaultMessage: "Anything you'd like to add? (optional)",
+              })}
               className="min-h-24"
             />
             {commentError && (
               <p className="text-center text-sm text-red-600 dark:text-red-400">
-                Something went wrong. Please try again.
+                {intl.formatMessage({
+                  id: 'portal.auth.error.generic',
+                  defaultMessage: 'Something went wrong. Please try again.',
+                })}
               </p>
             )}
             <div className="flex justify-center">
@@ -199,7 +237,15 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
                 onClick={submitComment}
                 disabled={!comment.trim() || submitting}
               >
-                {submitting ? 'Sending…' : 'Send comment'}
+                {submitting
+                  ? intl.formatMessage({
+                      id: 'portal.csat.comment.sending',
+                      defaultMessage: 'Sending…',
+                    })
+                  : intl.formatMessage({
+                      id: 'portal.csat.comment.send',
+                      defaultMessage: 'Send comment',
+                    })}
               </Button>
             </div>
           </div>
@@ -207,7 +253,10 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
 
         {commentSaved && (
           <p className="text-center text-sm text-muted-foreground">
-            Thanks, your comment has been added.
+            {intl.formatMessage({
+              id: 'portal.csat.comment.saved',
+              defaultMessage: 'Thanks, your comment has been added.',
+            })}
           </p>
         )}
       </div>
@@ -216,7 +265,8 @@ function RateView({ token, linkedRating }: { token: string; linkedRating?: numbe
 }
 
 function ErrorView({ error }: { error: string }) {
-  const { title, message } = getErrorContent(error)
+  const intl = useOptionalIntl()
+  const { titleId, title, messageId, message } = getErrorContent(error)
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4 bg-background">
@@ -228,25 +278,38 @@ function ErrorView({ error }: { error: string }) {
         </div>
 
         <div className="text-center space-y-2">
-          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-          <p className="text-sm text-muted-foreground">{message}</p>
+          <h1 className="text-xl font-semibold text-foreground">
+            {intl.formatMessage({ id: titleId, defaultMessage: title })}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {intl.formatMessage({ id: messageId, defaultMessage: message })}
+          </p>
         </div>
       </div>
     </div>
   )
 }
 
-function getErrorContent(error: string): { title: string; message: string } {
+function getErrorContent(error: string): {
+  titleId: string
+  title: string
+  messageId: string
+  message: string
+} {
   switch (error) {
     case 'missing':
       return {
+        titleId: 'portal.csat.error.missing.title',
         title: 'Missing Link',
+        messageId: 'portal.csat.error.missing.body',
         message: 'This link is missing some information. Please use the link from your email.',
       }
     case 'invalid':
     default:
       return {
+        titleId: 'portal.csat.error.expired.title',
         title: 'Link Expired',
+        messageId: 'portal.csat.error.expired.body',
         message: 'This rating link has expired or is no longer valid.',
       }
   }

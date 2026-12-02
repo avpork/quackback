@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { createServerOnlyFn } from '@tanstack/react-start'
 import { getRequestHeaders, setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { OriginTransferResult } from '@/lib/server/functions/origin-transfer'
 
 const searchSchema = z.object({
@@ -48,10 +49,16 @@ function OriginTransferPage() {
 }
 
 function OriginTransferContinue({ to }: { to: string }) {
+  const intl = useOptionalIntl()
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <meta httpEquiv="refresh" content={`0;url=${encodeURI(to)}`} />
-      <p className="text-sm text-muted-foreground">Continuing on this address…</p>
+      <p className="text-sm text-muted-foreground">
+        {intl.formatMessage({
+          id: 'portal.originTransfer.continuing',
+          defaultMessage: 'Continuing on this address…',
+        })}
+      </p>
       <script
         dangerouslySetInnerHTML={{ __html: `window.location.replace(${JSON.stringify(to)})` }}
       />
@@ -60,19 +67,28 @@ function OriginTransferContinue({ to }: { to: string }) {
 }
 
 function OriginTransferError() {
+  const intl = useOptionalIntl()
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center shadow-sm">
-        <h1 className="text-xl font-semibold">Session transfer expired</h1>
+        <h1 className="text-xl font-semibold">
+          {intl.formatMessage({
+            id: 'portal.originTransfer.expired.title',
+            defaultMessage: 'Session transfer expired',
+          })}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Sign in at this workspace address to continue. The old address cannot restore this
-          session.
+          {intl.formatMessage({
+            id: 'portal.originTransfer.expired.body',
+            defaultMessage:
+              'Sign in at this workspace address to continue. The old address cannot restore this session.',
+          })}
         </p>
         <Link
           to="/auth/login"
           className="mt-5 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
         >
-          Sign in
+          {intl.formatMessage({ id: 'portal.auth.signIn', defaultMessage: 'Sign in' })}
         </Link>
       </section>
     </main>

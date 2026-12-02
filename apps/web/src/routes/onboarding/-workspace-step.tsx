@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowPathIcon } from '@heroicons/react/24/solid'
-import { FormattedMessage, useIntl } from 'react-intl'
 import { toast } from 'sonner'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { GoalSelector } from '@/components/onboarding/goal-selector'
 import {
   OnboardingHeading,
@@ -76,23 +76,34 @@ export function WorkspaceStep({
 }
 
 function CloudIdentityUnavailable() {
+  const intl = useOptionalIntl()
   return (
     <OnboardingSplit
       panel={<CloudPreviewPanel name="" hostname="" />}
       footer={<SignOutButton size="sm" className="-ms-3" />}
     >
       <OnboardingHeading className="text-[30px] leading-[1.12] tracking-[-0.02em]! sm:text-[34px]">
-        Workspace details are temporarily unavailable
+        {intl.formatMessage({
+          id: 'onboarding.workspace.unavailable.title',
+          defaultMessage: 'Workspace details are temporarily unavailable',
+        })}
       </OnboardingHeading>
       <OnboardingLead>
-        Your workspace is ready, but its verified cloud identity has not arrived yet.
+        {intl.formatMessage({
+          id: 'onboarding.workspace.unavailable.lead',
+          defaultMessage:
+            'Your workspace is ready, but its verified cloud identity has not arrived yet.',
+        })}
       </OnboardingLead>
       <Button
         type="button"
         onClick={() => window.location.reload()}
         className={cn(SETUP_CTA_CLASS, 'mt-8 max-w-[440px]')}
       >
-        Retry
+        {intl.formatMessage({
+          id: 'onboarding.workspace.unavailable.retry',
+          defaultMessage: 'Retry',
+        })}
       </Button>
     </OnboardingSplit>
   )
@@ -108,14 +119,13 @@ function CloudPreviewPanel({
   hostname: string
   goals?: OnboardingOutcome[]
 }) {
+  const intl = useOptionalIntl()
   return (
     <OnboardingPreviewPanel
-      caption={
-        <FormattedMessage
-          id="onboarding.workspace.previewCaption"
-          defaultMessage="Your portal. It updates as you type and choose."
-        />
-      }
+      caption={intl.formatMessage({
+        id: 'onboarding.workspace.previewCaption',
+        defaultMessage: 'Your portal. It updates as you type and choose.',
+      })}
     >
       <PortalPreview name={name} hostname={hostname} goals={goals?.length ? goals : undefined} />
     </OnboardingPreviewPanel>
@@ -167,6 +177,7 @@ export function CloudWorkspaceDetailsForm(props: {
   )
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState('')
+  const intl = useOptionalIntl()
   const domainSuffix = platformUrlSuffix(props.identity)
 
   async function run(action: () => Promise<void>, fallback: string): Promise<void> {
@@ -187,7 +198,10 @@ export function CloudWorkspaceDetailsForm(props: {
     if (!name || !friendlyLabel) return
     void run(
       () => props.onSave({ displayName: name, platformLabel: friendlyLabel }),
-      'Could not save workspace details. Try again.'
+      intl.formatMessage({
+        id: 'onboarding.workspace.cloud.error',
+        defaultMessage: 'Could not save workspace details. Try again.',
+      })
     )
   }
 
@@ -208,18 +222,29 @@ export function CloudWorkspaceDetailsForm(props: {
       >
         <header>
           <OnboardingHeading>
-            Make this <br />
-            workspace yours
+            {intl.formatMessage(
+              {
+                id: 'onboarding.workspace.cloud.heading',
+                defaultMessage: 'Make this {br}workspace yours',
+              },
+              { br: <br /> }
+            )}
           </OnboardingHeading>
           <OnboardingLead>
-            Choose a name and the address customers will use. You can change these later in Admin
-            Settings.
+            {intl.formatMessage({
+              id: 'onboarding.workspace.cloud.lead',
+              defaultMessage:
+                'Choose a name and the address customers will use. You can change these later in Admin Settings.',
+            })}
           </OnboardingLead>
         </header>
 
         <div className="space-y-2">
           <label htmlFor="cloud-workspace-name" className="text-sm font-medium">
-            Workspace name
+            {intl.formatMessage({
+              id: 'onboarding.workspace.name',
+              defaultMessage: 'Workspace name',
+            })}
           </label>
           <Input
             id="cloud-workspace-name"
@@ -234,7 +259,10 @@ export function CloudWorkspaceDetailsForm(props: {
 
         <div className="space-y-2">
           <label htmlFor="cloud-platform-label" className="text-sm font-medium">
-            Workspace URL
+            {intl.formatMessage({
+              id: 'onboarding.workspace.cloud.urlLabel',
+              defaultMessage: 'Workspace URL',
+            })}
           </label>
           <div className="flex items-center rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring">
             <Input
@@ -246,7 +274,10 @@ export function CloudWorkspaceDetailsForm(props: {
               autoCapitalize="none"
               autoCorrect="off"
               disabled={isSaving}
-              placeholder="your-team"
+              placeholder={intl.formatMessage({
+                id: 'onboarding.workspace.cloud.urlPlaceholder',
+                defaultMessage: 'your-team',
+              })}
               required
             />
             <span className="shrink-0 pe-3 text-sm text-muted-foreground">.{domainSuffix}</span>
@@ -271,7 +302,7 @@ export function CloudWorkspaceDetailsForm(props: {
           {isSaving && (
             <ArrowPathIcon className="h-4 w-4 animate-spin motion-reduce:animate-none" />
           )}
-          Continue
+          {intl.formatMessage({ id: 'portal.auth.continue', defaultMessage: 'Continue' })}
         </Button>
       </form>
     </OnboardingSplit>
@@ -289,7 +320,7 @@ function WorkspaceNameStep({
   setupGoals?: WorkspaceSetupGoals
   adminName?: string | null
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const navigate = useNavigate()
   const host = useBrowserHost()
   const goalsManaged = isPathManagedFromBootstrap('workspace.useCase', managedFieldPaths)
@@ -417,18 +448,18 @@ function WorkspaceNameStep({
   const panel = (
     <OnboardingPreviewPanel
       caption={
-        ready ? (
-          <FormattedMessage
-            id="onboarding.workspace.previewLive"
-            defaultMessage="Your portal is live at {host}."
-            values={{ host: <span className="font-mono text-[13px]">{host}</span> }}
-          />
-        ) : (
-          <FormattedMessage
-            id="onboarding.workspace.previewCaption"
-            defaultMessage="Your portal. It updates as you type and choose."
-          />
-        )
+        ready
+          ? intl.formatMessage(
+              {
+                id: 'onboarding.workspace.previewLive',
+                defaultMessage: 'Your portal is live at {host}.',
+              },
+              { host: <span className="font-mono text-[13px]">{host}</span> }
+            )
+          : intl.formatMessage({
+              id: 'onboarding.workspace.previewCaption',
+              defaultMessage: 'Your portal. It updates as you type and choose.',
+            })
       }
     >
       {ready ? (
@@ -455,22 +486,25 @@ function WorkspaceNameStep({
       <form onSubmit={handleSubmit} className="mt-6 flex max-w-[480px] flex-1 flex-col gap-6">
         <header>
           <OnboardingHeading className="text-[34px] leading-[1.05] sm:text-[36px]">
-            <FormattedMessage
-              id="onboarding.workspace.heading"
-              defaultMessage="Name your workspace"
-            />
+            {intl.formatMessage({
+              id: 'onboarding.workspace.heading',
+              defaultMessage: 'Name your workspace',
+            })}
           </OnboardingHeading>
           <OnboardingLead className="mt-3">
-            <FormattedMessage
-              id="onboarding.workspace.lead"
-              defaultMessage="Most teams use their company or product name."
-            />
+            {intl.formatMessage({
+              id: 'onboarding.workspace.lead',
+              defaultMessage: 'Most teams use their company or product name.',
+            })}
           </OnboardingLead>
         </header>
 
         <div data-field className="flex flex-col gap-2">
           <label htmlFor="workspaceName" className="text-sm font-medium">
-            <FormattedMessage id="onboarding.workspace.name" defaultMessage="Workspace name" />
+            {intl.formatMessage({
+              id: 'onboarding.workspace.name',
+              defaultMessage: 'Workspace name',
+            })}
           </label>
           <Input
             id="workspaceName"
@@ -479,7 +513,10 @@ function WorkspaceNameStep({
               setWorkspaceName(event.target.value)
               setNameError('')
             }}
-            placeholder="Acme"
+            placeholder={intl.formatMessage({
+              id: 'onboarding.workspace.namePlaceholder',
+              defaultMessage: 'Acme',
+            })}
             autoFocus
             autoComplete="organization"
             disabled={isLoading || nameManaged}
@@ -494,17 +531,15 @@ function WorkspaceNameStep({
             </p>
           ) : (
             <p id="workspace-name-hint" className="text-xs text-muted-foreground">
-              {nameManaged ? (
-                <FormattedMessage
-                  id="onboarding.workspace.nameManaged"
-                  defaultMessage="Your workspace admin manages this name."
-                />
-              ) : (
-                <FormattedMessage
-                  id="onboarding.workspace.nameHint"
-                  defaultMessage="You can change it any time in Settings."
-                />
-              )}
+              {nameManaged
+                ? intl.formatMessage({
+                    id: 'onboarding.workspace.nameManaged',
+                    defaultMessage: 'Your workspace admin manages this name.',
+                  })
+                : intl.formatMessage({
+                    id: 'onboarding.workspace.nameHint',
+                    defaultMessage: 'You can change it any time in Settings.',
+                  })}
             </p>
           )}
         </div>
@@ -534,10 +569,10 @@ function WorkspaceNameStep({
                 className="flex flex-col items-center gap-3 rounded-lg border bg-muted/40 px-4 py-3 text-center text-sm sm:flex-row sm:justify-between sm:text-start"
               >
                 <span>
-                  <FormattedMessage
-                    id="onboarding.workspace.signedOut"
-                    defaultMessage="You were signed out. Sign in to finish setting up."
-                  />
+                  {intl.formatMessage({
+                    id: 'onboarding.workspace.signedOut',
+                    defaultMessage: 'You were signed out. Sign in to finish setting up.',
+                  })}
                 </span>
                 <Button
                   type="button"
@@ -545,7 +580,10 @@ function WorkspaceNameStep({
                   size="sm"
                   onClick={() => void navigate({ to: '/onboarding/account' })}
                 >
-                  <FormattedMessage id="onboarding.workspace.signIn" defaultMessage="Sign in" />
+                  {intl.formatMessage({
+                    id: 'onboarding.workspace.signIn',
+                    defaultMessage: 'Sign in',
+                  })}
                 </Button>
               </div>
             )}
@@ -559,13 +597,16 @@ function WorkspaceNameStep({
             {isLoading ? (
               <>
                 <ArrowPathIcon className="size-4 animate-spin motion-reduce:animate-none" />
-                <FormattedMessage id="onboarding.workspace.creating" defaultMessage="Setting up…" />
+                {intl.formatMessage({
+                  id: 'onboarding.workspace.creating',
+                  defaultMessage: 'Setting up…',
+                })}
               </>
             ) : (
-              <FormattedMessage
-                id="onboarding.workspace.create"
-                defaultMessage="Create workspace"
-              />
+              intl.formatMessage({
+                id: 'onboarding.workspace.create',
+                defaultMessage: 'Create workspace',
+              })
             )}
           </Button>
         </SetupActions>

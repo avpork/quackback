@@ -23,6 +23,8 @@ import {
   type ConsentPreset,
 } from '@/lib/shared/mcp-consent-scopes'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import { BadgeCheck, ChevronRight, ExternalLink, Globe, ShieldCheck } from 'lucide-react'
 
 export const Route = createFileRoute('/oauth/consent')({
@@ -59,10 +61,26 @@ interface OAuthClientInfo {
 }
 
 /** Where the authorization code goes, in words. */
-function redirectTargetText(target: ConsentRedirectTarget): string {
-  if (target.kind === 'web') return `Sends you back to ${target.host}`
-  if (target.kind === 'device') return 'Sends you back to an app on this device'
-  return `Sends you back to the ${target.scheme} app on this device`
+function redirectTargetText(intl: IntlShape, target: ConsentRedirectTarget): string {
+  if (target.kind === 'web') {
+    return intl.formatMessage(
+      { id: 'portal.consent.redirect.web', defaultMessage: 'Sends you back to {host}' },
+      { host: target.host }
+    )
+  }
+  if (target.kind === 'device') {
+    return intl.formatMessage({
+      id: 'portal.consent.redirect.device',
+      defaultMessage: 'Sends you back to an app on this device',
+    })
+  }
+  return intl.formatMessage(
+    {
+      id: 'portal.consent.redirect.app',
+      defaultMessage: 'Sends you back to the {scheme} app on this device',
+    },
+    { scheme: target.scheme }
+  )
 }
 
 function isSafeUrl(url: string): boolean {
@@ -91,33 +109,73 @@ function useClientInfo(clientId: string, redirectUri: string | undefined) {
   return client
 }
 
-function joinWords(words: string[]): string {
+function joinWords(intl: IntlShape, words: string[]): string {
   if (words.length <= 1) return words.join('')
-  return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+  return intl.formatMessage(
+    { id: 'portal.consent.joinWords', defaultMessage: '{head} and {last}' },
+    { head: words.slice(0, -1).join(', '), last: words[words.length - 1] }
+  )
 }
 
 /** One sentence saying what the current selection lets the client do. */
 function accessSummary(
+  intl: IntlShape,
   clientName: string,
   preset: ConsentPreset,
   levels: DomainAccessLevels
 ): string {
   if (preset === 'full') {
-    return `${clientName} can read and make changes across your workspace, including settings, up to what your role allows.`
+    return intl.formatMessage(
+      {
+        id: 'portal.consent.summary.full',
+        defaultMessage:
+          '{client} can read and make changes across your workspace, including settings, up to what your role allows.',
+      },
+      { client: clientName }
+    )
   }
   if (preset === 'read') {
-    return `${clientName} can search and read. It cannot post, reply, publish or change settings.`
+    return intl.formatMessage(
+      {
+        id: 'portal.consent.summary.read',
+        defaultMessage:
+          '{client} can search and read. It cannot post, reply, publish or change settings.',
+      },
+      { client: clientName }
+    )
   }
   const writes = ACCESS_DOMAINS.filter((d) => ['read_write', 'write'].includes(levels[d.domain]))
   const reads = ACCESS_DOMAINS.filter((d) => levels[d.domain] === 'read')
-  if (writes.length + reads.length === 0) return 'Select at least one area to continue.'
+  if (writes.length + reads.length === 0) {
+    return intl.formatMessage({
+      id: 'portal.consent.summary.none',
+      defaultMessage: 'Select at least one area to continue.',
+    })
+  }
   const parts: string[] = []
   if (writes.length > 0) {
-    parts.push(`${clientName} can change ${joinWords(writes.map((d) => d.label))}.`)
+    parts.push(
+      intl.formatMessage(
+        { id: 'portal.consent.summary.writes', defaultMessage: '{client} can change {areas}.' },
+        { client: clientName, areas: joinWords(intl, writes.map((d) => d.label)) }
+      )
+    )
   }
   if (reads.length > 0) {
+    const areas = joinWords(intl, reads.map((d) => d.label))
     parts.push(
-      `${writes.length > 0 ? 'It' : clientName} can only read ${joinWords(reads.map((d) => d.label))}.`
+      writes.length > 0
+        ? intl.formatMessage(
+            { id: 'portal.consent.summary.readsOnly', defaultMessage: 'It can only read {areas}.' },
+            { areas }
+          )
+        : intl.formatMessage(
+            {
+              id: 'portal.consent.summary.reads',
+              defaultMessage: '{client} can only read {areas}.',
+            },
+            { client: clientName, areas }
+          )
     )
   }
   return parts.join(' ')
@@ -140,6 +198,7 @@ function AccessChoice({
   disabled?: boolean
   onSelect: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <label
       className={cn(
@@ -162,7 +221,12 @@ function AccessChoice({
         <span className="flex items-center gap-2 text-sm font-medium">
           {title}
           {recommended && (
-            <span className="text-[11px] font-medium text-muted-foreground">Recommended</span>
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {intl.formatMessage({
+                id: 'portal.consent.recommended',
+                defaultMessage: 'Recommended',
+              })}
+            </span>
           )}
         </span>
         <span className="block text-xs text-muted-foreground">{description}</span>
@@ -172,6 +236,7 @@ function AccessChoice({
 }
 
 function ConsentPage() {
+  const intl = useOptionalIntl()
   // Posted back unchanged on submit: Better Auth checks its signature.
   const oauthQuery = consentQueryFromSearch(Route.useSearch())
   const search = consentQueryFields(oauthQuery)
@@ -195,7 +260,9 @@ function ConsentPage() {
   const [submitting, setSubmitting] = useState<'accept' | 'deny' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const clientName = client?.client_name || 'An application'
+  const clientName =
+    client?.client_name ||
+    intl.formatMessage({ id: 'oauthDevice.unnamedClient', defaultMessage: 'An application' })
   // A self-registered client's link is never shown: it chose it freely, so it
   // could point at anyone. No client's logo is shown: loading it from the
   // client's host would tell that host who is consenting and when, and the
@@ -246,7 +313,12 @@ function ConsentPage() {
       }
     } catch {
       setSubmitting(null)
-      setError('Something went wrong. Please try again.')
+      setError(
+        intl.formatMessage({
+          id: 'portal.auth.error.generic',
+          defaultMessage: 'Something went wrong. Please try again.',
+        })
+      )
     }
   }
 
@@ -277,7 +349,7 @@ function ConsentPage() {
           {verifiedHost ? (
             <p className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
               <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-              Verified:{' '}
+              {intl.formatMessage({ id: 'portal.consent.verified', defaultMessage: 'Verified:' })}{' '}
               {verifiedLink ? (
                 <a
                   href={verifiedLink}
@@ -294,35 +366,75 @@ function ConsentPage() {
             </p>
           ) : (
             <p className="rounded-full border border-border/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-              Unverified app
+              {intl.formatMessage({
+                id: 'portal.consent.unverifiedApp',
+                defaultMessage: 'Unverified app',
+              })}
             </p>
           )}
 
           <p className="text-sm text-muted-foreground">
-            wants to access {workspaceName ?? 'your account'}
+            {intl.formatMessage(
+              {
+                id: 'portal.consent.wantsToAccess',
+                defaultMessage: 'wants to access {target}',
+              },
+              {
+                target:
+                  workspaceName ??
+                  intl.formatMessage({
+                    id: 'portal.consent.yourAccount',
+                    defaultMessage: 'your account',
+                  }),
+              }
+            )}
           </p>
 
           {(!verifiedHost || redirectTarget) && (
             <p className="text-xs text-muted-foreground/70">
-              {!verifiedHost && <>This app chose its own name, so it may not be who it says. </>}
-              {redirectTarget && <>{redirectTargetText(redirectTarget)}.</>}
+              {!verifiedHost && (
+                <>
+                  {intl.formatMessage({
+                    id: 'portal.consent.selfNamed',
+                    defaultMessage: 'This app chose its own name, so it may not be who it says.',
+                  })}{' '}
+                </>
+              )}
+              {redirectTarget && <>{redirectTargetText(intl, redirectTarget)}.</>}
             </p>
           )}
 
           {codeStaysOnDevice && (
             <p className="text-xs text-muted-foreground/70">
-              Only continue if you started this from an app on this device yourself.
+              {intl.formatMessage({
+                id: 'portal.consent.deviceWarning',
+                defaultMessage:
+                  'Only continue if you started this from an app on this device yourself.',
+              })}
             </p>
           )}
         </div>
 
         <div className="space-y-3">
-          <div role="radiogroup" aria-label="Access level" className="space-y-2">
+          <div
+            role="radiogroup"
+            aria-label={intl.formatMessage({
+              id: 'portal.consent.accessLevel',
+              defaultMessage: 'Access level',
+            })}
+            className="space-y-2"
+          >
             <AccessChoice
               value="full"
               selected={preset === 'full'}
-              title="Full access"
-              description="Read and make changes, up to what your role allows"
+              title={intl.formatMessage({
+                id: 'portal.consent.full.title',
+                defaultMessage: 'Full access',
+              })}
+              description={intl.formatMessage({
+                id: 'portal.consent.full.description',
+                defaultMessage: 'Read and make changes, up to what your role allows',
+              })}
               recommended
               disabled={submitting !== null}
               onSelect={() => setLevels(consentPresetLevels('full'))}
@@ -330,8 +442,14 @@ function ConsentPage() {
             <AccessChoice
               value="read"
               selected={preset === 'read'}
-              title="Read only"
-              description="Search and look things up. No changes."
+              title={intl.formatMessage({
+                id: 'portal.consent.read.title',
+                defaultMessage: 'Read only',
+              })}
+              description={intl.formatMessage({
+                id: 'portal.consent.read.description',
+                defaultMessage: 'Search and look things up. No changes.',
+              })}
               disabled={submitting !== null}
               onSelect={() => setLevels(consentPresetLevels('read'))}
             />
@@ -339,8 +457,14 @@ function ConsentPage() {
               <AccessChoice
                 value="custom"
                 selected
-                title="Custom"
-                description="Your own selection below"
+                title={intl.formatMessage({
+                  id: 'portal.consent.custom.title',
+                  defaultMessage: 'Custom',
+                })}
+                description={intl.formatMessage({
+                  id: 'portal.consent.custom.description',
+                  defaultMessage: 'Your own selection below',
+                })}
                 disabled={submitting !== null}
                 onSelect={() => {}}
               />
@@ -358,7 +482,10 @@ function ConsentPage() {
               className={cn('h-3.5 w-3.5 transition-transform', showDetail && 'rotate-90')}
               aria-hidden
             />
-            Choose what {clientName} can access
+            {intl.formatMessage(
+              { id: 'portal.consent.chooseAccess', defaultMessage: 'Choose what {client} can access' },
+              { client: clientName }
+            )}
           </button>
 
           {showDetail && (
@@ -374,23 +501,37 @@ function ConsentPage() {
               />
               <div className="flex items-center justify-between px-4 py-3 border-t border-border/30">
                 <div className="min-w-0 pr-4">
-                  <p className="text-sm font-medium">Stay signed in</p>
+                  <p className="text-sm font-medium">
+                    {intl.formatMessage({
+                      id: 'oauthDevice.ready.stayTitle',
+                      defaultMessage: 'Stay signed in',
+                    })}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    Let {clientName} refresh access without asking again
+                    {intl.formatMessage(
+                      {
+                        id: 'oauthDevice.ready.stayHint',
+                        defaultMessage: 'Let {client} refresh access without asking again',
+                      },
+                      { client: clientName }
+                    )}
                   </p>
                 </div>
                 <Switch
                   checked={offlineAccess}
                   onCheckedChange={setOfflineAccess}
                   disabled={submitting !== null}
-                  aria-label="Stay signed in"
+                  aria-label={intl.formatMessage({
+                    id: 'oauthDevice.ready.stayTitle',
+                    defaultMessage: 'Stay signed in',
+                  })}
                 />
               </div>
             </div>
           )}
 
           <p className="text-xs text-muted-foreground px-1" aria-live="polite">
-            {accessSummary(clientName, preset, levels)}
+            {accessSummary(intl, clientName, preset, levels)}
           </p>
         </div>
 
@@ -409,7 +550,12 @@ function ConsentPage() {
               disabled={submitting !== null}
               onClick={() => handleConsent(false)}
             >
-              {submitting === 'deny' ? 'Denying...' : 'Deny'}
+              {submitting === 'deny'
+                ? intl.formatMessage({
+                    id: 'oauthDevice.ready.denying',
+                    defaultMessage: 'Denying...',
+                  })
+                : intl.formatMessage({ id: 'oauthDevice.ready.deny', defaultMessage: 'Deny' })}
             </Button>
             <Button
               size="lg"
@@ -417,14 +563,31 @@ function ConsentPage() {
               disabled={submitting !== null || !canAuthorize}
               onClick={() => handleConsent(true)}
             >
-              {submitting === 'accept' ? 'Authorizing...' : 'Authorize'}
+              {submitting === 'accept'
+                ? intl.formatMessage({
+                    id: 'portal.consent.authorizing',
+                    defaultMessage: 'Authorizing...',
+                  })
+                : intl.formatMessage({
+                    id: 'portal.consent.authorize',
+                    defaultMessage: 'Authorize',
+                  })}
             </Button>
           </div>
 
           <div className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground/60">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             <p>
-              {signedInAs ? `Signed in as ${signedInAs}. ` : ''}Revoke any time in account settings
+              {signedInAs
+                ? intl.formatMessage(
+                    { id: 'portal.consent.signedInAs', defaultMessage: 'Signed in as {email}.' },
+                    { email: signedInAs }
+                  ) + ' '
+                : ''}
+              {intl.formatMessage({
+                id: 'oauthDevice.ready.revoke',
+                defaultMessage: 'Revoke any time in account settings',
+              })}
             </p>
           </div>
 
@@ -434,7 +597,10 @@ function ConsentPage() {
             if (!hasTos && !hasPolicy) return null
             return (
               <p className="text-center text-xs text-muted-foreground/60">
-                {'By authorizing, you agree to '}
+                {intl.formatMessage({
+                  id: 'portal.consent.agreePrefix',
+                  defaultMessage: 'By authorizing, you agree to',
+                })}{' '}
                 {hasTos && (
                   <a
                     href={client.tos_uri!}
@@ -442,10 +608,15 @@ function ConsentPage() {
                     rel="noopener noreferrer"
                     className="underline hover:text-muted-foreground transition-colors"
                   >
-                    Terms of Service
+                    {intl.formatMessage({
+                      id: 'portal.consent.termsOfService',
+                      defaultMessage: 'Terms of Service',
+                    })}
                   </a>
                 )}
-                {hasTos && hasPolicy && ' and '}
+                {hasTos &&
+                  hasPolicy &&
+                  intl.formatMessage({ id: 'portal.consent.and', defaultMessage: 'and' })}{' '}
                 {hasPolicy && (
                   <a
                     href={client.policy_uri!}
@@ -453,7 +624,10 @@ function ConsentPage() {
                     rel="noopener noreferrer"
                     className="underline hover:text-muted-foreground transition-colors"
                   >
-                    Privacy Policy
+                    {intl.formatMessage({
+                      id: 'portal.consent.privacyPolicy',
+                      defaultMessage: 'Privacy Policy',
+                    })}
                   </a>
                 )}
                 .

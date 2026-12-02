@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { createServerOnlyFn } from '@tanstack/react-start'
 import { getRequestHeaders, setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { OriginTransferResult } from '@/lib/server/functions/origin-transfer'
 
 const searchSchema = z.object({
@@ -46,10 +47,16 @@ function OpenHandoffPage() {
 }
 
 function HandoffContinue({ to }: { to: string }) {
+  const intl = useOptionalIntl()
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <meta httpEquiv="refresh" content={`0;url=${encodeURI(to)}`} />
-      <p className="text-sm text-muted-foreground">Opening your workspace…</p>
+      <p className="text-sm text-muted-foreground">
+        {intl.formatMessage({
+          id: 'portal.handoff.opening',
+          defaultMessage: 'Opening your workspace…',
+        })}
+      </p>
       <script
         dangerouslySetInnerHTML={{ __html: `window.location.replace(${JSON.stringify(to)})` }}
       />
@@ -58,18 +65,28 @@ function HandoffContinue({ to }: { to: string }) {
 }
 
 function OpenHandoffError() {
+  const intl = useOptionalIntl()
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <section className="w-full max-w-md rounded-xl border bg-card p-6 text-center shadow-sm">
-        <h1 className="text-xl font-semibold">This sign-in link is no longer valid</h1>
+        <h1 className="text-xl font-semibold">
+          {intl.formatMessage({
+            id: 'portal.handoff.expired.title',
+            defaultMessage: 'This sign-in link is no longer valid',
+          })}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          It may have been used already or expired. Open the workspace again from the control plane.
+          {intl.formatMessage({
+            id: 'portal.handoff.expired.body',
+            defaultMessage:
+              'It may have been used already or expired. Open the workspace again from the control plane.',
+          })}
         </p>
         <Link
           to="/auth/login"
           className="mt-5 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
         >
-          Sign in
+          {intl.formatMessage({ id: 'portal.auth.signIn', defaultMessage: 'Sign in' })}
         </Link>
       </section>
     </main>

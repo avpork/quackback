@@ -1,5 +1,4 @@
 import { type CSSProperties, type ReactNode } from 'react'
-import { FormattedMessage } from 'react-intl'
 import { useQuery } from '@tanstack/react-query'
 import { LocalDate } from '@/components/ui/local-date'
 import { ChevronUpIcon } from '@heroicons/react/24/solid'
@@ -7,6 +6,7 @@ import type { PostId } from '@quackback/ids'
 import { Avatar } from '@/components/ui/avatar'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TimeAgo } from '@/components/ui/time-ago'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { getEmbedPreviewFn } from '@/lib/server/functions/embeds'
 import { usePostVote } from '@/lib/client/hooks/use-post-vote'
 import { priorityMeta } from '@/lib/shared/conversation/priority-meta'
@@ -173,6 +173,9 @@ export function QuackbackEmbedCard({
    */
   getAuthHeaders?: () => Record<string, string>
 }) {
+  // Optional intl: the embed card renders wherever it is pasted, including
+  // tests that mount no IntlProvider.
+  const intl = useOptionalIntl()
   const { data, isLoading } = useQuery({
     queryKey: ['embed', kind, id],
     queryFn: () =>
@@ -200,27 +203,25 @@ export function QuackbackEmbedCard({
   if ('unavailable' in data) {
     return (
       <div className={`${shellCls} px-3 py-2.5 text-xs text-muted-foreground`}>
-        {kind === 'post' ? (
-          <FormattedMessage
-            id="ui.embedCard.unavailable.post"
-            defaultMessage="This post is unavailable"
-          />
-        ) : kind === 'article' ? (
-          <FormattedMessage
-            id="ui.embedCard.unavailable.article"
-            defaultMessage="This article is unavailable"
-          />
-        ) : kind === 'ticket' ? (
-          <FormattedMessage
-            id="ui.embedCard.unavailable.ticket"
-            defaultMessage="This ticket is unavailable"
-          />
-        ) : (
-          <FormattedMessage
-            id="ui.embedCard.unavailable.update"
-            defaultMessage="This update is unavailable"
-          />
-        )}
+        {kind === 'post'
+          ? intl.formatMessage({
+              id: 'ui.embedCard.unavailable.post',
+              defaultMessage: 'This post is unavailable',
+            })
+          : kind === 'article'
+            ? intl.formatMessage({
+                id: 'ui.embedCard.unavailable.article',
+                defaultMessage: 'This article is unavailable',
+              })
+            : kind === 'ticket'
+              ? intl.formatMessage({
+                  id: 'ui.embedCard.unavailable.ticket',
+                  defaultMessage: 'This ticket is unavailable',
+                })
+              : intl.formatMessage({
+                  id: 'ui.embedCard.unavailable.update',
+                  defaultMessage: 'This update is unavailable',
+                })}
       </div>
     )
   }
@@ -277,7 +278,10 @@ export function QuackbackEmbedCard({
             />
             <span className="truncate">
               {data.authorName ?? (
-                <FormattedMessage id="ui.embedCard.anonymous" defaultMessage="Anonymous" />
+                intl.formatMessage({
+                    id: 'ui.embedCard.anonymous',
+                    defaultMessage: 'Anonymous',
+                  })
               )}
             </span>
             {data.createdAt && (
@@ -308,7 +312,7 @@ export function QuackbackEmbedCard({
     const articleInner = (
       <div className="p-3">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          <FormattedMessage id="ui.embedCard.article" defaultMessage="Help article" />
+          {intl.formatMessage({ id: 'ui.embedCard.article', defaultMessage: 'Help article' })}
         </p>
         <h3 className="mt-0.5 line-clamp-1 text-sm font-semibold text-foreground">{data.title}</h3>
         {data.excerpt && (
@@ -334,7 +338,7 @@ export function QuackbackEmbedCard({
       <div className="p-3">
         <div className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <span>
-            <FormattedMessage id="ui.embedCard.ticket" defaultMessage="Support ticket" />
+            {intl.formatMessage({ id: 'ui.embedCard.ticket', defaultMessage: 'Support ticket' })}
           </span>
           <span className="text-muted-foreground">·</span>
           <span className="font-mono normal-case tracking-normal">{data.reference}</span>
@@ -378,7 +382,7 @@ export function QuackbackEmbedCard({
   const changelogInner = (
     <div className="p-3">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        <FormattedMessage id="ui.embedCard.changelog" defaultMessage="Changelog" />
+        {intl.formatMessage({ id: 'ui.embedCard.changelog', defaultMessage: 'Changelog' })}
       </p>
       <h3 className="mt-0.5 line-clamp-1 text-sm font-semibold text-foreground">{data.title}</h3>
       {data.publishedAt && (

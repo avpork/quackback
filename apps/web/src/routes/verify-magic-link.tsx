@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useState, useEffect } from 'react'
 import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { getInviteBrandingFn } from '@/lib/server/functions/invitations'
 import { parseInvitationId } from '@/lib/shared/parse-invitation-id'
 
@@ -22,20 +23,32 @@ export const Route = createFileRoute('/verify-magic-link')({
 })
 
 function VerifyMagicLinkPage() {
+  const intl = useOptionalIntl()
   const { token, callbackURL, errorCallbackURL } = Route.useSearch()
 
   if (!token) {
     return (
       <PageShell>
         <Card>
-          <div className="text-destructive text-xl font-medium tracking-tight">Invalid link</div>
+          <div className="text-destructive text-xl font-medium tracking-tight">
+            {intl.formatMessage({
+              id: 'portal.magicLink.invalid.title',
+              defaultMessage: 'Invalid link',
+            })}
+          </div>
           <p className="mt-2 text-muted-foreground">
-            This verification link is invalid or incomplete. Please check the link in your email and
-            try again.
+            {intl.formatMessage({
+              id: 'portal.magicLink.invalid.body',
+              defaultMessage:
+                'This verification link is invalid or incomplete. Please check the link in your email and try again.',
+            })}
           </p>
           <a href="/" className="mt-6 block">
             <Button variant="outline" className="w-full h-11">
-              Go to Home
+              {intl.formatMessage({
+                id: 'portal.completeSignup.goHome',
+                defaultMessage: 'Go to Home',
+              })}
             </Button>
           </a>
         </Card>
@@ -78,6 +91,7 @@ function InvitationVerifyPage({
 }) {
   const [branding, setBranding] = useState<InviteBranding | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const intl = useOptionalIntl()
 
   useEffect(() => {
     getInviteBrandingFn({ data: invitationId })
@@ -101,28 +115,61 @@ function InvitationVerifyPage({
           <>
             <WorkspaceIdentity branding={branding} />
             <div className="mt-6 mb-6 h-px bg-border/50" />
-            <h1 className="text-2xl font-bold tracking-tight">You're invited!</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {intl.formatMessage({
+                id: 'portal.magicLink.invited.title',
+                defaultMessage: "You're invited!",
+              })}
+            </h1>
             <p className="mt-2 text-muted-foreground">
               {branding.inviterName
-                ? `${branding.inviterName} invited you to join ${branding.workspaceName}.`
-                : `You've been invited to join ${branding.workspaceName}.`}
+                ? intl.formatMessage(
+                    {
+                      id: 'portal.magicLink.invited.namedBody',
+                      defaultMessage: '{inviter} invited you to join {workspace}.',
+                    },
+                    { inviter: branding.inviterName, workspace: branding.workspaceName }
+                  )
+                : intl.formatMessage(
+                    {
+                      id: 'portal.magicLink.invited.body',
+                      defaultMessage: "You've been invited to join {workspace}.",
+                    },
+                    { workspace: branding.workspaceName }
+                  )}
             </p>
           </>
         ) : (
           <>
             <div className="h-8" />
-            <h1 className="text-2xl font-bold tracking-tight">You're invited!</h1>
-            <p className="mt-2 text-muted-foreground">Loading invitation details...</p>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {intl.formatMessage({
+                id: 'portal.magicLink.invited.title',
+                defaultMessage: "You're invited!",
+              })}
+            </h1>
+            <p className="mt-2 text-muted-foreground">
+              {intl.formatMessage({
+                id: 'portal.magicLink.invited.loading',
+                defaultMessage: 'Loading invitation details...',
+              })}
+            </p>
           </>
         )}
         <Button onClick={handleAccept} disabled={isLoading} className="mt-6 w-full h-11">
           {isLoading ? (
             <>
               <ArrowPathIcon className="mr-2 h-4 w-4 animate-spin" />
-              Setting up...
+              {intl.formatMessage({
+                id: 'portal.magicLink.settingUp',
+                defaultMessage: 'Setting up...',
+              })}
             </>
           ) : (
-            'Accept invitation'
+            intl.formatMessage({
+              id: 'portal.magicLink.accept',
+              defaultMessage: 'Accept invitation',
+            })
           )}
         </Button>
       </Card>
@@ -170,6 +217,7 @@ function GenericVerifyPage({
   // gives the user a competing CTA most never need. 5s is long
   // enough for the happy path to leave the page.
   const [showContinue, setShowContinue] = useState(false)
+  const intl = useOptionalIntl()
   useEffect(() => {
     const t = window.setTimeout(() => setShowContinue(true), 5_000)
     return () => window.clearTimeout(t)
@@ -187,7 +235,7 @@ function GenericVerifyPage({
   const continueLink = (
     <a href={fallbackHref} className="mt-6 inline-block">
       <Button variant="outline" className="h-11">
-        Continue
+        {intl.formatMessage({ id: 'portal.auth.continue', defaultMessage: 'Continue' })}
       </Button>
     </a>
   )
@@ -197,9 +245,19 @@ function GenericVerifyPage({
       <Card>
         <div className="flex items-center justify-center gap-2">
           <ArrowPathIcon className="h-5 w-5 animate-spin text-primary" aria-hidden />
-          <h1 className="text-2xl font-bold tracking-tight">Signing you in&hellip;</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {intl.formatMessage({
+              id: 'portal.auth.sso.redirecting',
+              defaultMessage: 'Signing you in…',
+            })}
+          </h1>
         </div>
-        <p className="mt-2 text-muted-foreground">Hang tight, this only takes a moment.</p>
+        <p className="mt-2 text-muted-foreground">
+          {intl.formatMessage({
+            id: 'portal.magicLink.hangTight',
+            defaultMessage: 'Hang tight, this only takes a moment.',
+          })}
+        </p>
         {showContinue && continueLink}
         <noscript>{continueLink}</noscript>
       </Card>

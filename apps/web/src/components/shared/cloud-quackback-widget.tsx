@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { isSyntheticAnonEmail } from '@/lib/shared/anonymous-email'
 import { useCloudEnabled, useSessionContext } from '@/lib/client/hooks/use-root-context'
 
@@ -37,7 +37,9 @@ export function openHelpLauncher() {
  */
 export function CloudQuackbackWidget({ launcherHidden = false }: { launcherHidden?: boolean }) {
   const cloudEnabled = useCloudEnabled()
-  const { locale } = useIntl()
+  // Optional intl: this widget boots wherever an admin page renders it, and its
+  // own tests mount a provider, but a bare mount must not throw.
+  const { locale } = useOptionalIntl()
   const session = useSessionContext()
   const booted = useRef(false)
   const hidden = useRef(false)

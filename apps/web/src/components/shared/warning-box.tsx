@@ -6,12 +6,12 @@ const variants = {
   destructive: {
     container: 'bg-destructive/10 border-destructive/20',
     icon: 'text-destructive',
-    title: 'text-destructive',
+    titleClass: 'text-destructive',
   },
   warning: {
     container: 'bg-amber-500/10 border-amber-500/20',
     icon: 'text-amber-600',
-    title: 'text-amber-800 dark:text-amber-200',
+    titleClass: 'text-amber-800 dark:text-amber-200',
   },
 } as const
 
@@ -39,7 +39,7 @@ export function WarningBox({
     >
       <Icon className={cn('h-5 w-5 shrink-0 mt-0.5', styles.icon)} />
       <div className="text-sm">
-        <p className={cn('font-medium', styles.title)}>{title}</p>
+        <p className={cn('font-medium', styles.titleClass)}>{title}</p>
         {description && <p className="text-muted-foreground mt-1">{description}</p>}
       </div>
     </div>

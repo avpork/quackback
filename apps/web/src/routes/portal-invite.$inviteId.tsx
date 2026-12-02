@@ -15,6 +15,7 @@
  *   5. Any other status → return it so the component renders a message.
  */
 import { createFileRoute, isRedirect, redirect } from '@tanstack/react-router'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   acceptPortalInviteFn,
   type AcceptPortalInviteResult,
@@ -79,21 +80,29 @@ export const Route = createFileRoute('/portal-invite/$inviteId')({
 // ---------------------------------------------------------------------------
 
 function PortalInvitePage() {
+  const intl = useOptionalIntl()
   const data = Route.useLoaderData()
   const { inviteId } = Route.useParams()
 
-  const { title, body } = getMessage(data.status, inviteId)
+  const message = getMessage(data.status, inviteId)
 
   return (
     <PageShell>
       <Card>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+        <h1 className="text-xl font-semibold tracking-tight">
+          {intl.formatMessage({ id: message.titleId, defaultMessage: message.title })}
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          {intl.formatMessage({ id: message.bodyId, defaultMessage: message.body })}
+        </p>
         <a
           href="/"
           className="mt-6 inline-block text-sm font-medium text-primary hover:underline underline-offset-4"
         >
-          Go to portal
+          {intl.formatMessage({
+            id: 'portal.portalInvite.goToPortal',
+            defaultMessage: 'Go to portal',
+          })}
         </a>
       </Card>
     </PageShell>
@@ -103,41 +112,55 @@ function PortalInvitePage() {
 function getMessage(
   status: LoaderData['status'],
   _inviteId: string
-): { title: string; body: string } {
+): { titleId: string; title: string; bodyId: string; body: string } {
   switch (status) {
     case 'canceled':
       return {
+        titleId: 'portal.portalInvite.revoked.title',
         title: 'Invite revoked',
+        bodyId: 'portal.portalInvite.revoked.body',
         body: 'This invitation has been revoked. Please ask the workspace admin to send a new one.',
       }
     case 'expired':
       return {
+        titleId: 'portal.portalInvite.expired.title',
         title: 'Invite expired',
+        bodyId: 'portal.portalInvite.expired.body',
         body: 'This invitation has expired. Please ask the workspace admin to resend it.',
       }
     case 'mismatch':
       return {
+        titleId: 'portal.portalInvite.mismatch.title',
         title: 'Wrong account',
+        bodyId: 'portal.portalInvite.mismatch.body',
         body: 'This invite was sent to a different email address. Please sign in with the address it was sent to, then open the link again.',
       }
     case 'email_not_verified':
       return {
+        titleId: 'portal.portalInvite.emailNotVerified.title',
         title: 'Verify your email first',
+        bodyId: 'portal.portalInvite.emailNotVerified.body',
         body: 'Your email address needs to be verified before you can accept this invitation. Please check your inbox for a verification email, then try the invite link again.',
       }
     case 'not_found':
       return {
+        titleId: 'portal.portalInvite.notFound.title',
         title: 'Invite not found',
+        bodyId: 'portal.portalInvite.notFound.body',
         body: 'This invitation could not be found. It may have already been used or does not exist.',
       }
     case 'error':
       return {
+        titleId: 'portal.portalInvite.error.title',
         title: 'Something went wrong',
+        bodyId: 'portal.portalInvite.error.body',
         body: 'An unexpected error occurred. Please try again later or contact the workspace admin.',
       }
     default:
       return {
+        titleId: 'portal.portalInvite.notFound.title',
         title: 'Invite not found',
+        bodyId: 'portal.portalInvite.notFound.shortBody',
         body: 'This invitation could not be found.',
       }
   }

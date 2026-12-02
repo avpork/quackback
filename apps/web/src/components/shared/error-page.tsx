@@ -3,6 +3,7 @@ import { IntlContext, useIntl, type MessageDescriptor } from 'react-intl'
 import { DocumentLocaleContext } from '@/components/shared/document-locale-context'
 import { CheckIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { describePlanRefusal } from '@/lib/shared/describe-upgrade'
 import { isSeatPausedError } from '@/lib/shared/billing/seat-paused'
 import { errorReferenceOf } from '@/lib/shared/error-reference'
@@ -130,28 +131,51 @@ export function PermissionDeniedPage({ fullPage = true }: { fullPage?: boolean }
   // again). Error boundaries can render outside router
   // context, so read the path from the window rather than a router hook.
   const isAdminArea = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+  // Optional intl, never the throwing one: these pages can render above every
+  // IntlProvider, and the copy above (the lazy shell) already covers that case.
+  const intl = useOptionalIntl()
 
   return (
     <FriendlyShell fullPage={fullPage}>
-      <h1 className="text-2xl font-semibold tracking-tight">You don&apos;t have access</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {intl.formatMessage({
+          id: 'common.permissionDenied.title',
+          defaultMessage: "You don't have access",
+        })}
+      </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Only people with the right permissions can open this page. Ask a workspace admin if you need
-        access.
+        {intl.formatMessage({
+          id: 'common.permissionDenied.description',
+          defaultMessage:
+            'Only people with the right permissions can open this page. Ask a workspace admin if you need access.',
+        })}
       </p>
 
       <div className="mt-6 flex items-center justify-center gap-3">
         {isAdminArea ? (
           <>
             <Button asChild>
-              <a href="/admin">Back to Home</a>
+              <a href="/admin">
+                {intl.formatMessage({
+                  id: 'common.permissionDenied.backToHome',
+                  defaultMessage: 'Back to Home',
+                })}
+              </a>
             </Button>
             <Button variant="outline" asChild>
-              <a href="/">View public board</a>
+              <a href="/">
+                {intl.formatMessage({
+                  id: 'common.permissionDenied.viewPublicBoard',
+                  defaultMessage: 'View public board',
+                })}
+              </a>
             </Button>
           </>
         ) : (
           <Button variant="outline" asChild>
-            <a href="/">Go home</a>
+            <a href="/">
+              {intl.formatMessage({ id: 'common.errorPage.goHome', defaultMessage: 'Go home' })}
+            </a>
           </Button>
         )}
       </div>
@@ -170,12 +194,19 @@ export function EntitlementRequiredPage({
 }) {
   const normalized = toError(error)
   const isAdminArea = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')
+  const intl = useOptionalIntl()
   const refusal = describePlanRefusal(error, {
     entitlement: null,
-    feature: 'This feature',
+    feature: intl.formatMessage({
+      id: 'common.entitlementGate.featureFallback',
+      defaultMessage: 'This feature',
+    }),
     requiredPlan: null,
     requiredPlanName: null,
-    headline: 'This is a plan feature',
+    headline: intl.formatMessage({
+      id: 'common.entitlementGate.headlineFallback',
+      defaultMessage: 'This is a plan feature',
+    }),
     body: normalized.message,
   })
 
@@ -187,12 +218,28 @@ export function EntitlementRequiredPage({
         {isAdminArea ? (
           <Button asChild>
             <a href="/admin/settings/billing">
-              {refusal.requiredPlanName ? `Upgrade to ${refusal.requiredPlanName}` : 'See plans'}
+              {refusal.requiredPlanName
+                ? intl.formatMessage(
+                    {
+                      id: 'common.entitlementGate.upgradeTo',
+                      defaultMessage: 'Upgrade to {plan}',
+                    },
+                    { plan: refusal.requiredPlanName }
+                  )
+                : intl.formatMessage({
+                    id: 'common.entitlementGate.seePlans',
+                    defaultMessage: 'See plans',
+                  })}
             </a>
           </Button>
         ) : null}
         <Button variant="outline" asChild>
-          <a href={isAdminArea ? '/admin/settings' : '/'}>Go back</a>
+          <a href={isAdminArea ? '/admin/settings' : '/'}>
+            {intl.formatMessage({
+              id: 'common.entitlementGate.goBack',
+              defaultMessage: 'Go back',
+            })}
+          </a>
         </Button>
       </div>
     </FriendlyShell>

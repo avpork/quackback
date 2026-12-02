@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { postAuthSuccess, postAuthError } from '@/lib/client/hooks/use-auth-broadcast'
 import { AUTH_BLOCK_MESSAGES } from '@/lib/shared/auth-block-messages'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ArrowPathIcon, CheckCircleIcon, ExclamationTriangleIcon } from '@heroicons/react/24/solid'
 
 /**
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/auth/auth-complete')({
 })
 
 function AuthCompletePage() {
+  const intl = useOptionalIntl()
   const { error } = Route.useSearch()
   const [status, setStatus] = useState<'broadcasting' | 'success' | 'error'>('broadcasting')
 
@@ -61,25 +63,53 @@ function AuthCompletePage() {
         {status === 'broadcasting' && (
           <>
             <ArrowPathIcon className="h-12 w-12 animate-spin text-primary mx-auto" />
-            <p className="text-muted-foreground">Completing sign in...</p>
+            <p className="text-muted-foreground">
+              {intl.formatMessage({
+                id: 'portal.authComplete.completing',
+                defaultMessage: 'Completing sign in...',
+              })}
+            </p>
           </>
         )}
         {status === 'success' && (
           <>
             <CheckCircleIcon className="h-12 w-12 text-green-500 mx-auto" />
-            <p className="text-foreground font-medium">Signed in successfully!</p>
-            <p className="text-sm text-muted-foreground">This window will close automatically.</p>
+            <p className="text-foreground font-medium">
+              {intl.formatMessage({
+                id: 'portal.authComplete.success.title',
+                defaultMessage: 'Signed in successfully!',
+              })}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {intl.formatMessage({
+                id: 'portal.authComplete.close',
+                defaultMessage: 'This window will close automatically.',
+              })}
+            </p>
           </>
         )}
         {status === 'error' && (
           <>
             <ExclamationTriangleIcon className="h-12 w-12 text-amber-500 mx-auto" />
-            <p className="text-foreground font-medium">Sign-in didn&apos;t complete</p>
+            <p className="text-foreground font-medium">
+              {intl.formatMessage({
+                id: 'portal.authComplete.error.title',
+                defaultMessage: "Sign-in didn't complete",
+              })}
+            </p>
             <p className="text-sm text-muted-foreground">
               {AUTH_BLOCK_MESSAGES[error as keyof typeof AUTH_BLOCK_MESSAGES] ??
-                'Sign-in failed. Return to the original window and try again.'}
+                intl.formatMessage({
+                  id: 'portal.authComplete.error.body',
+                  defaultMessage: 'Sign-in failed. Return to the original window and try again.',
+                })}
             </p>
-            <p className="text-sm text-muted-foreground">This window will close automatically.</p>
+            <p className="text-sm text-muted-foreground">
+              {intl.formatMessage({
+                id: 'portal.authComplete.close',
+                defaultMessage: 'This window will close automatically.',
+              })}
+            </p>
           </>
         )}
       </div>

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 
 /**
@@ -100,6 +101,8 @@ export function ColorHexInput({
   onColorChange: (color: string) => void
 }) {
   const [hexInput, setHexInput] = useState(color)
+  // Optional intl: this picker is rendered by tests that mount no IntlProvider.
+  const intl = useOptionalIntl()
 
   // Sync when color changes externally (preset click).
   useEffect(() => {
@@ -135,7 +138,10 @@ export function ColorHexInput({
           setHexInput(c)
           onColorChange(c)
         }}
-        title="Random color"
+        title={intl.formatMessage({
+          id: 'ui.colorPicker.random',
+          defaultMessage: 'Random color',
+        })}
       >
         <ArrowPathIcon className="h-3.5 w-3.5" />
       </Button>

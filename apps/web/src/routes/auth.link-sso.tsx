@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowPathIcon, ExclamationTriangleIcon } from '@heroicons/react/24/solid'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { startProviderLink } from '@/lib/client/start-provider-link'
 import { isSafeCallbackUrl } from '@/lib/shared/routing'
 
@@ -40,6 +41,7 @@ export const Route = createFileRoute('/auth/link-sso')({
 })
 
 function LinkSsoPage() {
+  const intl = useOptionalIntl()
   const { provider, type, next } = Route.useSearch()
   const destination = next ?? '/'
   const [failed, setFailed] = useState(false)
@@ -80,19 +82,32 @@ function LinkSsoPage() {
         {failed ? (
           <>
             <ExclamationTriangleIcon className="h-12 w-12 text-amber-500 mx-auto" />
-            <p className="text-foreground font-medium">You&apos;re signed in</p>
+            <p className="text-foreground font-medium">
+              {intl.formatMessage({
+                id: 'portal.linkSso.failed.title',
+                defaultMessage: "You're signed in",
+              })}
+            </p>
             <p className="text-sm text-muted-foreground">
-              We couldn&apos;t connect single sign-on automatically, but your email is confirmed —
-              the next time you sign in with SSO it will be linked to this account.
+              {intl.formatMessage({
+                id: 'portal.linkSso.failed.body',
+                defaultMessage:
+                  "We couldn't connect single sign-on automatically, but your email is confirmed: the next time you sign in with SSO it will be linked to this account.",
+              })}
             </p>
             <a href={destination} className="text-sm font-medium text-primary hover:underline">
-              Continue
+              {intl.formatMessage({ id: 'portal.auth.continue', defaultMessage: 'Continue' })}
             </a>
           </>
         ) : (
           <>
             <ArrowPathIcon className="h-12 w-12 animate-spin text-primary mx-auto" />
-            <p className="text-muted-foreground">Connecting single sign-on…</p>
+            <p className="text-muted-foreground">
+              {intl.formatMessage({
+                id: 'portal.linkSso.connecting',
+                defaultMessage: 'Connecting single sign-on…',
+              })}
+            </p>
           </>
         )}
       </div>

@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { Link } from '@tanstack/react-router'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 
 /** A parent of the current page. Without `to` it is a module name with no page of its own. */
@@ -38,10 +39,19 @@ export function PageHeader({
   actions,
   className,
 }: PageHeaderProps) {
+  // Keep the accessible name of the crumb nav translated without requiring a
+  // provider: this header is rendered by tests that mount none.
+  const intl = useOptionalIntl()
   return (
     <div data-page-header="" className={cn('space-y-1.5', className)}>
       {crumbs && crumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px]">
+        <nav
+          aria-label={intl.formatMessage({
+            id: 'portal.hc.breadcrumbs.ariaLabel',
+            defaultMessage: 'Breadcrumb',
+          })}
+          className="flex flex-wrap items-center gap-1.5 text-[13px]"
+        >
           {crumbs.map((crumb) => (
             <Fragment key={`${crumb.to ?? ''}:${crumb.label}`}>
               {crumb.to ? (

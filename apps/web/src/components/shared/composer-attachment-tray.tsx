@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import { useIntl, type IntlShape } from 'react-intl'
+import type { IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { XMarkIcon } from '@heroicons/react/24/solid'
 import { FileBadge } from '@/components/shared/files/file-badge'
 import { useFileViewer } from '@/components/shared/files/file-viewer-context'
@@ -71,7 +72,7 @@ function localizedError(item: ComposerAttachmentItem, intl: IntlShape): string {
 }
 
 function RemoveButton({ item, onRemove }: Omit<TileProps, 'onRetry'>) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <button
       type="button"
@@ -91,7 +92,7 @@ function RemoveButton({ item, onRemove }: Omit<TileProps, 'onRetry'>) {
  *  stays `aria-hidden`, since a screen reader re-announcing a changing
  *  percentage would be far too chatty). */
 function UploadingAnnouncement({ name }: { name: string }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <span role="status" aria-live="polite" className="sr-only">
       {intl.formatMessage(
@@ -111,7 +112,7 @@ function RetryButton({
   onRetry: (localId: string) => void
   className?: string
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <button
       type="button"
@@ -128,7 +129,7 @@ function RetryButton({
 }
 
 function ImageTile({ item, onRemove, onRetry, onOpen }: TileProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const src = item.file?.url ?? item.previewUrl
   const failed = item.status === 'error'
   const ready = item.status === 'ready'
@@ -192,7 +193,7 @@ function ImageTile({ item, onRemove, onRetry, onOpen }: TileProps) {
 }
 
 function FileTile({ item, onRemove, onRetry, onOpen }: TileProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const failed = item.status === 'error'
   const ready = item.status === 'ready'
   const errorText = failed ? localizedError(item, intl) : undefined
@@ -268,7 +269,7 @@ function FileTile({ item, onRemove, onRetry, onOpen }: TileProps) {
  * of its own.
  */
 function CapNoticeLine({ item, onRemove }: Omit<TileProps, 'onRetry'>) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <div
       role="alert"

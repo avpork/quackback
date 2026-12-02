@@ -5,6 +5,7 @@ import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { Spinner } from '@/components/shared/spinner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   acceptInvitationFn,
   getInvitationDetailsFn,
@@ -12,16 +13,31 @@ import {
   setPasswordFn,
 } from '@/lib/server/functions/invitations'
 
-const ERROR_MESSAGES: Record<string, string> = {
-  INVALID_TOKEN:
-    'This invitation link is invalid. It may have already been used. Please ask your administrator to resend the invitation.',
-  EXPIRED_TOKEN:
-    'This invitation link has expired. Please ask your administrator to resend the invitation.',
-  failed_to_create_user:
-    "We couldn't create your account. Please try again or contact your administrator.",
-  new_user_signup_disabled:
-    'New account creation is currently disabled. Please contact your administrator.',
-  failed_to_create_session: "We couldn't sign you in. Please try again.",
+const ERROR_MESSAGE_IDS: Record<string, { id: string; defaultMessage: string }> = {
+  INVALID_TOKEN: {
+    id: 'portal.completeSignup.error.invalidToken',
+    defaultMessage:
+      'This invitation link is invalid. It may have already been used. Please ask your administrator to resend the invitation.',
+  },
+  EXPIRED_TOKEN: {
+    id: 'portal.completeSignup.error.expiredToken',
+    defaultMessage:
+      'This invitation link has expired. Please ask your administrator to resend the invitation.',
+  },
+  failed_to_create_user: {
+    id: 'portal.completeSignup.error.createUser',
+    defaultMessage:
+      "We couldn't create your account. Please try again or contact your administrator.",
+  },
+  new_user_signup_disabled: {
+    id: 'portal.completeSignup.error.signupDisabled',
+    defaultMessage:
+      'New account creation is currently disabled. Please contact your administrator.',
+  },
+  failed_to_create_session: {
+    id: 'portal.completeSignup.error.createSession',
+    defaultMessage: "We couldn't sign you in. Please try again.",
+  },
 }
 
 export interface InviteBranding {
@@ -63,6 +79,7 @@ export const Route = createFileRoute('/complete-signup/$id')({
 })
 
 function AcceptInvitationPage() {
+  const intl = useOptionalIntl()
   const data = Route.useLoaderData()
   const { error: errorCode } = Route.useSearch()
   const { id } = Route.useParams()
@@ -71,9 +88,14 @@ function AcceptInvitationPage() {
   // If the loader succeeded (state='welcome'), a stale ?error= from a previous
   // redirect attempt (e.g. Outlook Safe Links) should not override the valid invitation.
   if (errorCode && data.state !== 'welcome') {
-    const message =
-      ERROR_MESSAGES[errorCode] ??
-      'Something went wrong with the invitation link. Please ask your administrator to resend the invitation.'
+    const known = ERROR_MESSAGE_IDS[errorCode]
+    const message = known
+      ? intl.formatMessage({ id: known.id, defaultMessage: known.defaultMessage })
+      : intl.formatMessage({
+          id: 'portal.completeSignup.error.generic',
+          defaultMessage:
+            'Something went wrong with the invitation link. Please ask your administrator to resend the invitation.',
+        })
     return (
       <PageShell>
         <ErrorContent error={message} invitationId={id} errorKind="token" branding={branding} />
@@ -157,6 +179,7 @@ function NotAuthenticatedContent({
   invitationId: string
   branding: InviteBranding
 }) {
+  const intl = useOptionalIntl()
   return (
     <div
       className="overflow-hidden rounded-2xl border border-border/50 bg-gradient-to-b from-card to-card/80 p-8 text-center backdrop-blur-sm"
@@ -167,21 +190,40 @@ function NotAuthenticatedContent({
     >
       <WorkspaceIdentity branding={branding} />
       <div className="mt-6 mb-6 h-px bg-border/50" />
-      <h1 className="text-2xl font-bold tracking-tight">You're invited!</h1>
+      <h1 className="text-2xl font-bold tracking-tight">
+        {intl.formatMessage({
+          id: 'portal.completeSignup.invited.title',
+          defaultMessage: "You're invited!",
+        })}
+      </h1>
       <p className="mt-2 text-muted-foreground">
         {branding.inviterName
-          ? `${branding.inviterName} invited you to join the team. Sign in to get started.`
-          : 'Sign in to accept your invitation and get started with your team.'}
+          ? intl.formatMessage(
+              {
+                id: 'portal.completeSignup.invited.namedBody',
+                defaultMessage: '{inviter} invited you to join the team. Sign in to get started.',
+              },
+              { inviter: branding.inviterName }
+            )
+          : intl.formatMessage({
+              id: 'portal.completeSignup.invited.body',
+              defaultMessage: 'Sign in to accept your invitation and get started with your team.',
+            })}
       </p>
       <div className="mt-6 flex flex-col gap-3">
         <a href={`/auth/login?callbackUrl=/complete-signup/${invitationId}`}>
-          <Button className="w-full h-11">Sign in</Button>
+          <Button className="w-full h-11">
+            {intl.formatMessage({ id: 'portal.auth.signIn', defaultMessage: 'Sign in' })}
+          </Button>
         </a>
         <a
           href="/"
           className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          Go to Home
+          {intl.formatMessage({
+            id: 'portal.completeSignup.goHome',
+            defaultMessage: 'Go to Home',
+          })}
         </a>
       </div>
     </div>
@@ -203,6 +245,7 @@ function WelcomeContent({
   branding: InviteBranding
 }) {
   const { id } = Route.useParams()
+  const intl = useOptionalIntl()
   const [name, setName] = useState(invite.name ?? '')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -217,11 +260,21 @@ function WelcomeContent({
     const trimmedName = name.trim()
 
     if (trimmedName.length < 2) {
-      setError('Please enter your name (at least 2 characters)')
+      setError(
+        intl.formatMessage({
+          id: 'portal.completeSignup.error.nameTooShort',
+          defaultMessage: 'Please enter your name (at least 2 characters)',
+        })
+      )
       return
     }
     if (!skipPassword && password && password.length < 8) {
-      setError('Password must be at least 8 characters')
+      setError(
+        intl.formatMessage({
+          id: 'portal.auth.error.passwordTooShort',
+          defaultMessage: 'Password must be at least 8 characters',
+        })
+      )
       return
     }
 
@@ -237,7 +290,13 @@ function WelcomeContent({
 
       window.location.href = '/admin'
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to accept invitation'
+      const message =
+        err instanceof Error
+          ? err.message
+          : intl.formatMessage({
+              id: 'portal.completeSignup.error.acceptFailed',
+              defaultMessage: 'Failed to accept invitation',
+            })
       if (message.includes('already been accepted')) {
         window.location.href = '/admin'
         return
@@ -259,11 +318,25 @@ function WelcomeContent({
         <WorkspaceIdentity branding={branding} />
         <div className="mt-6 mb-6 h-px bg-border/50" />
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-bold tracking-tight">Welcome!</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {intl.formatMessage({
+              id: 'portal.completeSignup.welcome.title',
+              defaultMessage: 'Welcome!',
+            })}
+          </h1>
           <p className="mt-2 text-muted-foreground">
             {invite.inviterName
-              ? `Invited by ${invite.inviterName}`
-              : 'Complete your account setup to get started'}
+              ? intl.formatMessage(
+                  {
+                    id: 'portal.completeSignup.welcome.invitedBy',
+                    defaultMessage: 'Invited by {inviter}',
+                  },
+                  { inviter: invite.inviterName }
+                )
+              : intl.formatMessage({
+                  id: 'portal.completeSignup.welcome.body',
+                  defaultMessage: 'Complete your account setup to get started',
+                })}
           </p>
         </div>
 
@@ -281,7 +354,10 @@ function WelcomeContent({
 
           <div className="space-y-2">
             <label htmlFor="name" className="text-sm font-medium">
-              Your name
+              {intl.formatMessage({
+                id: 'portal.completeSignup.name.label',
+                defaultMessage: 'Your name',
+              })}
             </label>
             <Input
               id="name"
@@ -289,7 +365,10 @@ function WelcomeContent({
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              placeholder="Jane Doe"
+              placeholder={intl.formatMessage({
+                id: 'portal.auth.name.placeholder',
+                defaultMessage: 'Jane Doe',
+              })}
               autoComplete="name"
               autoFocus
               disabled={isLoading}
@@ -300,14 +379,26 @@ function WelcomeContent({
           {passwordEnabled && (
             <div className="space-y-2">
               <label htmlFor="password" className="text-sm font-medium">
-                Set a password <span className="text-muted-foreground font-normal">(optional)</span>
+                {intl.formatMessage({
+                  id: 'portal.completeSignup.password.label',
+                  defaultMessage: 'Set a password',
+                })}{' '}
+                <span className="text-muted-foreground font-normal">
+                  {intl.formatMessage({
+                    id: 'portal.completeSignup.password.optional',
+                    defaultMessage: '(optional)',
+                  })}
+                </span>
               </label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters"
+                placeholder={intl.formatMessage({
+                  id: 'portal.auth.password.placeholderSignup',
+                  defaultMessage: 'At least 8 characters',
+                })}
                 autoComplete="new-password"
                 disabled={isLoading}
                 className="h-11"
@@ -320,7 +411,14 @@ function WelcomeContent({
             disabled={isLoading || name.trim().length < 2}
             className="w-full h-11"
           >
-            {isLoading ? <ArrowPathIcon className="h-4 w-4 animate-spin" /> : 'Get started'}
+            {isLoading ? (
+              <ArrowPathIcon className="h-4 w-4 animate-spin" />
+            ) : (
+              intl.formatMessage({
+                id: 'portal.completeSignup.getStarted',
+                defaultMessage: 'Get started',
+              })
+            )}
           </Button>
 
           {passwordEnabled && (
@@ -331,7 +429,10 @@ function WelcomeContent({
               disabled={isLoading}
               className="w-full text-muted-foreground"
             >
-              Skip password setup
+              {intl.formatMessage({
+                id: 'portal.completeSignup.skipPassword',
+                defaultMessage: 'Skip password setup',
+              })}
             </Button>
           )}
         </form>
@@ -360,6 +461,7 @@ function ErrorContent({
   branding: InviteBranding
 }) {
   const [retrying, setRetrying] = useState(false)
+  const intl = useOptionalIntl()
   const kind = errorKind ?? getErrorKind(error)
 
   return (
@@ -374,22 +476,37 @@ function ErrorContent({
       {retrying ? (
         <div>
           <Spinner size="xl" className="border-primary mx-auto" />
-          <p className="mt-4 text-muted-foreground">Retrying...</p>
+          <p className="mt-4 text-muted-foreground">
+            {intl.formatMessage({
+              id: 'portal.completeSignup.retrying',
+              defaultMessage: 'Retrying...',
+            })}
+          </p>
         </div>
       ) : (
         <div>
           <div className="text-destructive text-xl font-medium tracking-tight">
-            Unable to accept invitation
+            {intl.formatMessage({
+              id: 'portal.completeSignup.error.title',
+              defaultMessage: 'Unable to accept invitation',
+            })}
           </div>
           <p className="mt-2 text-muted-foreground">{error}</p>
           <div className="mt-6 flex flex-col gap-3">
             {kind === 'already-accepted' ? (
               <a href="/admin">
-                <Button className="w-full h-11">Go to Dashboard</Button>
+                <Button className="w-full h-11">
+                  {intl.formatMessage({
+                    id: 'portal.completeSignup.goToDashboard',
+                    defaultMessage: 'Go to Dashboard',
+                  })}
+                </Button>
               </a>
             ) : kind === 'token' ? (
               <a href={`/auth/login?callbackUrl=/complete-signup/${invitationId}`}>
-                <Button className="w-full h-11">Sign in</Button>
+                <Button className="w-full h-11">
+                  {intl.formatMessage({ id: 'portal.auth.signIn', defaultMessage: 'Sign in' })}
+                </Button>
               </a>
             ) : (
               <Button
@@ -399,14 +516,20 @@ function ErrorContent({
                   window.location.reload()
                 }}
               >
-                Try Again
+                {intl.formatMessage({
+                  id: 'portal.completeSignup.tryAgain',
+                  defaultMessage: 'Try Again',
+                })}
               </Button>
             )}
             <a
               href="/"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Go to Home
+              {intl.formatMessage({
+                id: 'portal.completeSignup.goHome',
+                defaultMessage: 'Go to Home',
+              })}
             </a>
           </div>
         </div>

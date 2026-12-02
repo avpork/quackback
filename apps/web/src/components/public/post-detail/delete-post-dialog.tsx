@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useIntl } from 'react-intl'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { INTEGRATION_ICON_MAP } from '@/components/icons/integration-icons'
@@ -74,7 +74,7 @@ export function DeletePostDialog({
   isLoadingLinks,
   isErrorLinks,
 }: DeletePostDialogProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [choices, setChoices] = useState<Record<string, boolean>>({})
 
   // Reset choices when dialog opens with new links
@@ -176,19 +176,58 @@ export function DeletePostDialog({
                     {Icon && <Icon className="h-4 w-4 shrink-0" />}
                     <span>
                       {!link.integrationActive
-                        ? `${name} ${noun} (disconnected)`
+                        ? intl.formatMessage(
+                            {
+                              id: 'portal.postDetail.deleteDialog.link.disconnected',
+                              defaultMessage: '{name} {noun} (disconnected)',
+                            },
+                            { name, noun }
+                          )
                         : !link.syncManaged
-                          ? `${name} ${noun} (reference only)`
-                          : `Review ${name} ${noun} for ${verb.toLowerCase() === 'close' ? 'closing' : 'archiving'}`}
+                          ? intl.formatMessage(
+                              {
+                                id: 'portal.postDetail.deleteDialog.link.referenceOnly',
+                                defaultMessage: '{name} {noun} (reference only)',
+                              },
+                              { name, noun }
+                            )
+                          : intl.formatMessage(
+                              verb.toLowerCase() === 'close'
+                                ? {
+                                    id: 'portal.postDetail.deleteDialog.link.reviewClose',
+                                    defaultMessage: 'Review {name} {noun} for closing',
+                                  }
+                                : {
+                                    id: 'portal.postDetail.deleteDialog.link.reviewArchive',
+                                    defaultMessage: 'Review {name} {noun} for archiving',
+                                  },
+                              { name, noun }
+                            )}
                     </span>
                   </Label>
                   <p className="text-xs text-muted-foreground mt-0.5 ml-6">
                     <code className="rounded bg-muted px-1 py-0.5 text-[11px]">{displayId}</code>
                     {!link.integrationActive
-                      ? `: integration disconnected, cannot ${verb.toLowerCase()}.`
+                      ? intl.formatMessage(
+                          {
+                            id: 'portal.postDetail.deleteDialog.link.disconnectedNotePrefix',
+                            defaultMessage: ': integration disconnected, cannot {verb}.',
+                          },
+                          { verb: verb.toLowerCase() }
+                        )
                       : !link.syncManaged
-                        ? `: manage this item directly on ${name}.`
-                        : ' will be added to sync history for manual review.'}
+                        ? intl.formatMessage(
+                            {
+                              id: 'portal.postDetail.deleteDialog.link.referenceOnlyNotePrefix',
+                              defaultMessage: ': manage this item directly on {name}.',
+                            },
+                            { name }
+                          )
+                        : ' ' +
+                          intl.formatMessage({
+                            id: 'portal.postDetail.deleteDialog.link.syncNote',
+                            defaultMessage: 'will be added to sync history for manual review.',
+                          })}
                   </p>
                 </div>
               </div>

@@ -5,7 +5,8 @@
  * the strings load as it opens, the way the file viewer's do.
  */
 import { Suspense, use, useMemo, type ReactNode } from 'react'
-import { IntlProvider, useIntl } from 'react-intl'
+import { IntlProvider } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   DEFAULT_LOCALE,
   loadAreaMessages,
@@ -47,7 +48,7 @@ export function AreaMessages({
   fallback?: ReactNode
   children: ReactNode
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   // A message's defaultMessage is its English, so English needs nothing loaded.
   if (normalizeLocale(intl.locale) === DEFAULT_LOCALE) return children
   if (Object.keys(intl.messages).some((key) => messageArea(key) === area)) return children
@@ -60,14 +61,14 @@ export function AreaMessages({
 }
 
 function LoadedAreaMessages({ area, children }: { area: MessageArea; children: ReactNode }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const locale = normalizeLocale(intl.locale) ?? DEFAULT_LOCALE
   const extra = use(areaMessagesFor(locale, area))
   return <WithMessages extra={extra}>{children}</WithMessages>
 }
 
 function WithMessages({ extra, children }: { extra: Record<string, string>; children: ReactNode }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   // The app's catalogs are plain strings, never precompiled messages.
   const pageMessages = intl.messages as Record<string, string>
   const messages = useMemo(() => ({ ...pageMessages, ...extra }), [pageMessages, extra])

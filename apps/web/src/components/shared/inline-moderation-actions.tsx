@@ -1,6 +1,7 @@
 import { EyeSlashIcon } from '@heroicons/react/24/outline'
-import { FormattedMessage } from 'react-intl'
+import type { IntlShape } from 'react-intl'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 
 interface InlineModerationActionsProps {
@@ -33,6 +34,8 @@ export function InlineModerationActions({
   forAuthor = false,
   className,
 }: InlineModerationActionsProps) {
+  // Optional intl: this chrome is rendered by tests that mount no IntlProvider.
+  const intl = useOptionalIntl()
   if (!pending) return null
   const canAct = Boolean(onApprove || onReject)
   return (
@@ -44,31 +47,35 @@ export function InlineModerationActions({
     >
       <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
         <EyeSlashIcon className="h-3.5 w-3.5" />
-        {forAuthor ? (
-          <FormattedMessage
-            id="portal.moderation.card.authorLabel"
-            defaultMessage="Waiting for review"
-          />
-        ) : (
-          <FormattedMessage
-            id="portal.moderation.card.pendingLabel"
-            defaultMessage="Pending approval"
-          />
-        )}
+        {forAuthor
+          ? intl.formatMessage({
+              id: 'portal.moderation.card.authorLabel',
+              defaultMessage: 'Waiting for review',
+            })
+          : intl.formatMessage({
+              id: 'portal.moderation.card.pendingLabel',
+              defaultMessage: 'Pending approval',
+            })}
       </span>
       <span className="text-xs text-amber-700/80 dark:text-amber-500/70">
-        <PendingNote noun={noun} forAuthor={forAuthor} />
+        <PendingNote noun={noun} forAuthor={forAuthor} intl={intl} />
       </span>
       {canAct && (
         <span className="ms-auto flex shrink-0 gap-1.5">
           {onApprove && (
             <Button size="sm" onClick={onApprove} disabled={busy}>
-              <FormattedMessage id="portal.moderation.card.approve" defaultMessage="Approve" />
+              {intl.formatMessage({
+                id: 'portal.moderation.card.approve',
+                defaultMessage: 'Approve',
+              })}
             </Button>
           )}
           {onReject && (
             <Button size="sm" variant="outline" onClick={onReject} disabled={busy}>
-              <FormattedMessage id="portal.moderation.card.reject" defaultMessage="Reject" />
+              {intl.formatMessage({
+                id: 'portal.moderation.card.reject',
+                defaultMessage: 'Reject',
+              })}
             </Button>
           )}
         </span>
@@ -77,29 +84,33 @@ export function InlineModerationActions({
   )
 }
 
-function PendingNote({ noun, forAuthor }: { noun: 'post' | 'comment'; forAuthor: boolean }) {
+function PendingNote({
+  noun,
+  forAuthor,
+  intl,
+}: {
+  noun: 'post' | 'comment'
+  forAuthor: boolean
+  intl: IntlShape
+}) {
   if (forAuthor) {
-    return noun === 'comment' ? (
-      <FormattedMessage
-        id="portal.moderation.card.authorNoteComment"
-        defaultMessage="Only you can see this comment until the team reviews it."
-      />
-    ) : (
-      <FormattedMessage
-        id="portal.moderation.card.authorNote"
-        defaultMessage="Only you can see this post until the team reviews it."
-      />
-    )
+    return noun === 'comment'
+      ? intl.formatMessage({
+          id: 'portal.moderation.card.authorNoteComment',
+          defaultMessage: 'Only you can see this comment until the team reviews it.',
+        })
+      : intl.formatMessage({
+          id: 'portal.moderation.card.authorNote',
+          defaultMessage: 'Only you can see this post until the team reviews it.',
+        })
   }
-  return noun === 'comment' ? (
-    <FormattedMessage
-      id="portal.moderation.card.hiddenNoteComment"
-      defaultMessage="Customers cannot see this comment yet."
-    />
-  ) : (
-    <FormattedMessage
-      id="portal.moderation.card.hiddenNote"
-      defaultMessage="Customers cannot see this post yet."
-    />
-  )
+  return noun === 'comment'
+    ? intl.formatMessage({
+        id: 'portal.moderation.card.hiddenNoteComment',
+        defaultMessage: 'Customers cannot see this comment yet.',
+      })
+    : intl.formatMessage({
+        id: 'portal.moderation.card.hiddenNote',
+        defaultMessage: 'Customers cannot see this post yet.',
+      })
 }

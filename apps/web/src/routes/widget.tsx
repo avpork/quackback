@@ -11,6 +11,7 @@ import { fetchUserAvatar } from '@/lib/server/functions/portal'
 import { redactSettingsForClient } from '@/lib/shared/redact-portal-config'
 import { escapeInlineStyle } from '@/lib/shared/safe-inline-content'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useBrandingFont } from '@/lib/client/hooks/use-branding-font'
 import { isTeamMember } from '@/lib/shared/roles'
 
@@ -142,14 +143,20 @@ export const Route = createFileRoute('/widget')({
  * small centered message with a retry action.
  */
 function WidgetErrorComponent() {
+  const intl = useOptionalIntl()
   const router = useRouter()
 
   return (
     <div className="flex min-h-[200px] items-center justify-center px-4">
       <div className="text-center">
-        <p className="text-[13px] text-muted-foreground">Something went wrong.</p>
+        <p className="text-[13px] text-muted-foreground">
+          {intl.formatMessage({
+            id: 'widget.error.title',
+            defaultMessage: 'Something went wrong.',
+          })}
+        </p>
         <Button className="mt-3" size="sm" variant="outline" onClick={() => router.invalidate()}>
-          Retry
+          {intl.formatMessage({ id: 'widget.error.retry', defaultMessage: 'Retry' })}
         </Button>
       </div>
     </div>

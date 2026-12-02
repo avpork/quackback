@@ -1,8 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useIntl, FormattedMessage } from 'react-intl'
 import { PortalAuthShell } from '@/components/auth/portal-auth-shell'
 import { PortalIntlProvider } from '@/components/portal-intl-provider'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { loadPortalIntl } from '@/lib/server/functions/locale'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,7 +31,7 @@ function RecoveryPage() {
 }
 
 function RecoveryContent() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -67,20 +67,20 @@ function RecoveryContent() {
 
   return (
     <PortalAuthShell
-      heading={
-        <FormattedMessage id="portal.auth.recovery.heading" defaultMessage="Use a recovery code" />
-      }
-      subheading={
-        <FormattedMessage
-          id="portal.auth.recovery.subheading"
-          defaultMessage="When SSO is unavailable, sign in with one of the codes you saved when SSO was set up."
-        />
-      }
+      heading={intl.formatMessage({
+        id: 'portal.auth.recovery.heading',
+        defaultMessage: 'Use a recovery code',
+      })}
+      subheading={intl.formatMessage({
+        id: 'portal.auth.recovery.subheading',
+        defaultMessage:
+          'When SSO is unavailable, sign in with one of the codes you saved when SSO was set up.',
+      })}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="email">
-            <FormattedMessage id="portal.auth.email.label" defaultMessage="Email" />
+            {intl.formatMessage({ id: 'portal.auth.email.label', defaultMessage: 'Email' })}
           </Label>
           <Input
             id="email"
@@ -94,24 +94,30 @@ function RecoveryContent() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="code">
-            <FormattedMessage id="portal.auth.recovery.codeLabel" defaultMessage="Recovery code" />
+            {intl.formatMessage({
+              id: 'portal.auth.recovery.codeLabel',
+              defaultMessage: 'Recovery code',
+            })}
           </Label>
           <Input
             id="code"
             type="text"
             inputMode="text"
             autoComplete="one-time-code"
-            placeholder="XXXX-XXXX-XXXX"
+            placeholder={intl.formatMessage({
+              id: 'portal.auth.recovery.codePlaceholder',
+              defaultMessage: 'XXXX-XXXX-XXXX',
+            })}
             required
             value={code}
             onChange={(e) => setCode(e.target.value)}
             disabled={submitting}
           />
           <p className="text-xs text-muted-foreground">
-            <FormattedMessage
-              id="portal.auth.recovery.codeHint"
-              defaultMessage="Codes are case-insensitive and dashes are optional."
-            />
+            {intl.formatMessage({
+              id: 'portal.auth.recovery.codeHint',
+              defaultMessage: 'Codes are case-insensitive and dashes are optional.',
+            })}
           </p>
         </div>
 
@@ -122,11 +128,12 @@ function RecoveryContent() {
         ) : null}
 
         <Button type="submit" disabled={submitting} className="w-full">
-          {submitting ? (
-            <FormattedMessage id="portal.auth.recovery.signingIn" defaultMessage="Signing in…" />
-          ) : (
-            <FormattedMessage id="portal.auth.signIn" defaultMessage="Sign in" />
-          )}
+          {submitting
+            ? intl.formatMessage({
+                id: 'portal.auth.recovery.signingIn',
+                defaultMessage: 'Signing in…',
+              })
+            : intl.formatMessage({ id: 'portal.auth.signIn', defaultMessage: 'Sign in' })}
         </Button>
       </form>
     </PortalAuthShell>

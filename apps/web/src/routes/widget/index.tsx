@@ -13,9 +13,9 @@ import {
   type ReactNode,
 } from 'react'
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion'
-import { FormattedMessage, useIntl } from 'react-intl'
 import { CheckCircleIcon } from '@heroicons/react/24/solid'
 import { ArrowLeftIcon } from '@heroicons/react/24/outline'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { WidgetVoteButton } from '@/components/widget/widget-vote-button'
 import type { PostId } from '@quackback/ids'
 import { WidgetShell } from '@/components/widget/widget-shell'
@@ -430,6 +430,7 @@ function WidgetPage() {
     showPoweredBy,
   } = Route.useLoaderData()
   const { board: initialBoardSlug } = Route.useSearch()
+  const intl = useOptionalIntl()
   const { ensureSession, sessionVersion } = useWidgetAuth()
 
   // The loader seeds boardPermissions for the anonymous SSR baseline (no Bearer
@@ -885,10 +886,10 @@ function WidgetPage() {
               {assistant.name}
             </p>
             <p className="truncate text-[11px] leading-tight text-muted-foreground">
-              <FormattedMessage
-                id="widget.messenger.assistant.teamAlso"
-                defaultMessage="The team can also help"
-              />
+              {intl.formatMessage({
+                id: 'widget.messenger.assistant.teamAlso',
+                defaultMessage: 'The team can also help',
+              })}
             </p>
           </div>
         </div>
@@ -1194,7 +1195,7 @@ function SuccessView({
   onOpenPost: () => void
   onBack: () => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-2.5 px-4 pt-5 pb-3">
@@ -1203,23 +1204,22 @@ function SuccessView({
         </div>
         <div>
           <p className="text-sm font-semibold text-foreground">
-            <FormattedMessage
-              id="widget.success.title"
-              defaultMessage="Thanks for your feedback!"
-            />
+            {intl.formatMessage({
+              id: 'widget.success.title',
+              defaultMessage: 'Thanks for your feedback!',
+            })}
           </p>
           <p className="text-[11px] text-muted-foreground">
-            {post.pendingReview ? (
-              <FormattedMessage
-                id="widget.success.pendingSubtitle"
-                defaultMessage="Your post is waiting for review. Others will see it once the team approves it."
-              />
-            ) : (
-              <FormattedMessage
-                id="widget.success.subtitle"
-                defaultMessage="Your post has been submitted."
-              />
-            )}
+            {post.pendingReview
+              ? intl.formatMessage({
+                  id: 'widget.success.pendingSubtitle',
+                  defaultMessage:
+                    'Your post is waiting for review. Others will see it once the team approves it.',
+                })
+              : intl.formatMessage({
+                  id: 'widget.success.subtitle',
+                  defaultMessage: 'Your post has been submitted.',
+                })}
           </p>
         </div>
       </div>
@@ -1273,7 +1273,10 @@ function SuccessView({
           className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium text-foreground bg-muted/30 hover:bg-muted/50 rounded-lg border border-border/50 transition-colors"
         >
           <ArrowLeftIcon className="w-3.5 h-3.5 rtl:rotate-180" />
-          <FormattedMessage id="widget.success.backToIdeas" defaultMessage="Back to posts" />
+          {intl.formatMessage({
+            id: 'widget.success.backToIdeas',
+            defaultMessage: 'Back to posts',
+          })}
         </button>
       </div>
     </div>

@@ -12,9 +12,9 @@
  * "Duplicate") renders a muted "Closed" affordance instead of nothing — the
  * internal status name never leaks.
  */
-import { FormattedMessage, useIntl } from 'react-intl'
 import { TICKET_STAGES } from '@/lib/shared/db-types'
 import { DEFAULT_TICKET_STAGE_LABELS } from '@/lib/shared/tickets'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 
 /** Semantic soft-chip colors per customer-facing stage — neutral while queued,
@@ -39,13 +39,15 @@ export function StageChip({
   /** Locale id of the B22 muted "Closed" label (per-surface extracted message). */
   closedLabelId: string
 }) {
+  // Optional intl: this chip is rendered by tests that mount no IntlProvider.
+  const intl = useOptionalIntl()
   if (!label) {
     // B22: a null-stage closed status used to render no chip at all — a
     // silent dead end. Show the muted localized "Closed" instead.
     if (!closed) return null
     return (
       <span className="inline-flex shrink-0 items-center rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-        <FormattedMessage id={closedLabelId} defaultMessage="Closed" />
+        {intl.formatMessage({ id: closedLabelId, defaultMessage: 'Closed' })}
       </span>
     )
   }
@@ -80,14 +82,14 @@ export function StageTracker({
   /** Locale id of the B22 "Closed" bar label (per-surface extracted message). */
   closedLabelId: string
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   if (!slot && !closed) return null
   if (!slot) {
     return (
       <div aria-label={intl.formatMessage(PROGRESS_LABEL)}>
         <span className="block h-1.5 rounded-full bg-muted-foreground/30" />
         <span className="mt-1.5 block text-[11px] font-semibold text-muted-foreground">
-          <FormattedMessage id={closedLabelId} defaultMessage="Closed" />
+          {intl.formatMessage({ id: closedLabelId, defaultMessage: 'Closed' })}
         </span>
       </div>
     )

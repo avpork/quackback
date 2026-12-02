@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { getUserStatsFn, type UserEngagementStats } from '@/lib/server/functions/user'
 import { cn } from '@/lib/shared/utils'
 
@@ -41,7 +41,8 @@ interface UserStatsBarProps {
 }
 
 export function UserStatsBar({ compact, className, headers, fetchStats }: UserStatsBarProps) {
-  const intl = useIntl()
+  // Optional intl: this bar is rendered by tests that mount no IntlProvider.
+  const intl = useOptionalIntl()
   const { data } = useQuery({
     queryKey:
       fetchStats || headers ? ['widget', 'user', 'engagement-stats'] : ['user', 'engagement-stats'],
