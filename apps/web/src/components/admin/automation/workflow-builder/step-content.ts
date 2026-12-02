@@ -49,6 +49,10 @@ export type IconKey = 'trigger' | 'condition' | 'branch' | 'wait' | ActionType |
 
 export interface ChipData {
   label: string
+  /** Catalog key for `label`; the render site formats through it. Optional so a
+   *  caller that only needs the English (a test fixture, a derived summary) can
+   *  still build a chip. */
+  labelId?: string
   tone?: Tone
   /** Long warn chips (Let Quinn escalate) wrap inside the card. */
   wrap?: boolean
@@ -56,17 +60,23 @@ export interface ChipData {
 
 export interface StepSectionData {
   label: string
+  labelId?: string
   chips: ChipData[]
 }
 
 export interface StepNodeData {
   stepId: string
   eyebrow: string
+  /** Catalog key for `eyebrow` / `title`; the render site formats through them. */
+  eyebrowId?: string
+  titleId?: string
   title: string
   icon: IconKey
   tone: Tone
   chips?: ChipData[]
   meta?: string
+  /** Catalog key for `meta`. */
+  metaId?: string
   sections?: StepSectionData[]
   startTag?: boolean
   warn: boolean

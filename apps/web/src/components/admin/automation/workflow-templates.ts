@@ -111,22 +111,20 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
             body: body('Choose the option that fits best:'),
             allowTyping: false,
             options: [
-              {
-                key: 'product',
-                label: 'Product question',
-                labelId: 'admin.automation.templates.productQuestion',
-              },
-              {
-                key: 'bug',
-                label: 'Report a bug',
-                labelId: 'admin.automation.templates.reportABug',
-              },
-              { key: 'billing', label: 'Billing', labelId: 'admin.automation.templates.billing' },
-              {
-                key: 'sales',
-                label: 'Talk to sales',
-                labelId: 'admin.automation.templates.talkToSales',
-              },
+              // These labels are DATA, not interface copy: the graph is saved into
+              // the workspace and the admin can rewrite every button afterwards.
+              // A catalog key here would put a UI concern into persisted data and
+              // translate nothing, because nothing renders these through intl.
+              //
+              // Known gap: a Russian workspace that applies this template still
+              // starts with these English button labels and must edit them. Doing
+              // better means translating at the moment the template is applied —
+              // not storing a key — which is a separate change from the UI
+              // migration this batch is making.
+              { key: 'product', label: 'Product question' },
+              { key: 'bug', label: 'Report a bug' },
+              { key: 'billing', label: 'Billing' },
+              { key: 'sales', label: 'Talk to sales' },
             ],
           },
           { id: 'quinn_answer', type: 'let_assistant_answer' },
@@ -815,6 +813,9 @@ export type TemplateChipKind = 'trigger' | 'class' | 'prereq' | 'setup' | 'note'
 export interface TemplateGalleryChip {
   kind: TemplateChipKind
   label: string
+  /** Catalog key for `label`; the gallery formats through it. Optional so a caller
+   *  that only needs the English can still build the chip. */
+  labelId?: string
 }
 
 export function templateNeedsQuinn(template: WorkflowTemplate): boolean {

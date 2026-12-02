@@ -44,7 +44,7 @@ function roleDefault(agent: TenantEditableAgent): AssistantToolRule {
   return agent === 'copilot' ? 'ask' : 'allow'
 }
 
-const AGENT_OPTIONS: ReadonlyArray<{ value: TenantEditableAgent; label: string }> = [
+const AGENT_OPTIONS: ReadonlyArray<{ value: TenantEditableAgent; label: string; labelId?: string }> = [
   { value: 'agent', label: 'Agent', labelId: 'automation.builtinTools.agent' },
   { value: 'copilot', label: 'Copilot', labelId: 'automation.nav.copilot' },
 ]

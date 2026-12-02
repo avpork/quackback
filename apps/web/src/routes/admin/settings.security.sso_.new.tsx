@@ -3,7 +3,11 @@ import { assertSettingsPageAccess } from '@/lib/shared/settings-page-access'
 import { SettingsPage } from '@/components/admin/settings/settings-page'
 import { ProviderCreatePage } from '@/components/admin/settings/security/identity-providers/provider-create-page'
 import { UpgradeScreen } from '@/components/admin/upgrade'
-import { SSO_CRUMBS } from '@/components/admin/settings/security/identity-providers/provider-shared'
+import {
+  SSO_CRUMBS,
+  crumbsFor,
+} from '@/components/admin/settings/security/identity-providers/provider-shared'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { adminPageHead } from '@/lib/client/admin-head'
 
 // The trailing underscore on "sso_" escapes nesting under
@@ -32,13 +36,20 @@ export const Route = createFileRoute('/admin/settings/security/sso_/new')({
 })
 
 function SsoCreateRoute() {
+  const intl = useOptionalIntl()
   const { ssoEntitled, registrationId } = Route.useLoaderData()
   if (ssoEntitled) return <ProviderCreatePage registrationId={registrationId} />
   return (
     <SettingsPage
-      title="New identity provider"
-      description="Single sign-on is not included on this plan."
-      crumbs={SSO_CRUMBS}
+      title={intl.formatMessage({
+        id: 'admin.routes.sso.newIdentityProvider',
+        defaultMessage: 'New identity provider',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.routes.sso.notIncluded',
+        defaultMessage: 'Single sign-on is not included on this plan.',
+      })}
+      crumbs={crumbsFor(intl, SSO_CRUMBS)}
     >
       <UpgradeScreen entitlement="sso" />
     </SettingsPage>

@@ -4,6 +4,12 @@ import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface AnalyticsStatProps {
   label: string
+  /** Catalog key for `label`; the stat row formats through it. Optional so a caller
+   *  that only needs the English can still build the stat. */
+  labelId?: string
+  /** React list key. The row builds its own cells, so the key travels with the
+   *  props rather than being wrapped by the caller. */
+  key?: string
   /** Pre-formatted value, e.g. "5.0", "1,204", "67%". */
   value: string
   /** Small trailing unit, e.g. "/ 5". */

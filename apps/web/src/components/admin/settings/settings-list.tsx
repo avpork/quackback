@@ -45,6 +45,9 @@ export function RowDot({ color }: { color: string }) {
 
 interface RowActionItem {
   label: string
+  /** Catalog key for `label`; the row action formats through it. Optional so a
+   *  caller that only needs the English can still build the item. */
+  labelId?: string
   onSelect: () => void
   destructive?: boolean
   disabled?: boolean

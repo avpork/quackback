@@ -97,7 +97,7 @@ const CLASSES = [
 const STATUSES = ['draft', 'live', 'paused'] as const
 type StatusValue = (typeof STATUSES)[number]
 
-const STATUS_META: Record<StatusValue, { label: string }> = {
+const STATUS_META: Record<StatusValue, { label: string; labelId?: string }> = {
   live: { label: 'Live', labelId: 'admin.automation.builder.live' },
   paused: { label: 'Paused', labelId: 'shared.state.paused' },
   draft: { label: 'Draft', labelId: 'admin.changelog.status.draft' },

@@ -8,7 +8,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import type { ConnectorToolPolicy } from '@/lib/shared/assistant/connectors'
 
-const OPTIONS: Array<{ value: ConnectorToolPolicy; label: string }> = [
+const OPTIONS: Array<{ value: ConnectorToolPolicy; label: string; labelId?: string }> = [
   { value: 'always', label: 'Allow', labelId: 'admin.automation.connectors.allow' },
   { value: 'approval', label: 'Ask', labelId: 'admin.automation.connectors.ask' },
   { value: 'never', label: 'Never', labelId: 'apiKeys.never' },

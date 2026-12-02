@@ -22,7 +22,10 @@ import {
   useUnsavedChanges,
 } from './assistant-form'
 
-const TONE_MESSAGES: Record<AssistantTone, { label: string; description: string }> = {
+const TONE_MESSAGES: Record<
+  AssistantTone,
+  { label: string; labelId?: string; description: string; descriptionId?: string }
+> = {
   warm: {
     label: 'Warm',
     labelId: 'automation.agent.voice.tone.warm.label',
@@ -43,7 +46,10 @@ const TONE_MESSAGES: Record<AssistantTone, { label: string; description: string 
   },
 }
 
-const LENGTH_MESSAGES: Record<AssistantResponseLength, { label: string; description: string }> = {
+const LENGTH_MESSAGES: Record<
+  AssistantResponseLength,
+  { label: string; labelId?: string; description: string; descriptionId?: string }
+> = {
   brief: {
     label: 'Brief',
     labelId: 'automation.agent.voice.length.brief.label',

@@ -4,12 +4,17 @@ import { SortMenu } from '@/components/shared/sort-menu'
 interface SortOption {
   value: string
   label: string
+  /** Catalog key for `label`; the list header formats through it. Optional so a
+   *  caller that only needs the English can still build the option. */
+  labelId?: string
 }
 
 interface AdminListHeaderProps {
   searchValue: string
   onSearchChange: (value: string) => void
   searchPlaceholder?: string
+  /** Catalog key for `searchPlaceholder`. */
+  searchPlaceholderId?: string
   sortOptions?: SortOption[]
   activeSort?: string
   onSortChange?: (value: string) => void

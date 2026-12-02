@@ -30,7 +30,10 @@ import type { WorkflowRunRow, WorkflowRunEventRow } from '@/lib/server/functions
 import { ACTION_LABELS } from './workflow-graph'
 import { INLINE_LINK } from '@/components/admin/settings/inline-link'
 
-const RUN_STATE_META: Record<string, { label: string; dotClass: string; textClass: string }> = {
+const RUN_STATE_META: Record<
+  string,
+  { label: string; labelId?: string; dotClass: string; textClass: string }
+> = {
   running: {
     label: 'Running',
     labelId: 'admin.automation.runs.running',

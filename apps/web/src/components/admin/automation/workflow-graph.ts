@@ -292,11 +292,17 @@ export type ConditionValueKind = 'text' | 'number' | 'list' | 'boolean' | 'choic
 
 export interface ConditionFieldMeta {
   label: string
+  /** Catalog key for `label`; the render site formats through it. Optional so a
+   *  caller that only needs the English (a sort key, a test fixture) can still
+   *  build the meta. */
+  labelId?: string
   kind: ConditionValueKind
   /** For kind 'choice': the allowed values. */
-  options?: readonly { value: string; label: string }[]
+  options?: readonly { value: string; label: string; labelId?: string }[]
   /** Placeholder for text / list inputs. */
   placeholder?: string
+  /** Catalog key for `placeholder`. */
+  placeholderId?: string
 }
 
 export const PRIORITY_LABELS: Record<Priority, string> = {
@@ -707,10 +713,14 @@ export function toPersonCompanyAttributeFieldDefs(
 
 export interface ResolvedConditionField {
   label: string
+  /** Catalog keys for `label` / `placeholder`; the rule builder formats through
+   *  them. Optional so a caller that only needs the English still works. */
+  labelId?: string
   kind: ConditionValueKind
   operators: readonly ConditionOperator[]
-  options?: readonly { value: string; label: string }[]
+  options?: readonly { value: string; label: string; labelId?: string }[]
   placeholder?: string
+  placeholderId?: string
   /** A `conversation.attr.*` / `person.attr.*` / `company.attr.*` field with
    *  no matching live definition (archived or a key from before/after this
    *  workspace's current registry). Still editable — just degraded to a raw
@@ -827,6 +837,13 @@ export const ACTION_LABEL_IDS: Record<ActionType, string> = {
   reopen: 'admin.automation.graph.actionReopen',
   apply_sla: 'admin.automation.graph.actionApplySla',
   set_attribute: 'admin.automation.graph.actionSetAttribute',
+  // The four below were added when these actions appeared; the map is typed
+  // Record<ActionType, string>, so leaving them out was a compile error rather
+  // than a runtime surprise — but a partial map would have rendered `undefined`.
+  add_note: 'admin.automation.graph.actionAddNote',
+  set_ticket_status: 'admin.automation.graph.actionSetTicketStatus',
+  convert_to_ticket: 'admin.automation.graph.actionConvertToTicket',
+  send_webhook: 'admin.automation.graph.actionSendWebhook',
 }
 
 /** Labels for the ticket status CATEGORY axis — shared by
@@ -1194,6 +1211,9 @@ export interface BranchPath {
 export interface KeyedPath {
   key: string
   label: string
+  /** Catalog key for `label`; the outline formats through it. Optional so a caller
+   *  that only needs the English can still build the path. */
+  labelId?: string
   steps: TreeStep[]
 }
 
