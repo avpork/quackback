@@ -18,6 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/empty-state'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { AnalyticsStatRow } from '@/components/admin/analytics/analytics-stat-row'
 import { helpCenterQueries } from '@/lib/client/queries/help-center'
 import { Route } from '@/routes/admin/help-center'
@@ -66,6 +67,7 @@ function summarizePerformance(rows: ArticlePerformanceRow[]) {
 }
 
 export function ArticlePerformanceTable() {
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const { data: rows, isLoading } = useQuery(helpCenterQueries.articlePerformance())
   const summary = rows && rows.length > 0 ? summarizePerformance(rows) : null
@@ -77,7 +79,12 @@ export function ArticlePerformanceTable() {
   return (
     <div className="max-w-5xl w-full px-3 pb-4">
       <div className="flex items-center gap-2 px-1 py-3">
-        <h1 className="text-lg font-semibold">Article performance</h1>
+        <h1 className="text-lg font-semibold">
+          {intl.formatMessage({
+            id: 'admin.helpCenter.performance.title',
+            defaultMessage: 'Article performance',
+          })}
+        </h1>
       </div>
 
       {isLoading ? (
@@ -96,14 +103,24 @@ export function ArticlePerformanceTable() {
           <div className="rounded-xl border border-border/50 bg-card overflow-hidden mb-4">
             <AnalyticsStatRow
               stats={[
-                { label: 'Total views', value: numberFormatter.format(summary.totalViews) },
-                { label: 'Helpful votes', value: numberFormatter.format(summary.totalHelpful) },
+                {
+                  label: 'Total views',
+                  labelId: 'admin.helpCenter.performance.totalViews',
+                  value: numberFormatter.format(summary.totalViews),
+                },
+                {
+                  label: 'Helpful votes',
+                  labelId: 'admin.helpCenter.performance.helpfulVotes',
+                  value: numberFormatter.format(summary.totalHelpful),
+                },
                 {
                   label: 'Not helpful votes',
+                  labelId: 'admin.helpCenter.performance.notHelpfulVotes',
                   value: numberFormatter.format(summary.totalNotHelpful),
                 },
                 {
                   label: 'Overall helpful rate',
+                  labelId: 'admin.helpCenter.performance.overallHelpfulRate',
                   value: summary.overallRate === null ? '-' : `${summary.overallRate}%`,
                 },
               ]}
@@ -121,13 +138,27 @@ export function ArticlePerformanceTable() {
         >
           <ExclamationTriangleIcon className="size-5 shrink-0 text-warning" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-warning">Needs attention</p>
+            <p className="text-xs font-semibold text-warning">
+              {intl.formatMessage({
+                id: 'admin.settings.integrations.syncHistory.filter.attention',
+                defaultMessage: 'Needs attention',
+              })}
+            </p>
             <p className="truncate text-[13px] text-foreground">
               <span className="font-medium">{summary.worst.article.title}</span>
               <span className="text-muted-foreground">
                 {' '}
-                is at {summary.worst.rate}% helpful ({summary.worst.article.notHelpfulCount} not
-                helpful vote{summary.worst.article.notHelpfulCount === 1 ? '' : 's'})
+                {intl.formatMessage(
+                  {
+                    id: 'admin.helpCenter.performance.worstCallout',
+                    defaultMessage:
+                      'is at {rate}% helpful ({votes, plural, one {# not helpful vote} other {# not helpful votes}})',
+                  },
+                  {
+                    rate: summary.worst.rate,
+                    votes: summary.worst.article.notHelpfulCount,
+                  }
+                )}
               </span>
             </p>
           </div>
@@ -136,10 +167,21 @@ export function ArticlePerformanceTable() {
 
       <div className="rounded-xl border border-border/50 bg-card overflow-hidden">
         <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border/50">
-          <span className="text-[11px] font-semibold text-muted-foreground">Ranked by views</span>
+          <span className="text-[11px] font-semibold text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.helpCenter.performance.rankedByViews',
+              defaultMessage: 'Ranked by views',
+            })}
+          </span>
           {!isLoading && rows && rows.length > 0 && (
             <span className="text-xs text-muted-foreground ml-auto shrink-0">
-              {rows.length} article{rows.length === 1 ? '' : 's'}
+              {intl.formatMessage(
+                {
+                  id: 'admin.helpCenter.performance.articleCount',
+                  defaultMessage: '{count, plural, one {# article} other {# articles}}',
+                },
+                { count: rows.length }
+              )}
             </span>
           )}
         </div>
@@ -154,20 +196,57 @@ export function ArticlePerformanceTable() {
           <div className="px-4 py-8">
             <EmptyState
               icon={ChartBarIcon}
-              title="No article activity yet"
-              description="Views and feedback show up here once visitors start reading your articles."
+              title={intl.formatMessage({
+                id: 'admin.helpCenter.performance.emptyTitle',
+                defaultMessage: 'No article activity yet',
+              })}
+              description={intl.formatMessage({
+                id: 'admin.helpCenter.performance.emptyDescription',
+                defaultMessage:
+                  'Views and feedback show up here once visitors start reading your articles.',
+              })}
             />
           </div>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Article</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead className="text-right">Views</TableHead>
-                <TableHead className="text-right">Helpful</TableHead>
-                <TableHead className="text-right">Not helpful</TableHead>
-                <TableHead className="text-right">Helpful rate</TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.performance.column.article',
+                    defaultMessage: 'Article',
+                  })}
+                </TableHead>
+                <TableHead>
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.performance.column.category',
+                    defaultMessage: 'Category',
+                  })}
+                </TableHead>
+                <TableHead className="text-right">
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.performance.column.views',
+                    defaultMessage: 'Views',
+                  })}
+                </TableHead>
+                <TableHead className="text-right">
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.performance.column.helpful',
+                    defaultMessage: 'Helpful',
+                  })}
+                </TableHead>
+                <TableHead className="text-right">
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.performance.column.notHelpful',
+                    defaultMessage: 'Not helpful',
+                  })}
+                </TableHead>
+                <TableHead className="text-right">
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.performance.column.helpfulRate',
+                    defaultMessage: 'Helpful rate',
+                  })}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -190,7 +269,15 @@ export function ArticlePerformanceTable() {
                               : undefined
                           }
                         >
-                          {article.status === 'published' ? 'Published' : 'Draft'}
+                          {article.status === 'published'
+                            ? intl.formatMessage({
+                                id: 'admin.helpCenter.listItem.published',
+                                defaultMessage: 'Published',
+                              })
+                            : intl.formatMessage({
+                                id: 'admin.helpCenter.listItem.draft',
+                                defaultMessage: 'Draft',
+                              })}
                         </Badge>
                         <span className="truncate font-medium text-foreground">
                           {article.title}

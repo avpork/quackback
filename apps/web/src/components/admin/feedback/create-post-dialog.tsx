@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/
 import { NewButton } from '@/components/shared/new-button'
 import { lazyWithPreload } from '@/lib/client/lazy-with-preload'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { Board, PostTag, PostStatusEntity } from '@/lib/shared/db-types'
 import type { CurrentUser } from '@/lib/shared/types/inbox'
 
@@ -58,6 +59,7 @@ export function CreatePostDialog({
   trigger,
   ...props
 }: CreatePostDialogProps) {
+  const intl = useOptionalIntl()
   const [internalOpen, setInternalOpen] = useState(false)
   const isControlled = controlledOpen !== undefined
   const open = controlledOpen ?? internalOpen
@@ -74,15 +76,32 @@ export function CreatePostDialog({
   function handleLoadError(error: unknown) {
     form = loadForm()
     setOpen(false)
-    toastError(error, "Couldn't open the new post form")
+    toastError(
+      error,
+      intl.formatMessage({
+        id: 'admin.feedback.createPost.couldNotOpen',
+        defaultMessage: "Couldn't open the new post form",
+      })
+    )
   }
 
   const Form = form.Component
+  const createPostTitle = intl.formatMessage({
+    id: 'admin.feedback.postForm.createTitle',
+    defaultMessage: 'Create new post',
+  })
   return (
     <Dialog open={open} onOpenChange={(isOpen) => setOpen(isOpen)}>
       {(!isControlled || trigger) && (
         <DialogTrigger asChild onPointerEnter={preloadForm} onFocus={preloadForm}>
-          {trigger ?? <NewButton noun="post" />}
+          {trigger ?? (
+            <NewButton noun="post">
+              {intl.formatMessage({
+                id: 'admin.feedback.postForm.newPost',
+                defaultMessage: 'New post',
+              })}
+            </NewButton>
+          )}
         </DialogTrigger>
       )}
       {session > 0 && (
@@ -90,7 +109,7 @@ export function CreatePostDialog({
           <Suspense
             fallback={
               <DialogContent className={CONTENT_CLASS}>
-                <DialogTitle className="sr-only">Create new post</DialogTitle>
+                <DialogTitle className="sr-only">{createPostTitle}</DialogTitle>
                 <div className="min-h-[420px] animate-pulse bg-muted/20" aria-busy="true" />
               </DialogContent>
             }

@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import type { EnrichmentCard } from '@/lib/server/functions/customer-context'
 import { customerContextQuery } from '@/lib/client/queries/customer-context'
 import { getIntegrationIcon } from '@/components/admin/settings/integrations/integration-ui'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ArrowTopRightOnSquareIcon } from '@heroicons/react/16/solid'
 
 interface CustomerContextPanelProps {
@@ -18,6 +19,7 @@ interface CustomerContextPanelProps {
 }
 
 export function CustomerContextPanel({ email }: CustomerContextPanelProps) {
+  const intl = useOptionalIntl()
   const { data: cards = [] } = useQuery({
     ...customerContextQuery(email ?? ''),
     enabled: !!email,
@@ -27,7 +29,12 @@ export function CustomerContextPanel({ email }: CustomerContextPanelProps) {
 
   return (
     <div className="space-y-2">
-      <h3 className="text-[11px] font-medium text-muted-foreground">Customer context</h3>
+      <h3 className="text-[11px] font-medium text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.feedback.customerContext.title',
+          defaultMessage: 'Customer context',
+        })}
+      </h3>
       <div className="space-y-2">
         {cards.map((card) => (
           <ContextCard key={card.provider} card={card} />
@@ -38,6 +45,7 @@ export function CustomerContextPanel({ email }: CustomerContextPanelProps) {
 }
 
 function ContextCard({ card }: { card: EnrichmentCard }) {
+  const intl = useOptionalIntl()
   const Icon = getIntegrationIcon(card.provider)
   return (
     <div className="rounded-lg border border-border/50 bg-card p-3">
@@ -57,7 +65,10 @@ function ContextCard({ card }: { card: EnrichmentCard }) {
             target="_blank"
             rel="noopener noreferrer"
             className="shrink-0 text-muted-foreground hover:text-foreground"
-            title="Open in tool"
+            title={intl.formatMessage({
+              id: 'admin.feedback.customerContext.openInTool',
+              defaultMessage: 'Open in tool',
+            })}
           >
             <ArrowTopRightOnSquareIcon className="h-4 w-4" />
           </a>

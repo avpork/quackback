@@ -6,28 +6,34 @@ import {
 } from '@/components/ui/chart'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { cn } from '@/lib/shared/utils'
-import { CHART_HEIGHT_CLASS, formatResponseTime, formatBucketDay } from './analytics-constants'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import {
+  CHART_HEIGHT_CLASS,
+  formatAxisDuration,
+  formatBucketDay,
+  formatResponseTime,
+} from './analytics-constants'
 import type { FirstResponseDay } from '@/lib/server/domains/analytics/first-response'
 
 interface AnalyticsFirstResponseChartProps {
   days: FirstResponseDay[]
 }
 
-/** Compact axis variant: whole hours/days only, so ticks stay short. */
-function formatAxisMinutes(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)}m`
-  if (minutes < 1440) return `${Math.round(minutes / 60)}h`
-  return `${Math.round(minutes / 1440)}d`
-}
-
-const chartConfig: ChartConfig = {
-  medianMinutes: { label: 'Median first response', color: 'var(--chart-1)' },
-}
-
 /** Median first-response time per day. Days with no answered conversation are
  *  null, so the line gaps instead of dipping to zero — a gap day means "nobody
  *  was answered", not "instant replies". */
 export function AnalyticsFirstResponseChart({ days }: AnalyticsFirstResponseChartProps) {
+  const intl = useOptionalIntl()
+  const chartConfig: ChartConfig = {
+    medianMinutes: {
+      label: intl.formatMessage({
+        id: 'admin.analytics.firstResponse.median',
+        defaultMessage: 'Median first response',
+      }),
+      color: 'var(--chart-1)',
+    },
+  }
+
   if (days.every((d) => d.medianMinutes == null)) {
     return (
       <div
@@ -36,7 +42,10 @@ export function AnalyticsFirstResponseChart({ days }: AnalyticsFirstResponseChar
           CHART_HEIGHT_CLASS
         )}
       >
-        No responses for this period
+        {intl.formatMessage({
+          id: 'admin.analytics.firstResponse.noResponses',
+          defaultMessage: 'No responses for this period',
+        })}
       </div>
     )
   }
@@ -51,21 +60,21 @@ export function AnalyticsFirstResponseChart({ days }: AnalyticsFirstResponseChar
           axisLine={false}
           tickMargin={10}
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-          tickFormatter={formatBucketDay}
+          tickFormatter={(day) => formatBucketDay(day, intl.locale)}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           tickMargin={8}
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-          tickFormatter={formatAxisMinutes}
+          tickFormatter={(minutes) => formatAxisDuration(Number(minutes), intl)}
           width={40}
         />
         <ChartTooltip
           content={
             <ChartTooltipContent
-              labelFormatter={(label) => formatBucketDay(String(label))}
-              formatter={(value) => formatResponseTime(Number(value))}
+              labelFormatter={(label) => formatBucketDay(String(label), intl.locale)}
+              formatter={(value) => formatResponseTime(Number(value), intl)}
             />
           }
         />

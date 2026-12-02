@@ -6,28 +6,34 @@ import {
 } from '@/components/ui/chart'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { cn } from '@/lib/shared/utils'
-import { CHART_HEIGHT_CLASS, formatResponseTime, formatBucketDay } from './analytics-constants'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import {
+  CHART_HEIGHT_CLASS,
+  formatAxisDuration,
+  formatBucketDay,
+  formatResponseTime,
+} from './analytics-constants'
 import type { TimeToCloseDay } from '@/lib/server/domains/analytics/time-to-close'
 
 interface AnalyticsTimeToCloseChartProps {
   days: TimeToCloseDay[]
 }
 
-/** Compact axis variant: whole hours/days only, so ticks stay short. */
-function formatAxisMinutes(minutes: number): string {
-  if (minutes < 60) return `${Math.round(minutes)}m`
-  if (minutes < 1440) return `${Math.round(minutes / 60)}h`
-  return `${Math.round(minutes / 1440)}d`
-}
-
-const chartConfig: ChartConfig = {
-  medianMinutes: { label: 'Median time to close', color: 'var(--chart-2)' },
-}
-
 /** Median time-to-close per day, bucketed on the close day. Days with no closed
  *  conversation are null, so the line gaps instead of dipping to zero — a gap
  *  day means "nothing closed", not "instant resolution". */
 export function AnalyticsTimeToCloseChart({ days }: AnalyticsTimeToCloseChartProps) {
+  const intl = useOptionalIntl()
+  const chartConfig: ChartConfig = {
+    medianMinutes: {
+      label: intl.formatMessage({
+        id: 'admin.analytics.timeToClose.median',
+        defaultMessage: 'Median time to close',
+      }),
+      color: 'var(--chart-2)',
+    },
+  }
+
   if (days.every((d) => d.medianMinutes == null)) {
     return (
       <div
@@ -36,7 +42,10 @@ export function AnalyticsTimeToCloseChart({ days }: AnalyticsTimeToCloseChartPro
           CHART_HEIGHT_CLASS
         )}
       >
-        No conversations closed for this period
+        {intl.formatMessage({
+          id: 'admin.analytics.timeToClose.empty',
+          defaultMessage: 'No conversations closed for this period',
+        })}
       </div>
     )
   }
@@ -51,21 +60,21 @@ export function AnalyticsTimeToCloseChart({ days }: AnalyticsTimeToCloseChartPro
           axisLine={false}
           tickMargin={10}
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-          tickFormatter={formatBucketDay}
+          tickFormatter={(day) => formatBucketDay(day, intl.locale)}
         />
         <YAxis
           tickLine={false}
           axisLine={false}
           tickMargin={8}
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-          tickFormatter={formatAxisMinutes}
+          tickFormatter={(minutes) => formatAxisDuration(Number(minutes), intl)}
           width={40}
         />
         <ChartTooltip
           content={
             <ChartTooltipContent
-              labelFormatter={(label) => formatBucketDay(String(label))}
-              formatter={(value) => formatResponseTime(Number(value))}
+              labelFormatter={(label) => formatBucketDay(String(label), intl.locale)}
+              formatter={(value) => formatResponseTime(Number(value), intl)}
             />
           }
         />

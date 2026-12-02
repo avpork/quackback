@@ -1,18 +1,23 @@
 import { PieChart, Pie, Cell, Tooltip } from 'recharts'
 import { useMemo } from 'react'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface StatusChartProps {
   data: Array<{ status: string; color: string; count: number }>
 }
 
 export function AnalyticsStatusChart({ data }: StatusChartProps) {
+  const intl = useOptionalIntl()
   const sorted = useMemo(() => [...data].sort((a, b) => b.count - a.count), [data])
   const total = useMemo(() => sorted.reduce((sum, d) => sum + d.count, 0), [sorted])
 
   if (sorted.length === 0 || total === 0) {
     return (
       <div className="flex h-[250px] items-center justify-center text-sm text-muted-foreground">
-        No data for this period
+        {intl.formatMessage({
+          id: 'admin.analytics.empty.noData',
+          defaultMessage: 'No data for this period',
+        })}
       </div>
     )
   }

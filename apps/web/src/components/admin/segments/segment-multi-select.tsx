@@ -1,4 +1,5 @@
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface SegmentItem {
   id: string
@@ -29,8 +30,11 @@ export function SegmentMultiSelect({
   value,
   onChange,
   disabled,
-  ariaLabel = 'Segment allowlist',
+  ariaLabel,
 }: SegmentMultiSelectProps) {
+  const intl = useOptionalIntl()
+  const label =
+    ariaLabel ?? intl.formatMessage({ id: 'admin.segments.allowlist', defaultMessage: 'Segment allowlist' })
   const selected = new Set(value)
 
   function toggle(id: string) {
@@ -40,7 +44,7 @@ export function SegmentMultiSelect({
   }
 
   return (
-    <ul className="space-y-1.5" role="list" aria-label={ariaLabel}>
+    <ul className="space-y-1.5" role="list" aria-label={label}>
       {segments.map((seg) => {
         const checked = selected.has(seg.id)
         return (
@@ -64,7 +68,13 @@ export function SegmentMultiSelect({
               <span className="flex-1 text-sm">{seg.name}</span>
               {seg.memberCount !== undefined && (
                 <span className="text-xs text-muted-foreground">
-                  {seg.memberCount} member{seg.memberCount === 1 ? '' : 's'}
+                  {intl.formatMessage(
+                    {
+                      id: 'admin.segments.memberCount',
+                      defaultMessage: '{count, plural, one {# member} other {# members}}',
+                    },
+                    { count: seg.memberCount }
+                  )}
                 </span>
               )}
             </label>

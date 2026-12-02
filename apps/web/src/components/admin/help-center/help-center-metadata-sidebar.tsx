@@ -6,6 +6,7 @@ import { CategoryIcon } from '@/components/help-center/category-icon'
 import { ArticleAudienceControl } from '@/components/admin/help-center/article-audience-control'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { SegmentItem } from '@/components/admin/segments/segment-multi-select'
 import {
   Select,
@@ -51,12 +52,18 @@ function SidebarContent({
   onOpenTranslations,
   publishPending,
 }: HelpCenterMetadataSidebarProps) {
+  const intl = useOptionalIntl()
   const [createCategoryOpen, setCreateCategoryOpen] = useState(false)
   const { data: categories } = useQuery(helpCenterQueries.categories())
 
   return (
     <>
-      <SidebarRow label="Status">
+      <SidebarRow
+        label={intl.formatMessage({
+          id: 'admin.changelog.sidebar.status',
+          defaultMessage: 'Status',
+        })}
+      >
         <button
           type="button"
           onClick={onPublishToggle}
@@ -69,22 +76,41 @@ function SidebarContent({
           />
           {publishPending
             ? isPublished
-              ? 'Unpublishing…'
-              : 'Publishing…'
+              ? intl.formatMessage({
+                  id: 'admin.helpCenter.sidebar.unpublishing',
+                  defaultMessage: 'Unpublishing…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.helpCenter.sidebar.publishing',
+                  defaultMessage: 'Publishing…',
+                })
             : isPublished
-              ? 'Published'
-              : 'Draft'}
+              ? intl.formatMessage({
+                  id: 'admin.changelog.status.published',
+                  defaultMessage: 'Published',
+                })
+              : intl.formatMessage({
+                  id: 'admin.changelog.status.draft',
+                  defaultMessage: 'Draft',
+                })}
         </button>
       </SidebarRow>
 
       <SidebarDivider />
 
-      <SidebarRow label="Category">
+      <SidebarRow
+        label={intl.formatMessage({ id: 'admin.helpCenter.category', defaultMessage: 'Category' })}
+      >
         <div className="flex items-center gap-1.5">
           <Select value={categoryId || undefined} onValueChange={onCategoryChange}>
             <SelectTrigger size="sm" className="flex-1 min-w-0">
               {/* Saving without a pick files the article under General. */}
-              <SelectValue placeholder="General" />
+              <SelectValue
+                placeholder={intl.formatMessage({
+                  id: 'admin.helpCenter.sidebar.general',
+                  defaultMessage: 'General',
+                })}
+              />
             </SelectTrigger>
             <SelectContent align="end">
               {categories?.map((cat) => (
@@ -101,7 +127,10 @@ function SidebarContent({
             type="button"
             onClick={() => setCreateCategoryOpen(true)}
             className="h-8 w-8 flex items-center justify-center rounded-md border border-border/50 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
-            title="Create new category"
+            title={intl.formatMessage({
+              id: 'admin.helpCenter.sidebar.createCategory',
+              defaultMessage: 'Create new category',
+            })}
           >
             <PlusIcon className="h-3.5 w-3.5" />
           </button>
@@ -117,7 +146,12 @@ function SidebarContent({
       {authorName && (
         <>
           <SidebarDivider />
-          <SidebarRow label="Author">
+          <SidebarRow
+            label={intl.formatMessage({
+              id: 'admin.changelog.sidebar.author',
+              defaultMessage: 'Author',
+            })}
+          >
             <span className="text-sm text-foreground">{authorName}</span>
           </SidebarRow>
         </>
@@ -126,7 +160,12 @@ function SidebarContent({
       {segments && onSegmentIdsChange ? (
         <>
           <SidebarDivider />
-          <SidebarRow label="Audience">
+          <SidebarRow
+            label={intl.formatMessage({
+              id: 'admin.helpCenter.audience',
+              defaultMessage: 'Audience',
+            })}
+          >
             <ArticleAudienceControl
               segments={segments}
               value={segmentIds ?? []}
@@ -139,10 +178,18 @@ function SidebarContent({
       {onOpenTranslations ? (
         <>
           <SidebarDivider />
-          <SidebarRow label="Translations">
+          <SidebarRow
+            label={intl.formatMessage({
+              id: 'admin.helpCenter.translations',
+              defaultMessage: 'Translations',
+            })}
+          >
             <Button type="button" variant="ghost" size="sm" onClick={onOpenTranslations}>
               <LanguageIcon className="h-3.5 w-3.5" />
-              Manage
+              {intl.formatMessage({
+                id: 'admin.helpCenter.sidebar.manage',
+                defaultMessage: 'Manage',
+              })}
             </Button>
           </SidebarRow>
         </>
@@ -151,10 +198,18 @@ function SidebarContent({
       {onOpenFeedback && (notHelpfulCount ?? 0) > 0 ? (
         <>
           <SidebarDivider />
-          <SidebarRow label="Feedback">
+          <SidebarRow
+            label={intl.formatMessage({
+              id: 'admin.helpCenter.feedback',
+              defaultMessage: 'Feedback',
+            })}
+          >
             <Button type="button" variant="ghost" size="sm" onClick={onOpenFeedback}>
               <HandThumbDownIcon className="h-3.5 w-3.5" />
-              Unhelpful
+              {intl.formatMessage({
+                id: 'admin.helpCenter.unhelpful',
+                defaultMessage: 'Unhelpful',
+              })}
               <Badge size="sm" variant="secondary">
                 {notHelpfulCount}
               </Badge>

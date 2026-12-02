@@ -5,6 +5,7 @@ import { PlusIcon, XMarkIcon } from '@heroicons/react/24/solid'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   Dialog,
   DialogContent,
@@ -28,7 +29,6 @@ import {
   BUILTIN_FIELDS,
   BUILTIN_FIELD_MAP,
   DEFAULT_OPERATORS,
-  getFieldOperators,
 } from '@/lib/shared/segment-builtin-fields'
 import type { FieldOperator } from '@/lib/shared/segment-builtin-fields'
 import { SearchableInput } from '@/components/ui/searchable-input'
@@ -58,35 +58,76 @@ export interface CustomAttrDef {
   description?: string | null
 }
 
+/**
+ * An operator with the catalog key that words it. The shared vocabularies in
+ * `segment-builtin-fields.ts` carry English `label`s, so the id is looked up by
+ * operator value and the English is kept as the default message.
+ */
+type OperatorOption = { value: RuleOperator; labelId: string; label: string }
+
+/**
+ * Every operator this form offers, each with its key and its English side by
+ * side. Lists are built by name (`operators('eq', 'neq')`), so an operator is
+ * worded once wherever it appears.
+ */
+const OPERATOR_OPTION: Record<string, OperatorOption> = {
+  eq: { value: 'eq', labelId: 'admin.segments.operator.equals', label: 'equals' },
+  neq: { value: 'neq', labelId: 'admin.segments.operator.notEquals', label: 'not equals' },
+  contains: {
+    value: 'contains',
+    labelId: 'admin.segments.operator.contains',
+    label: 'contains',
+  },
+  starts_with: {
+    value: 'starts_with',
+    labelId: 'admin.segments.operator.startsWith',
+    label: 'starts with',
+  },
+  ends_with: {
+    value: 'ends_with',
+    labelId: 'admin.segments.operator.endsWith',
+    label: 'ends with',
+  },
+  is_set: { value: 'is_set', labelId: 'admin.segments.operator.isSet', label: 'is set' },
+  is_not_set: {
+    value: 'is_not_set',
+    labelId: 'admin.segments.operator.isNotSet',
+    label: 'is not set',
+  },
+  gt: { value: 'gt', labelId: 'admin.segments.operator.greaterThan', label: 'greater than' },
+  gte: { value: 'gte', labelId: 'admin.segments.operator.atLeast', label: 'at least' },
+  lt: { value: 'lt', labelId: 'admin.segments.operator.lessThan', label: 'less than' },
+  lte: { value: 'lte', labelId: 'admin.segments.operator.atMost', label: 'at most' },
+}
+
+const operators = (...values: RuleOperator[]): OperatorOption[] =>
+  values.map((value) => OPERATOR_OPTION[value]!)
+
+/** Pairs each shared English label with its key, by operator value. */
+const withLabelIds = (
+  list: readonly { value: RuleOperator; label: string }[]
+): OperatorOption[] => operators(...list.map((op) => op.value))
+
 /** Operators for custom attributes and the metadata_key escape hatch */
 const CUSTOM_ATTR_OPERATORS: Record<
   'string' | 'number' | 'boolean' | 'date' | 'currency',
-  { value: RuleOperator; label: string }[]
+  OperatorOption[]
 > = {
-  string: [...DEFAULT_OPERATORS.string] as { value: RuleOperator; label: string }[],
-  number: [...DEFAULT_OPERATORS.number] as { value: RuleOperator; label: string }[],
-  boolean: [...DEFAULT_OPERATORS.boolean] as { value: RuleOperator; label: string }[],
-  date: [...DEFAULT_OPERATORS.date] as { value: RuleOperator; label: string }[],
-  currency: [
-    { value: 'gt', label: 'greater than' },
-    { value: 'gte', label: 'at least' },
-    { value: 'lt', label: 'less than' },
-    { value: 'lte', label: 'at most' },
-    { value: 'eq', label: 'equals' },
-    { value: 'neq', label: 'not equals' },
-    { value: 'is_set', label: 'is set' },
-    { value: 'is_not_set', label: 'is not set' },
-  ],
+  string: withLabelIds(DEFAULT_OPERATORS.string),
+  number: withLabelIds(DEFAULT_OPERATORS.number),
+  boolean: withLabelIds(DEFAULT_OPERATORS.boolean),
+  date: withLabelIds(DEFAULT_OPERATORS.date),
+  currency: operators('gt', 'gte', 'lt', 'lte', 'eq', 'neq', 'is_set', 'is_not_set'),
 }
 
 /** Operators for the metadata_key (Custom metadata key) escape hatch */
-const METADATA_KEY_OPERATORS: { value: RuleOperator; label: string }[] = [
-  { value: 'eq', label: 'equals' },
-  { value: 'neq', label: 'not equals' },
-  { value: 'contains', label: 'contains' },
-  { value: 'is_set', label: 'is set' },
-  { value: 'is_not_set', label: 'is not set' },
-]
+const METADATA_KEY_OPERATORS: OperatorOption[] = operators(
+  'eq',
+  'neq',
+  'contains',
+  'is_set',
+  'is_not_set'
+)
 
 function getCustomAttrKey(attribute: string): string | null {
   return attribute.startsWith(CUSTOM_ATTR_PREFIX)
@@ -105,7 +146,7 @@ function getOperatorsForAttribute(
   attribute: string,
   customAttributes?: CustomAttrDef[],
   companyAttributes?: CustomAttrDef[]
-): { value: RuleOperator; label: string }[] {
+): OperatorOption[] {
   if (attribute === 'metadata_key') return METADATA_KEY_OPERATORS
   const companyKey = getCompanyAttrKey(attribute)
   if (companyKey !== null) {
@@ -118,15 +159,10 @@ function getOperatorsForAttribute(
     return def ? CUSTOM_ATTR_OPERATORS[def.type] : CUSTOM_ATTR_OPERATORS.string
   }
   const field = BUILTIN_FIELD_MAP.get(attribute)
-  if (field) return [...getFieldOperators(field)] as { value: RuleOperator; label: string }[]
+  if (field) return withLabelIds(field.operators ?? DEFAULT_OPERATORS[field.type])
   // Unknown attribute from a saved rule: fall back to a minimal set so it
   // renders without crashing rather than offering operators that may not apply.
-  return [
-    { value: 'eq', label: 'equals' },
-    { value: 'neq', label: 'not equals' },
-    { value: 'is_set', label: 'is set' },
-    { value: 'is_not_set', label: 'is not set' },
-  ]
+  return operators('eq', 'neq', 'is_set', 'is_not_set')
 }
 
 function RuleConditionRow({
@@ -142,6 +178,7 @@ function RuleConditionRow({
   customAttributes?: CustomAttrDef[]
   companyAttributes?: CustomAttrDef[]
 }) {
+  const intl = useOptionalIntl()
   const customAttrKey = getCustomAttrKey(condition.attribute)
   const companyAttrKey = getCompanyAttrKey(condition.attribute)
   const customAttrDef = customAttrKey
@@ -207,25 +244,32 @@ function RuleConditionRow({
         <SelectContent>
           {(
             [
-              { group: 'attribute', label: 'Built-in fields' },
-              { group: 'account', label: 'Account' },
-              { group: 'activity', label: 'Activity' },
-              { group: 'company', label: 'Company' },
+              { group: 'attribute', labelId: 'admin.segments.group.builtIn', label: 'Built-in fields' },
+              { group: 'account', labelId: 'admin.segments.group.account', label: 'Account' },
+              { group: 'activity', labelId: 'admin.segments.group.activity', label: 'Activity' },
+              { group: 'company', labelId: 'admin.segments.group.company', label: 'Company' },
             ] as const
-          ).map(({ group, label }, i) => {
+          ).map(({ group, labelId, label }, i) => {
             const fields = BUILTIN_FIELDS.filter((f) => f.group === group)
             return (
               <React.Fragment key={group}>
                 {i > 0 && <SelectSeparator />}
                 <SelectGroup>
-                  <SelectLabel className="px-2 py-1.5">{label}</SelectLabel>
+                  <SelectLabel className="px-2 py-1.5">
+                    {intl.formatMessage({ id: labelId, defaultMessage: label })}
+                  </SelectLabel>
                   {fields.map((field) => (
                     <SelectItem key={field.key} value={field.key}>
                       {field.label}
                     </SelectItem>
                   ))}
                   {group === 'attribute' && (
-                    <SelectItem value="metadata_key">Custom metadata key</SelectItem>
+                    <SelectItem value="metadata_key">
+                      {intl.formatMessage({
+                        id: 'admin.segments.customMetadataKey',
+                        defaultMessage: 'Custom metadata key',
+                      })}
+                    </SelectItem>
                   )}
                 </SelectGroup>
               </React.Fragment>
@@ -235,7 +279,12 @@ function RuleConditionRow({
             <>
               <SelectSeparator />
               <SelectGroup>
-                <SelectLabel className="px-2 py-1.5">Custom attributes</SelectLabel>
+                <SelectLabel className="px-2 py-1.5">
+                  {intl.formatMessage({
+                    id: 'admin.segments.customAttributes',
+                    defaultMessage: 'Custom attributes',
+                  })}
+                </SelectLabel>
                 {customAttributes.map((attr) => (
                   <SelectItem
                     key={`${CUSTOM_ATTR_PREFIX}${attr.key}`}
@@ -251,7 +300,12 @@ function RuleConditionRow({
             <>
               <SelectSeparator />
               <SelectGroup>
-                <SelectLabel className="px-2 py-1.5">Company attributes</SelectLabel>
+                <SelectLabel className="px-2 py-1.5">
+                  {intl.formatMessage({
+                    id: 'admin.segments.companyAttributes',
+                    defaultMessage: 'Company attributes',
+                  })}
+                </SelectLabel>
                 {companyAttributes.map((attr) => (
                   <SelectItem
                     key={`${COMPANY_ATTR_PREFIX}${attr.key}`}
@@ -277,7 +331,7 @@ function RuleConditionRow({
         <SelectContent>
           {operators.map((opt) => (
             <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
+              {intl.formatMessage({ id: opt.labelId, defaultMessage: opt.label })}
             </SelectItem>
           ))}
         </SelectContent>
@@ -286,7 +340,10 @@ function RuleConditionRow({
       {condition.attribute === 'metadata_key' && (
         <Input
           className="h-8 text-xs w-[100px] shrink-0"
-          placeholder="key"
+          placeholder={intl.formatMessage({
+            id: 'admin.segments.metadataKeyPlaceholder',
+            defaultMessage: 'key',
+          })}
           value={condition.metadataKey ?? ''}
           onChange={(e) => onChange({ ...condition, metadataKey: e.target.value })}
         />
@@ -318,8 +375,12 @@ function RuleConditionRow({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="true">True</SelectItem>
-            <SelectItem value="false">False</SelectItem>
+            <SelectItem value="true">
+              {intl.formatMessage({ id: 'admin.segments.true', defaultMessage: 'True' })}
+            </SelectItem>
+            <SelectItem value="false">
+              {intl.formatMessage({ id: 'admin.segments.false', defaultMessage: 'False' })}
+            </SelectItem>
           </SelectContent>
         </Select>
       )}
@@ -328,7 +389,10 @@ function RuleConditionRow({
           className="flex-1"
           value={condition.value}
           onChange={(v) => onChange({ ...condition, value: v })}
-          placeholder="Type to search"
+          placeholder={intl.formatMessage({
+            id: 'admin.segments.typeToSearch',
+            defaultMessage: 'Type to search',
+          })}
           fetchOptions={async (query) => {
             const res = await fetchSegmentAttributeValuesFn({
               data: {
@@ -340,7 +404,13 @@ function RuleConditionRow({
             })
             return res.values.map((v) => ({
               value: v.value,
-              meta: `${v.count} ${v.count === 1 ? 'person' : 'people'}`,
+              meta: intl.formatMessage(
+                {
+                  id: 'admin.segments.peopleCount',
+                  defaultMessage: '{count, plural, one {# person} other {# people}}',
+                },
+                { count: v.count }
+              ),
             }))
           }}
         />
@@ -349,7 +419,11 @@ function RuleConditionRow({
         <Input
           className="h-8 text-xs flex-1"
           type={isNumeric ? 'number' : 'text'}
-          placeholder={isNumeric ? '0' : 'value'}
+          placeholder={
+            isNumeric
+              ? '0'
+              : intl.formatMessage({ id: 'admin.segments.value', defaultMessage: 'value' })
+          }
           value={condition.value}
           onChange={(e) => onChange({ ...condition, value: e.target.value })}
         />
@@ -385,9 +459,10 @@ function RuleBuilder({
   customAttributes?: CustomAttrDef[]
   companyAttributes?: CustomAttrDef[]
 }) {
+  const intl = useOptionalIntl()
   const handleAdd = () => {
     const firstField = BUILTIN_FIELDS[0]
-    const firstOp = (getFieldOperators(firstField)[0]?.value ?? 'eq') as RuleOperator
+    const firstOp = (DEFAULT_OPERATORS[firstField.type][0]?.value ?? 'eq') as RuleOperator
     onConditionsChange([...conditions, { attribute: firstField.key, operator: firstOp, value: '' }])
   }
 
@@ -405,17 +480,31 @@ function RuleBuilder({
     <div className="space-y-3">
       {/* Match type */}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <span>Users must match</span>
+        <span>
+          {intl.formatMessage({
+            id: 'admin.segments.usersMustMatch',
+            defaultMessage: 'Users must match',
+          })}
+        </span>
         <Select value={match} onValueChange={(v) => onMatchChange(v as 'all' | 'any')}>
           <SelectTrigger size="sm" className="w-20">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">ALL</SelectItem>
-            <SelectItem value="any">ANY</SelectItem>
+            <SelectItem value="all">
+              {intl.formatMessage({ id: 'admin.segments.matchAll', defaultMessage: 'ALL' })}
+            </SelectItem>
+            <SelectItem value="any">
+              {intl.formatMessage({ id: 'admin.segments.matchAny', defaultMessage: 'ANY' })}
+            </SelectItem>
           </SelectContent>
         </Select>
-        <span>of these conditions:</span>
+        <span>
+          {intl.formatMessage({
+            id: 'admin.segments.ofTheseConditions',
+            defaultMessage: 'of these conditions:',
+          })}
+        </span>
       </div>
 
       {/* Conditions */}
@@ -434,7 +523,10 @@ function RuleBuilder({
 
       <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={handleAdd}>
         <PlusIcon className="h-3.5 w-3.5 mr-1" />
-        Add condition
+        {intl.formatMessage({
+          id: 'admin.segments.addCondition',
+          defaultMessage: 'Add condition',
+        })}
       </Button>
     </div>
   )
@@ -469,6 +561,7 @@ export function SegmentFormDialog({
   customAttributes,
   companyAttributes,
 }: SegmentFormDialogProps) {
+  const intl = useOptionalIntl()
   const isEditing = !!initialValues?.id
 
   const [name, setName] = useState(initialValues?.name ?? '')
@@ -509,7 +602,17 @@ export function SegmentFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Edit segment' : 'Create segment'}</DialogTitle>
+          <DialogTitle>
+            {isEditing
+              ? intl.formatMessage({
+                  id: 'admin.segments.editSegment',
+                  defaultMessage: 'Edit segment',
+                })
+              : intl.formatMessage({
+                  id: 'admin.segments.createSegment',
+                  defaultMessage: 'Create segment',
+                })}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -531,8 +634,14 @@ export function SegmentFormDialog({
                   <div className="font-medium text-sm capitalize">{t}</div>
                   <div className="text-xs text-muted-foreground mt-0.5">
                     {t === 'manual'
-                      ? 'Manually assign users to this segment'
-                      : 'Auto-populate based on rules'}
+                      ? intl.formatMessage({
+                          id: 'admin.segments.manualHint',
+                          defaultMessage: 'Manually assign users to this segment',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.segments.dynamicHint',
+                          defaultMessage: 'Auto-populate based on rules',
+                        })}
                   </div>
                 </button>
               ))}
@@ -541,12 +650,17 @@ export function SegmentFormDialog({
 
           {/* Name */}
           <div className="space-y-1.5">
-            <Label htmlFor="seg-name">Name</Label>
+            <Label htmlFor="seg-name">
+              {intl.formatMessage({ id: 'admin.segments.name', defaultMessage: 'Name' })}
+            </Label>
             <Input
               id="seg-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enterprise customers"
+              placeholder={intl.formatMessage({
+                id: 'admin.segments.namePlaceholder',
+                defaultMessage: 'Enterprise customers',
+              })}
               required
             />
           </div>
@@ -554,27 +668,44 @@ export function SegmentFormDialog({
           {/* Description */}
           <div className="space-y-1.5">
             <Label htmlFor="seg-desc">
-              Description <span className="text-muted-foreground font-normal">(optional)</span>
+              {intl.formatMessage({
+                id: 'admin.segments.description',
+                defaultMessage: 'Description',
+              })}{' '}
+              <span className="text-muted-foreground font-normal">
+                {intl.formatMessage({ id: 'common.optional', defaultMessage: '(optional)' })}
+              </span>
             </Label>
             <Input
               id="seg-desc"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="High-activity users with 10+ posts"
+              placeholder={intl.formatMessage({
+                id: 'admin.segments.descriptionPlaceholder',
+                defaultMessage: 'High-activity users with 10+ posts',
+              })}
             />
           </div>
 
           {/* Rules (dynamic only) */}
           {type === 'dynamic' && (
             <div className="space-y-2 border border-border/50 rounded-lg p-4 bg-muted/20">
-              <Label className="text-sm font-medium">Rules</Label>
+              <Label className="text-sm font-medium">
+                {intl.formatMessage({ id: 'admin.segments.rules', defaultMessage: 'Rules' })}
+              </Label>
               <p className="text-xs text-muted-foreground">
-                Define conditions to automatically match users. Membership is refreshed when you
-                trigger evaluation.
+                {intl.formatMessage({
+                  id: 'admin.segments.rulesHint',
+                  defaultMessage:
+                    'Define conditions to automatically match users. Membership is refreshed when you trigger evaluation.',
+                })}
               </p>
               <p className="text-xs text-muted-foreground">
-                Heads up: segments only include users in your audience. Your team and admins won't
-                show up here, even if they match the rules.
+                {intl.formatMessage({
+                  id: 'admin.segments.audienceHint',
+                  defaultMessage:
+                    "Heads up: segments only include users in your audience. Your team and admins won't show up here, even if they match the rules.",
+                })}
               </p>
               <RuleBuilder
                 match={ruleMatch}
@@ -594,10 +725,20 @@ export function SegmentFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!canSubmit || isPending}>
-              {isPending ? 'Saving…' : isEditing ? 'Save changes' : 'Create segment'}
+              {isPending
+                ? intl.formatMessage({ id: 'admin.segments.saving', defaultMessage: 'Saving…' })
+                : isEditing
+                  ? intl.formatMessage({
+                      id: 'admin.segments.saveChanges',
+                      defaultMessage: 'Save changes',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.segments.createSegment',
+                      defaultMessage: 'Create segment',
+                    })}
             </Button>
           </DialogFooter>
         </form>

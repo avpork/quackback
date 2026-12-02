@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { supportReportingQuery } from '@/lib/client/queries/support-reporting'
 import type { DateRange } from '@/lib/client/queries/analytics'
 import { formatSlaCountdown } from '@/lib/shared/conversation/sla'
@@ -16,11 +17,11 @@ import { AnalyticsEmpty } from './analytics-empty'
 import { LoadError } from './analytics-load-error'
 import { ChartSkeleton } from './analytics-skeletons'
 
-const CLOCKS: { key: keyof SlaAttainment; label: string }[] = [
-  { key: 'firstResponse', label: 'First response' },
-  { key: 'nextResponse', label: 'Next response' },
-  { key: 'resolution', label: 'Time to close' },
-  { key: 'timeToResolve', label: 'Time to resolve' },
+const CLOCKS: { key: keyof SlaAttainment; labelId: string; label: string }[] = [
+  { key: 'firstResponse', labelId: 'admin.analytics.sla.firstResponse', label: 'First response' },
+  { key: 'nextResponse', labelId: 'admin.analytics.sla.nextResponse', label: 'Next response' },
+  { key: 'resolution', labelId: 'admin.analytics.sla.timeToClose', label: 'Time to close' },
+  { key: 'timeToResolve', labelId: 'admin.analytics.sla.timeToResolve', label: 'Time to resolve' },
 ]
 
 /** ISODOW 1 (Monday) to 7 (Sunday), matching the heatmap cells' `dow`. */
@@ -33,9 +34,18 @@ function rateLabel(rate: number | null | undefined): string {
 
 /** 7x24 day-of-week by hour grid, shaded by breach count (UTC). */
 function BreachHeatmap({ cells }: { cells: SlaBreachHeatmapCell[] }) {
+  const intl = useOptionalIntl()
   const lookup = new Map(cells.map((c) => [`${c.dow}:${c.hour}`, c.count] as const))
   const max = Math.max(0, ...cells.map((c) => c.count))
-  if (max === 0) return <AnalyticsEmpty className="h-24" message="No breaches in this period" />
+  if (max === 0) {
+    return (
+      <AnalyticsEmpty
+        className="h-24"
+        messageId="admin.analytics.sla.noBreaches"
+        message="No breaches in this period"
+      />
+    )
+  }
   return (
     <div className="space-y-0.5">
       {DOW_LABELS.map((label, i) => {
@@ -49,7 +59,13 @@ function BreachHeatmap({ cells }: { cells: SlaBreachHeatmapCell[] }) {
                 return (
                   <div
                     key={hour}
-                    title={`${label} ${String(hour).padStart(2, '0')}:00, ${n} ${n === 1 ? 'breach' : 'breaches'}`}
+                    title={intl.formatMessage(
+                      {
+                        id: 'admin.analytics.sla.heatmapCell',
+                        defaultMessage: '{day} {hour}:00, {count, plural, one {# breach} other {# breaches}}',
+                      },
+                      { day: label, hour: String(hour).padStart(2, '0'), count: n }
+                    )}
                     className="h-3.5 flex-1 rounded-[2px] bg-primary"
                     style={{ opacity: n === 0 ? 0.08 : 0.15 + 0.85 * (n / max) }}
                   />
@@ -76,13 +92,17 @@ function BreachHeatmap({ cells }: { cells: SlaBreachHeatmapCell[] }) {
 /** The Support section's SLA and workflow cards: attainment per clock and per
  *  policy, breaches by hour, time after a miss, and workflow run outcomes. */
 export function AnalyticsSlaCards({ range }: { range: DateRange }) {
+  const intl = useOptionalIntl()
   const { data, isError, refetch } = useQuery(supportReportingQuery(range.from, range.to))
 
   if (isError && !data) {
     return (
       <Card className="overflow-hidden py-0">
         <LoadError
-          message="SLA and workflow results could not be loaded."
+          message={intl.formatMessage({
+            id: 'admin.analytics.sla.loadError',
+            defaultMessage: 'SLA and workflow results could not be loaded.',
+          })}
           onRetry={() => void refetch()}
         />
       </Card>
@@ -106,16 +126,38 @@ export function AnalyticsSlaCards({ range }: { range: DateRange }) {
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
         <Card>
           <CardHeader>
-            <CardTitle>SLA attainment</CardTitle>
+            <CardTitle>
+              {intl.formatMessage({
+                id: 'admin.analytics.sla.attainment',
+                defaultMessage: 'SLA attainment',
+              })}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Target</TableHead>
-                  <TableHead className="text-right">Met</TableHead>
-                  <TableHead className="text-right">Missed</TableHead>
-                  <TableHead className="text-right">Attained</TableHead>
+                  <TableHead>
+                    {intl.formatMessage({
+                      id: 'admin.analytics.sla.target',
+                      defaultMessage: 'Target',
+                    })}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {intl.formatMessage({ id: 'admin.analytics.sla.met', defaultMessage: 'Met' })}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {intl.formatMessage({
+                      id: 'admin.analytics.sla.missed',
+                      defaultMessage: 'Missed',
+                    })}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {intl.formatMessage({
+                      id: 'admin.analytics.sla.attained',
+                      defaultMessage: 'Attained',
+                    })}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -123,7 +165,9 @@ export function AnalyticsSlaCards({ range }: { range: DateRange }) {
                   const clock = data.sla[c.key]
                   return (
                     <TableRow key={c.key}>
-                      <TableCell>{c.label}</TableCell>
+                      <TableCell>
+                        {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{clock.met}</TableCell>
                       <TableCell className="text-right tabular-nums">{clock.breached}</TableCell>
                       <TableCell className="text-right tabular-nums">
@@ -138,10 +182,15 @@ export function AnalyticsSlaCards({ range }: { range: DateRange }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Policy</TableHead>
+                    <TableHead>
+                      {intl.formatMessage({
+                        id: 'admin.analytics.sla.policy',
+                        defaultMessage: 'Policy',
+                      })}
+                    </TableHead>
                     {CLOCKS.map((c) => (
                       <TableHead key={c.key} className="text-right">
-                        {c.label}
+                        {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
                       </TableHead>
                     ))}
                   </TableRow>
@@ -165,30 +214,47 @@ export function AnalyticsSlaCards({ range }: { range: DateRange }) {
 
         <Card>
           <CardHeader>
-            <CardTitle>Workflow runs</CardTitle>
+            <CardTitle>
+              {intl.formatMessage({
+                id: 'admin.analytics.sla.workflowRuns',
+                defaultMessage: 'Workflow runs',
+              })}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {runs.started === 0 ? (
-              <AnalyticsEmpty message="No workflow runs in this period" />
+              <AnalyticsEmpty
+                messageId="admin.analytics.sla.noWorkflowRuns"
+                message="No workflow runs in this period"
+              />
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Outcome</TableHead>
-                    <TableHead className="text-right">Runs</TableHead>
+                    <TableHead>
+                      {intl.formatMessage({
+                        id: 'admin.analytics.sla.outcome',
+                        defaultMessage: 'Outcome',
+                      })}
+                    </TableHead>
+                    <TableHead className="text-right">
+                      {intl.formatMessage({ id: 'admin.analytics.sla.runs', defaultMessage: 'Runs' })}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {(
                     [
-                      ['Started', runs.started],
-                      ['Completed', runs.completed],
-                      ['Interrupted', runs.interrupted],
-                      ['Waiting', runs.waiting],
+                      ['admin.analytics.sla.started', 'Started', runs.started],
+                      ['admin.analytics.sla.completed', 'Completed', runs.completed],
+                      ['admin.analytics.sla.interrupted', 'Interrupted', runs.interrupted],
+                      ['admin.analytics.sla.waiting', 'Waiting', runs.waiting],
                     ] as const
-                  ).map(([label, value]) => (
-                    <TableRow key={label}>
-                      <TableCell>{label}</TableCell>
+                  ).map(([labelId, label, value]) => (
+                    <TableRow key={labelId}>
+                      <TableCell>
+                        {intl.formatMessage({ id: labelId, defaultMessage: label })}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{value}</TableCell>
                     </TableRow>
                   ))}
@@ -201,26 +267,56 @@ export function AnalyticsSlaCards({ range }: { range: DateRange }) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Breaches by hour</CardTitle>
+          <CardTitle>
+            {intl.formatMessage({
+              id: 'admin.analytics.sla.breachesByHour',
+              defaultMessage: 'Breaches by hour',
+            })}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <BreachHeatmap cells={data.slaHeatmap} />
-          <p className="mt-2 text-xs text-muted-foreground">Times are UTC.</p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {intl.formatMessage({
+              id: 'admin.analytics.sla.timesAreUtc',
+              defaultMessage: 'Times are UTC.',
+            })}
+          </p>
         </CardContent>
       </Card>
 
       {missed.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Time after a miss</CardTitle>
+            <CardTitle>
+              {intl.formatMessage({
+                id: 'admin.analytics.sla.timeAfterMiss',
+                defaultMessage: 'Time after a miss',
+              })}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Target</TableHead>
-                  <TableHead className="text-right">Misses</TableHead>
-                  <TableHead className="text-right">Average overdue</TableHead>
+                  <TableHead>
+                    {intl.formatMessage({
+                      id: 'admin.analytics.sla.target',
+                      defaultMessage: 'Target',
+                    })}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {intl.formatMessage({
+                      id: 'admin.analytics.sla.misses',
+                      defaultMessage: 'Misses',
+                    })}
+                  </TableHead>
+                  <TableHead className="text-right">
+                    {intl.formatMessage({
+                      id: 'admin.analytics.sla.averageOverdue',
+                      defaultMessage: 'Average overdue',
+                    })}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -228,7 +324,9 @@ export function AnalyticsSlaCards({ range }: { range: DateRange }) {
                   const m = data.slaTimeAfterMiss[c.key]
                   return (
                     <TableRow key={c.key}>
-                      <TableCell>{c.label}</TableCell>
+                      <TableCell>
+                        {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{m.count}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         {m.avgOverdueSecs == null

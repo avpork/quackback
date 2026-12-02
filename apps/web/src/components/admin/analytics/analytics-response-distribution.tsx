@@ -1,4 +1,5 @@
 import type { ResponseDistribution } from '@/lib/server/domains/analytics/response-distribution'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /** First-response wait-time distribution as proportional bars, fastest bucket
  *  first. Reads with the CSAT distribution pattern: a label, a track, a count.
@@ -8,10 +9,14 @@ export function AnalyticsResponseDistribution({
 }: {
   distribution: ResponseDistribution
 }) {
+  const intl = useOptionalIntl()
   if (distribution.total === 0) {
     return (
       <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
-        No responses for this period
+        {intl.formatMessage({
+          id: 'admin.analytics.firstResponse.noResponses',
+          defaultMessage: 'No responses for this period',
+        })}
       </div>
     )
   }

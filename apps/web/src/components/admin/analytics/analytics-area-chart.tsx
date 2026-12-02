@@ -6,6 +6,7 @@ import {
 } from '@/components/ui/chart'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { CHART_HEIGHT_CLASS, formatBucketDay } from './analytics-constants'
 
 interface AnalyticsAreaChartProps {
@@ -22,6 +23,7 @@ interface AnalyticsAreaChartProps {
  *  Both the Overview activity chart and the Visitors chart render through
  *  this; they only differ in which row field and metric token they bind. */
 export function AnalyticsAreaChart({ data, dataKey, label, metric }: AnalyticsAreaChartProps) {
+  const intl = useOptionalIntl()
   const chartConfig: ChartConfig = {
     // ChartContainer turns this into the `--color-${dataKey}` var the Area
     // and gradient read below.
@@ -36,7 +38,10 @@ export function AnalyticsAreaChart({ data, dataKey, label, metric }: AnalyticsAr
           CHART_HEIGHT_CLASS
         )}
       >
-        No data for this period
+        {intl.formatMessage({
+          id: 'admin.analytics.empty.noData',
+          defaultMessage: 'No data for this period',
+        })}
       </div>
     )
   }
@@ -61,7 +66,7 @@ export function AnalyticsAreaChart({ data, dataKey, label, metric }: AnalyticsAr
           axisLine={false}
           tickMargin={10}
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-          tickFormatter={formatBucketDay}
+          tickFormatter={(day) => formatBucketDay(day, intl.locale)}
         />
         <YAxis
           tickLine={false}
@@ -74,7 +79,9 @@ export function AnalyticsAreaChart({ data, dataKey, label, metric }: AnalyticsAr
         />
         <ChartTooltip
           content={
-            <ChartTooltipContent labelFormatter={(label) => formatBucketDay(String(label))} />
+            <ChartTooltipContent
+              labelFormatter={(label) => formatBucketDay(String(label), intl.locale)}
+            />
           }
         />
         <Area

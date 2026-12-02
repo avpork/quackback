@@ -36,6 +36,7 @@ import type { EditorDocument } from '@/components/ui/rich-text-editor'
 import type { Board, PostTag, PostStatusEntity } from '@/lib/shared/db-types'
 import type { CurrentUser } from '@/lib/shared/types/inbox'
 import { Form } from '@/components/ui/form'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface CreatePostDialogContentProps {
   boards: Board[]
@@ -61,6 +62,7 @@ export function CreatePostDialogContent({
   open,
   setOpen,
 }: CreatePostDialogContentProps) {
+  const intl = useOptionalIntl()
   const defaultStatusId = statuses.find((s) => s.isDefault)?.id || statuses[0]?.id || ''
   const [contentJson, setContentJson] = useState<JSONContent | null>(null)
 
@@ -141,12 +143,29 @@ export function CreatePostDialogContent({
   const selectedBoard = boards.find((b) => b.id === watchedBoardId)
   const selectedStatus = statuses.find((s) => s.id === watchedStatusId)
 
+  const createTitle = intl.formatMessage({
+    id: 'admin.feedback.postForm.createTitle',
+    defaultMessage: 'Create new post',
+  })
+  const selectBoardLabel = intl.formatMessage({
+    id: 'admin.feedback.postForm.selectBoard',
+    defaultMessage: 'Select board',
+  })
+  const boardLabel = intl.formatMessage({
+    id: 'admin.feedback.postForm.board',
+    defaultMessage: 'Board',
+  })
+  const statusLabel = intl.formatMessage({
+    id: 'admin.feedback.postForm.status',
+    defaultMessage: 'Status',
+  })
+
   return (
     <DialogContent
       className="w-[95vw] max-w-5xl p-0 gap-0 overflow-hidden"
       onKeyDown={handleKeyDown}
     >
-      <DialogTitle className="sr-only">Create new post</DialogTitle>
+      <DialogTitle className="sr-only">{createTitle}</DialogTitle>
 
       <Form {...form}>
         <form onSubmit={handleSubmit}>
@@ -163,7 +182,10 @@ export function CreatePostDialogContent({
 
                 <TitleInput
                   control={form.control}
-                  placeholder="What's the feedback about?"
+                  placeholder={intl.formatMessage({
+                    id: 'admin.feedback.postForm.titlePlaceholder',
+                    defaultMessage: "What's the feedback about?",
+                  })}
                   autoFocus
                 />
 
@@ -184,7 +206,10 @@ export function CreatePostDialogContent({
                           <LazyRichTextEditor
                             value={contentJson || ''}
                             onDocumentChange={handleContentChange}
-                            placeholder="Add more details… Type / for commands"
+                            placeholder={intl.formatMessage({
+                              id: 'admin.feedback.postForm.detailsPlaceholder',
+                              defaultMessage: 'Add more details… Type / for commands',
+                            })}
                             minHeight="200px"
                             borderless
                             toolbarPosition="bottom"
@@ -232,7 +257,12 @@ export function CreatePostDialogContent({
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <UserIcon className="h-4 w-4" />
-                    <span>Author</span>
+                    <span>
+                      {intl.formatMessage({
+                        id: 'admin.feedback.postForm.author',
+                        defaultMessage: 'Author',
+                      })}
+                    </span>
                   </div>
                   <AuthorSelector
                     value={authorPrincipalId}
@@ -248,7 +278,7 @@ export function CreatePostDialogContent({
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <FolderIcon className="h-4 w-4" />
-                    <span>Board</span>
+                    <span>{boardLabel}</span>
                   </div>
                   <FormField
                     control={form.control}
@@ -258,8 +288,8 @@ export function CreatePostDialogContent({
                         <Select onValueChange={field.onChange} value={field.value as string}>
                           <FormControl>
                             <SelectTrigger size="sm" className="w-full text-xs">
-                              <SelectValue placeholder="Select board">
-                                {selectedBoard?.name || 'Select board'}
+                              <SelectValue placeholder={selectBoardLabel}>
+                                {selectedBoard?.name || selectBoardLabel}
                               </SelectValue>
                             </SelectTrigger>
                           </FormControl>
@@ -279,7 +309,7 @@ export function CreatePostDialogContent({
 
                 {/* Status */}
                 <div className="space-y-1.5">
-                  <span className="text-sm text-muted-foreground">Status</span>
+                  <span className="text-sm text-muted-foreground">{statusLabel}</span>
                   <FormField
                     control={form.control}
                     name="statusId"
@@ -329,7 +359,12 @@ export function CreatePostDialogContent({
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <TagIcon className="h-4 w-4" />
-                      <span>Tags</span>
+                      <span>
+                        {intl.formatMessage({
+                          id: 'admin.feedback.postForm.tags',
+                          defaultMessage: 'Tags',
+                        })}
+                      </span>
                     </div>
                     <Controller
                       control={form.control}
@@ -392,8 +427,8 @@ export function CreatePostDialogContent({
                       <FormControl>
                         <SelectTrigger size="sm" className="text-xs">
                           <FolderIcon className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
-                          <SelectValue placeholder="Board">
-                            {selectedBoard?.name || 'Board'}
+                          <SelectValue placeholder={boardLabel}>
+                            {selectedBoard?.name || boardLabel}
                           </SelectValue>
                         </SelectTrigger>
                       </FormControl>
@@ -419,7 +454,7 @@ export function CreatePostDialogContent({
                     >
                       <FormControl>
                         <SelectTrigger size="sm" className="text-xs">
-                          <SelectValue placeholder="Status">
+                          <SelectValue placeholder={statusLabel}>
                             {selectedStatus && (
                               <div className="flex items-center gap-1.5">
                                 <span
@@ -491,9 +526,22 @@ export function CreatePostDialogContent({
 
           <ModalFooter
             onCancel={() => setOpen(false)}
-            submitLabel={createPostMutation.isPending ? 'Creating…' : 'Create post'}
+            submitLabel={
+              createPostMutation.isPending
+                ? intl.formatMessage({
+                    id: 'admin.people.new.creating',
+                    defaultMessage: 'Creating…',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.feedback.postForm.createPost',
+                    defaultMessage: 'Create post',
+                  })
+            }
             isPending={createPostMutation.isPending}
-            hintAction="to create"
+            hintAction={intl.formatMessage({
+              id: 'admin.feedback.postForm.toCreate',
+              defaultMessage: 'to create',
+            })}
           />
         </form>
       </Form>

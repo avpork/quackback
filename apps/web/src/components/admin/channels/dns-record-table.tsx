@@ -10,11 +10,13 @@ import {
   type DnsRecordRow,
   type DnsRecordState,
 } from '@/components/shared/dns-record-table'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { DnsRecordDTO, SendingDomainDTO } from '@/lib/server/functions/channel-accounts'
 import {
-  ownershipWarning,
+  ownershipDeadlineLabel,
   provesOwnership,
   recordLabel,
+  recordLabelId,
   recordName,
   recordTypeLabel,
   signingMode,
@@ -77,16 +79,28 @@ export function SendingRecordTable({
   domain: SendingDomainDTO
   phase: DomainPhase
 }) {
+  const intl = useOptionalIntl()
   return (
     <DnsRecordTable
       records={domain.dnsRecords.map((r): DnsRecordRow => {
         // The doubled-name fix names what the form appended, which is the zone.
         const status = recordStatus(r, { domain: zoneOf(domain), phase })
         // A live domain's missing ownership record says when it has to be back by.
-        const warning = provesOwnership(domain, r) ? ownershipWarning(domain) : null
-        if (warning && status.state === 'problem') status.fix = warning
+        const deadline = provesOwnership(domain, r) ? ownershipDeadlineLabel(domain) : null
+        if (deadline && status.state === 'problem') {
+          status.fix = intl.formatMessage(
+            {
+              id: 'admin.channels.ownershipWarning',
+              defaultMessage: 'Add this record back by {by} to keep sending from {domain}.',
+            },
+            { by: deadline, domain: domain.domain }
+          )
+        }
+        const labelId = recordLabelId(r, signingMode(domain))
         return {
-          label: recordLabel(r, signingMode(domain)),
+          label: labelId
+            ? intl.formatMessage({ id: labelId, defaultMessage: recordLabel(r, signingMode(domain)) })
+            : recordLabel(r, signingMode(domain)),
           type: recordTypeLabel(r),
           name: recordName(r, domain),
           value: r.value,

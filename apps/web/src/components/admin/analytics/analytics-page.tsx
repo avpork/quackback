@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
+import type { IntlShape } from 'react-intl'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { isProductEnabled, type FeatureFlags } from '@/lib/shared/types/settings'
@@ -40,6 +41,7 @@ import { AnalyticsTeammatePerformance } from './analytics-teammate-performance'
 import { ChartSkeleton, StatusChartSkeleton, SectionSkeleton } from './analytics-skeletons'
 import { useWorkspaceSettings } from '@/lib/client/hooks/use-root-context'
 import { useFormatNumber, type NumberFormatter } from '@/components/ui/format-number'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 // Defer recharts (~580KB minified, including victory-vendor) and the chart
 // primitives that wrap it. Analytics is admin-gated and rarely the first
@@ -98,20 +100,32 @@ function channelTotals(volume: {
 
 /** Format a median resolution time (in days) as a stat value + unit suffix.
  *  null (nothing resolved in the period) renders as a hyphen. */
-function formatResolveTime(days: number | null): { value: string; suffix?: string } {
+function formatResolveTime(
+  days: number | null,
+  intl: IntlShape
+): { value: string; suffix?: string } {
   if (days == null) return { value: '-' }
-  if (days < 1) return { value: '<1', suffix: 'day' }
-  return { value: days < 10 ? days.toFixed(1) : Math.round(days).toString(), suffix: 'days' }
+  if (days < 1) {
+    return {
+      value: '<1',
+      suffix: intl.formatMessage({ id: 'admin.analytics.unit.day', defaultMessage: 'day' }),
+    }
+  }
+  return {
+    value: days < 10 ? days.toFixed(1) : Math.round(days).toString(),
+    suffix: intl.formatMessage({ id: 'admin.analytics.unit.days', defaultMessage: 'days' }),
+  }
 }
 
-const periods: Array<{ value: AnalyticsPeriod; label: string }> = [
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: '90d', label: 'Last 90 days' },
-  { value: '12m', label: 'Last 12 months' },
+const periods: Array<{ value: AnalyticsPeriod; labelId: string; label: string }> = [
+  { value: '7d', labelId: 'portal.filters.last7Days', label: 'Last 7 days' },
+  { value: '30d', labelId: 'portal.filters.last30Days', label: 'Last 30 days' },
+  { value: '90d', labelId: 'portal.filters.last90Days', label: 'Last 90 days' },
+  { value: '12m', labelId: 'admin.analytics.period.last12Months', label: 'Last 12 months' },
 ]
 
 export function AnalyticsPage() {
+  const intl = useOptionalIntl()
   const settings = useWorkspaceSettings()
   const formatNumber = useFormatNumber()
   const flags = settings?.featureFlags as FeatureFlags | undefined
@@ -144,6 +158,11 @@ export function AnalyticsPage() {
     ...analyticsQueries.data(period),
     placeholderData: keepPreviousData,
   })
+  // The chosen window's wording, for the trigger and the Quinn card's label.
+  const activePeriod = periods.find((p) => p.value === period)
+  const periodLabel = activePeriod
+    ? intl.formatMessage({ id: activePeriod.labelId, defaultMessage: activePeriod.label })
+    : ''
   const { data: visitorData, isLoading: visitorLoading } = useQuery({
     ...analyticsQueries.visitors(period, surface),
     placeholderData: keepPreviousData,
@@ -158,13 +177,20 @@ export function AnalyticsPage() {
         className="hidden lg:flex w-64 xl:w-72 shrink-0 flex-col border-e border-chrome-hairline bg-background overflow-hidden"
       >
         <div className="shrink-0 px-5 py-3.5">
-          <PageHeader as="h2" title="Analytics" />
+          <PageHeader
+            as="h2"
+            title={intl.formatMessage({ id: 'admin.nav.analytics', defaultMessage: 'Analytics' })}
+          />
         </div>
         <ScrollArea className="min-h-0 flex-1">
           <div className="px-2.5 pb-5">
             <div className="space-y-1">
-              {sections.map(({ key, label, icon: Icon }) => {
+              {sections.map(({ key, labelId, label, icon: Icon }) => {
                 const active = section === key
+                const itemLabel =
+                  labelId != null
+                    ? intl.formatMessage({ id: labelId, defaultMessage: label })
+                    : label
                 return (
                   <button
                     key={key}
@@ -180,7 +206,7 @@ export function AnalyticsPage() {
                     )}
                   >
                     <Icon className={cn(MENU_ICON, active && 'text-primary')} />
-                    <span className="min-w-0 flex-1 truncate text-left">{label}</span>
+                    <span className="min-w-0 flex-1 truncate text-left">{itemLabel}</span>
                   </button>
                 )
               })}
@@ -196,13 +222,19 @@ export function AnalyticsPage() {
             {/* Header: mobile title + section switcher (left) · updated + period (right) */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 lg:hidden">
-                <h1 className="text-base font-semibold">Analytics</h1>
+                <h1 className="text-base font-semibold">
+                  {intl.formatMessage({
+                    id: 'admin.nav.analytics',
+                    defaultMessage: 'Analytics',
+                  })}
+                </h1>
                 <AnalyticsSectionSelect items={sections} value={section} onChange={setSection} />
               </div>
               <div className="ml-auto flex items-center gap-3">
                 {data?.computedAt && (
                   <p className="hidden text-sm text-muted-foreground sm:block">
-                    Updated {formatDistanceToNow(new Date(data.computedAt), { addSuffix: true })}
+                    {intl.formatMessage({ id: 'admin.analytics.updated', defaultMessage: 'Updated' })}{' '}
+                    {formatDistanceToNow(new Date(data.computedAt), { addSuffix: true })}
                   </p>
                 )}
                 {/* Available filters for the active section (surface, today);
@@ -215,18 +247,43 @@ export function AnalyticsPage() {
                         {surface !== 'all' && (
                           <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-primary" />
                         )}
-                        <span className="sr-only">Filters</span>
+                        <span className="sr-only">
+                          {intl.formatMessage({
+                            id: 'admin.analytics.filters',
+                            defaultMessage: 'Filters',
+                          })}
+                        </span>
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuLabel>Surface</DropdownMenuLabel>
+                      <DropdownMenuLabel>
+                        {intl.formatMessage({
+                          id: 'admin.analytics.surface',
+                          defaultMessage: 'Surface',
+                        })}
+                      </DropdownMenuLabel>
                       <DropdownMenuRadioGroup
                         value={surface}
                         onValueChange={(value) => setSurface(value as typeof surface)}
                       >
-                        <DropdownMenuRadioItem value="all">All surfaces</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="portal">Portal</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="widget">Widget</DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="all">
+                          {intl.formatMessage({
+                            id: 'admin.analytics.allSurfaces',
+                            defaultMessage: 'All surfaces',
+                          })}
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="portal">
+                          {intl.formatMessage({
+                            id: 'admin.analytics.portal',
+                            defaultMessage: 'Portal',
+                          })}
+                        </DropdownMenuRadioItem>
+                        <DropdownMenuRadioItem value="widget">
+                          {intl.formatMessage({
+                            id: 'admin.analytics.widget',
+                            defaultMessage: 'Widget',
+                          })}
+                        </DropdownMenuRadioItem>
                       </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -235,7 +292,7 @@ export function AnalyticsPage() {
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" className="gap-1.5">
                       <CalendarDaysIcon className="h-4 w-4" />
-                      {periods.find((p) => p.value === period)?.label}
+                      {periodLabel}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-44">
@@ -243,9 +300,9 @@ export function AnalyticsPage() {
                       value={period}
                       onValueChange={(value) => setPeriod(value as AnalyticsPeriod)}
                     >
-                      {periods.map(({ value, label }) => (
+                      {periods.map(({ value, labelId, label }) => (
                         <DropdownMenuRadioItem key={value} value={value}>
-                          {label}
+                          {intl.formatMessage({ id: labelId, defaultMessage: label })}
                         </DropdownMenuRadioItem>
                       ))}
                     </DropdownMenuRadioGroup>
@@ -255,10 +312,7 @@ export function AnalyticsPage() {
             </div>
 
             {section === 'ai' ? (
-              <AnalyticsQuinnSection
-                range={range}
-                periodLabel={periods.find((p) => p.value === period)?.label ?? ''}
-              />
+              <AnalyticsQuinnSection range={range} periodLabel={periodLabel} />
             ) : isLoading ? (
               <SectionSkeleton section={section} />
             ) : !data ? null : (
@@ -286,7 +340,10 @@ export function AnalyticsPage() {
                     <SectionSkeleton section="overview" />
                   ) : !visitorData.enabled ? (
                     <Card className="overflow-hidden">
-                      <AnalyticsEmpty message="Visitor analytics is turned off" />
+                      <AnalyticsEmpty
+                        messageId="admin.analytics.visitors.turnedOff"
+                        message="Visitor analytics is turned off"
+                      />
                     </Card>
                   ) : (
                     <div className="flex flex-col gap-6">
@@ -318,23 +375,41 @@ export function AnalyticsPage() {
                     <StatSection
                       stats={[
                         {
-                          label: 'Posts',
+                          label: intl.formatMessage({
+                            id: 'common.userStats.ideas',
+                            defaultMessage: 'Posts',
+                          }),
                           value: formatNumber(data.summary.posts.total),
                           delta: data.summary.posts.delta,
                         },
                         {
-                          label: 'Resolved',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.feedback.resolved',
+                            defaultMessage: 'Resolved',
+                          }),
                           value: `${data.resolutionRate}%`,
-                          caption: 'current',
+                          caption: intl.formatMessage({
+                            id: 'admin.analytics.caption.current',
+                            defaultMessage: 'current',
+                          }),
                         },
                         {
-                          label: 'Median resolve',
-                          ...formatResolveTime(data.medianResolutionDays),
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.feedback.medianResolve',
+                            defaultMessage: 'Median resolve',
+                          }),
+                          ...formatResolveTime(data.medianResolutionDays, intl),
                         },
                         {
-                          label: 'Followers',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.feedback.followers',
+                            defaultMessage: 'Followers',
+                          }),
                           value: formatNumber(data.followers),
-                          caption: 'current',
+                          caption: intl.formatMessage({
+                            id: 'admin.analytics.caption.current',
+                            defaultMessage: 'current',
+                          }),
                         },
                       ]}
                     >
@@ -345,7 +420,12 @@ export function AnalyticsPage() {
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-start">
                       <Card>
                         <CardHeader>
-                          <CardTitle>Boards</CardTitle>
+                          <CardTitle>
+                            {intl.formatMessage({
+                              id: 'admin.analytics.feedback.boards',
+                              defaultMessage: 'Boards',
+                            })}
+                          </CardTitle>
                         </CardHeader>
                         <CardContent className="max-h-[320px] overflow-y-auto scrollbar-thin">
                           <AnalyticsBoardChart data={data.boardBreakdown} />
@@ -353,7 +433,12 @@ export function AnalyticsPage() {
                       </Card>
                       <Card>
                         <CardHeader>
-                          <CardTitle>Top posts</CardTitle>
+                          <CardTitle>
+                            {intl.formatMessage({
+                              id: 'admin.analytics.feedback.topPosts',
+                              defaultMessage: 'Top posts',
+                            })}
+                          </CardTitle>
                         </CardHeader>
                         <CardContent className="max-h-[320px] overflow-y-auto scrollbar-thin">
                           <AnalyticsTopPosts posts={data.topPosts} />
@@ -368,7 +453,10 @@ export function AnalyticsPage() {
                     <StatSection
                       stats={[
                         {
-                          label: 'New conversations',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.support.newConversations',
+                            defaultMessage: 'New conversations',
+                          }),
                           value: formatNumber(data.conversationVolume.total),
                           delta: data.conversationVolume.delta,
                         },
@@ -389,13 +477,22 @@ export function AnalyticsPage() {
                     <StatSection
                       stats={[
                         {
-                          label: 'Median first response',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.support.medianFirstResponse',
+                            defaultMessage: 'Median first response',
+                          }),
                           value: formatResponseTime(data.firstResponse.medianMinutes),
                         },
                         {
-                          label: 'Answered',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.support.answered',
+                            defaultMessage: 'Answered',
+                          }),
                           value: formatNumber(data.firstResponse.responded),
-                          caption: 'conversations',
+                          caption: intl.formatMessage({
+                            id: 'admin.analytics.conversations',
+                            defaultMessage: 'conversations',
+                          }),
                         },
                       ]}
                     >
@@ -405,7 +502,12 @@ export function AnalyticsPage() {
                     </StatSection>
                     <Card>
                       <CardHeader>
-                        <CardTitle>First response distribution</CardTitle>
+                        <CardTitle>
+                          {intl.formatMessage({
+                            id: 'admin.analytics.support.firstResponseDistribution',
+                            defaultMessage: 'First response distribution',
+                          })}
+                        </CardTitle>
                       </CardHeader>
                       <CardContent>
                         <AnalyticsResponseDistribution distribution={data.responseDistribution} />
@@ -414,13 +516,22 @@ export function AnalyticsPage() {
                     <StatSection
                       stats={[
                         {
-                          label: 'Median time to close',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.support.medianTimeToClose',
+                            defaultMessage: 'Median time to close',
+                          }),
                           value: formatResponseTime(data.timeToClose.medianMinutes),
                         },
                         {
-                          label: 'Closed',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.support.closed',
+                            defaultMessage: 'Closed',
+                          }),
                           value: formatNumber(data.timeToClose.closed),
-                          caption: 'conversations',
+                          caption: intl.formatMessage({
+                            id: 'admin.analytics.conversations',
+                            defaultMessage: 'conversations',
+                          }),
                         },
                       ]}
                     >
@@ -430,7 +541,12 @@ export function AnalyticsPage() {
                     </StatSection>
                     <Card>
                       <CardHeader>
-                        <CardTitle>Teammate performance</CardTitle>
+                        <CardTitle>
+                          {intl.formatMessage({
+                            id: 'admin.analytics.support.teammatePerformance',
+                            defaultMessage: 'Teammate performance',
+                          })}
+                        </CardTitle>
                       </CardHeader>
                       <CardContent>
                         <AnalyticsTeammatePerformance teammates={data.teammatePerformance} />
@@ -438,19 +554,37 @@ export function AnalyticsPage() {
                     </Card>
                     {data.csat.responseCount === 0 ? (
                       <Card className="overflow-hidden">
-                        <AnalyticsEmpty message="No CSAT responses for this period" />
+                        <AnalyticsEmpty
+                          messageId="admin.analytics.csat.noResponses"
+                          message="No CSAT responses for this period"
+                        />
                       </Card>
                     ) : (
                       <StatSection
                         stats={[
                           {
-                            label: 'Avg rating',
+                            label: intl.formatMessage({
+                              id: 'admin.analytics.csat.avgRating',
+                              defaultMessage: 'Avg rating',
+                            }),
                             value: data.csat.avgRating.toFixed(1),
                             suffix: '/ 5',
                             delta: data.csat.avgRatingDelta,
                           },
-                          { label: 'Responses', value: formatNumber(data.csat.responseCount) },
-                          { label: 'Response rate', value: `${data.csat.responseRate}%` },
+                          {
+                            label: intl.formatMessage({
+                              id: 'admin.analytics.csat.responses',
+                              defaultMessage: 'Responses',
+                            }),
+                            value: formatNumber(data.csat.responseCount),
+                          },
+                          {
+                            label: intl.formatMessage({
+                              id: 'admin.analytics.csat.responseRate',
+                              defaultMessage: 'Response rate',
+                            }),
+                            value: `${data.csat.responseRate}%`,
+                          },
                         ]}
                       >
                         <AnalyticsCsatDistribution distribution={data.csat.distribution} />
@@ -464,22 +598,37 @@ export function AnalyticsPage() {
                   <StatSection
                     stats={[
                       {
-                        label: 'Published',
+                        label: intl.formatMessage({
+                          id: 'admin.analytics.changelog.published',
+                          defaultMessage: 'Published',
+                        }),
                         value: formatNumber(data.changelog.publishedInPeriod),
                       },
                       {
-                        label: 'Total views',
+                        label: intl.formatMessage({
+                          id: 'admin.analytics.changelog.totalViews',
+                          defaultMessage: 'Total views',
+                        }),
                         value: formatNumber(data.changelog.totalViews),
-                        caption: 'all time',
+                        caption: intl.formatMessage({
+                          id: 'admin.analytics.caption.allTime',
+                          defaultMessage: 'all time',
+                        }),
                       },
                       {
-                        label: 'Avg / entry',
+                        label: intl.formatMessage({
+                          id: 'admin.analytics.changelog.avgPerEntry',
+                          defaultMessage: 'Avg / entry',
+                        }),
                         value: avgPerItem(
                           formatNumber,
                           data.changelog.totalViews,
                           data.changelog.publishedCount
                         ),
-                        caption: 'all time',
+                        caption: intl.formatMessage({
+                          id: 'admin.analytics.caption.allTime',
+                          defaultMessage: 'all time',
+                        }),
                       },
                     ]}
                   >
@@ -492,25 +641,58 @@ export function AnalyticsPage() {
                     <StatSection
                       stats={[
                         {
-                          label: 'Signups',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.users.signups',
+                            defaultMessage: 'Signups',
+                          }),
                           value: formatNumber(data.summary.users.total),
                           delta: data.summary.users.delta,
                         },
                         {
-                          label: 'New leads',
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.users.newLeads',
+                            defaultMessage: 'New leads',
+                          }),
                           value: formatNumber(data.newLeads.total),
                           delta: data.newLeads.delta,
                         },
-                        { label: 'Active users', value: formatNumber(data.activeUsers) },
-                        { label: 'Verified', value: `${data.verifiedRate}%`, caption: 'all time' },
-                        { label: 'Contributors', value: formatNumber(data.contributorCount) },
+                        {
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.users.activeUsers',
+                            defaultMessage: 'Active users',
+                          }),
+                          value: formatNumber(data.activeUsers),
+                        },
+                        {
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.users.verified',
+                            defaultMessage: 'Verified',
+                          }),
+                          value: `${data.verifiedRate}%`,
+                          caption: intl.formatMessage({
+                            id: 'admin.analytics.caption.allTime',
+                            defaultMessage: 'all time',
+                          }),
+                        },
+                        {
+                          label: intl.formatMessage({
+                            id: 'admin.analytics.users.contributors',
+                            defaultMessage: 'Contributors',
+                          }),
+                          value: formatNumber(data.contributorCount),
+                        },
                       ]}
                     >
                       <AnalyticsTopContributors contributors={data.topContributors} />
                     </StatSection>
                     <Card>
                       <CardHeader>
-                        <CardTitle>Signups by source</CardTitle>
+                        <CardTitle>
+                          {intl.formatMessage({
+                            id: 'admin.analytics.users.signupsBySource',
+                            defaultMessage: 'Signups by source',
+                          })}
+                        </CardTitle>
                       </CardHeader>
                       <CardContent>
                         <AnalyticsSignupSources sources={data.signupsBySource} />

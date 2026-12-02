@@ -1,5 +1,4 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { FormattedMessage } from 'react-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -74,25 +73,40 @@ import { cn } from '@/lib/shared/utils'
 import { useFeatureFlags } from '@/lib/client/hooks/use-root-context'
 import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const RESOLVED_META = {
+  labelId: 'admin.inbox.resolved',
   label: 'Resolved',
   className: 'bg-success/10 text-success',
 }
 // Both resolution flavours (customer-confirmed + assumed-after-inactivity) read
 // as "Resolved" to the agent.
-const AI_OUTCOME_META: Record<AssistantInvolvementOutcome, { label: string; className: string }> = {
-  active: { label: 'Handling', className: 'bg-primary/10 text-primary' },
+const AI_OUTCOME_META: Record<
+  AssistantInvolvementOutcome,
+  { labelId: string; label: string; className: string }
+> = {
+  active: {
+    labelId: 'admin.inbox.aiOutcome.handling',
+    label: 'Handling',
+    className: 'bg-primary/10 text-primary',
+  },
   handed_off: {
+    labelId: 'admin.inbox.aiOutcome.escalated',
     label: 'Escalated',
     className: 'bg-warning/10 text-warning',
   },
   resolved_confirmed: RESOLVED_META,
   resolved_assumed: RESOLVED_META,
-  abandoned: { label: 'Abandoned', className: 'bg-muted text-muted-foreground' },
+  abandoned: {
+    labelId: 'admin.inbox.aiOutcome.abandoned',
+    label: 'Abandoned',
+    className: 'bg-muted text-muted-foreground',
+  },
 }
 
 function AiOutcomePill({ outcome }: { outcome: AssistantInvolvementOutcome }) {
+  const intl = useOptionalIntl()
   const meta = AI_OUTCOME_META[outcome]
   return (
     <span
@@ -101,7 +115,7 @@ function AiOutcomePill({ outcome }: { outcome: AssistantInvolvementOutcome }) {
         meta.className
       )}
     >
-      {meta.label}
+      {intl.formatMessage({ id: meta.labelId, defaultMessage: meta.label })}
     </span>
   )
 }
@@ -115,6 +129,7 @@ function AiOutcomePill({ outcome }: { outcome: AssistantInvolvementOutcome }) {
  * date set, and only after mount (the label depends on "now").
  */
 function TicketDueChip({ dueAt, resolvedAt }: { dueAt: string | null; resolvedAt: string | null }) {
+  const intl = useOptionalIntl()
   const formatDate = useLocalDateFormatter()
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => {
@@ -135,10 +150,18 @@ function TicketDueChip({ dueAt, resolvedAt }: { dueAt: string | null; resolvedAt
         'inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums',
         TONE_CLASSES[tone]
       )}
-      title={`Due ${formatDate(dueAt, DETAIL_DATE)}`}
+      title={intl.formatMessage(
+        { id: 'admin.inbox.ticketDue.title', defaultMessage: 'Due {date}' },
+        { date: formatDate(dueAt, DETAIL_DATE) }
+      )}
     >
       <ClockIcon className="h-3 w-3" aria-hidden />
-      {overdue ? `${formatSlaCountdown(abs)} over` : formatSlaCountdown(abs)}
+      {overdue
+        ? intl.formatMessage(
+            { id: 'admin.inbox.countdownOver', defaultMessage: '{countdown} over' },
+            { countdown: formatSlaCountdown(abs) }
+          )
+        : formatSlaCountdown(abs)}
     </span>
   )
 }
@@ -154,6 +177,7 @@ function TicketDueChip({ dueAt, resolvedAt }: { dueAt: string | null; resolvedAt
  * permanently, so there is no "resolved" countdown to show.
  */
 function TicketSlaChip({ sla }: { sla: NonNullable<TicketDTO['sla']> }) {
+  const intl = useOptionalIntl()
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => {
     setNow(new Date())
@@ -166,9 +190,12 @@ function TicketSlaChip({ sla }: { sla: NonNullable<TicketDTO['sla']> }) {
   const tone = sla.paused ? 'paused' : dueCountdownTone(remainingMs)
   const abs = Math.abs(remainingMs)
   const label = sla.paused
-    ? 'paused'
+    ? intl.formatMessage({ id: 'admin.inbox.ticketSla.paused', defaultMessage: 'paused' })
     : tone === 'overdue'
-      ? `${formatSlaCountdown(abs)} over`
+      ? intl.formatMessage(
+          { id: 'admin.inbox.countdownOver', defaultMessage: '{countdown} over' },
+          { countdown: formatSlaCountdown(abs) }
+        )
       : formatSlaCountdown(abs)
 
   return (
@@ -177,7 +204,10 @@ function TicketSlaChip({ sla }: { sla: NonNullable<TicketDTO['sla']> }) {
         'inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums',
         TONE_CLASSES[tone]
       )}
-      title={`${sla.policyName} · time to resolve target`}
+      title={intl.formatMessage(
+        { id: 'admin.inbox.ticketSla.title', defaultMessage: '{policy} · time to resolve target' },
+        { policy: sla.policyName }
+      )}
     >
       <ClockIcon className="h-3 w-3" aria-hidden />
       {label}
@@ -197,6 +227,7 @@ const FilesSection = memo(function FilesSection({
   target: { conversationId: ConversationId } | { ticketId: TicketId }
   visible: boolean
 }) {
+  const intl = useOptionalIntl()
   const { open } = useFileViewer()
   const { data } = useQuery({
     ...conversationPanelQueries.files(target),
@@ -217,7 +248,10 @@ const FilesSection = memo(function FilesSection({
     <div className="space-y-1.5 border-t border-border/30 pt-4">
       <div className="flex items-center justify-between">
         <span className={MENU_LABEL}>
-          <FormattedMessage id="admin.inbox.filesSectionTitle" defaultMessage="Files" />
+          {intl.formatMessage({
+            id: 'admin.inbox.filesSectionTitle',
+            defaultMessage: 'Files',
+          })}
         </span>
         <span className="text-xs text-muted-foreground">{entries.length}</span>
       </div>
@@ -297,6 +331,7 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
   visible: isVisible,
   overlay = false,
 }: InboxDetailPanelProps) {
+  const intl = useOptionalIntl()
   const flags = useFeatureFlags()
   const asideClassName = overlay
     ? 'flex h-full min-h-0 w-full flex-col overflow-hidden'
@@ -394,7 +429,17 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
   const contactName = supportContactName({
     accountName: detail?.name,
     publicName,
-    fallback: principalId ? (isTicketItem ? 'Requester' : 'Visitor') : 'No requester',
+    fallback: principalId
+      ? isTicketItem
+        ? intl.formatMessage({
+            id: 'admin.inbox.contact.requesterFallback',
+            defaultMessage: 'Requester',
+          })
+        : intl.formatMessage({ id: 'files.sender.visitor', defaultMessage: 'Visitor' })
+      : intl.formatMessage({
+          id: 'admin.inbox.contact.noRequesterFallback',
+          defaultMessage: 'No requester',
+        }),
   })
   const convoCount = history?.conversations.length ?? 0
   const convoMore = history?.hasMore ?? false
@@ -447,7 +492,10 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                     {detail?.emailVerified && (
                       <CheckBadgeIcon
                         className="h-3.5 w-3.5 shrink-0 text-primary"
-                        title="Verified email"
+                        title={intl.formatMessage({
+                          id: 'admin.inbox.contact.verifiedEmail',
+                          defaultMessage: 'Verified email',
+                        })}
                       />
                     )}
                   </Link>
@@ -459,22 +507,44 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                     <p className="truncate text-xs text-muted-foreground">
                       {email}
                       {!detail?.email && !isTicketItem && conversation?.visitorEmail && (
-                        <span className="ml-1 text-muted-foreground/50">(in conversation)</span>
+                        <span className="ml-1 text-muted-foreground/50">
+                          {intl.formatMessage({
+                            id: 'admin.inbox.contact.inConversation',
+                            defaultMessage: '(in conversation)',
+                          })}
+                        </span>
                       )}
                     </p>
                   ) : getChannelDescriptor(conversation?.channel ?? '')?.addressing === 'thread' ? (
                     <p className="truncate text-xs text-muted-foreground">
-                      {getChannelDescriptor(conversation!.channel)?.label} user
+                      {intl.formatMessage(
+                        {
+                          id: 'admin.inbox.contact.channelUser',
+                          defaultMessage: '{channel} user',
+                        },
+                        {
+                          channel:
+                            getChannelDescriptor(conversation!.channel)?.label ??
+                            conversation!.channel,
+                        }
+                      )}
                     </p>
                   ) : (
                     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
-                      Anonymous <UnreachableBadge channel={conversation?.channel ?? 'email'} />
+                      {intl.formatMessage({
+                        id: 'ui.embedCard.anonymous',
+                        defaultMessage: 'Anonymous',
+                      })}{' '}
+                      <UnreachableBadge channel={conversation?.channel ?? 'email'} />
                     </p>
                   )
                 ) : null}
                 {contactBlocked && (
                   <Badge variant="destructive" className="mt-1 text-[11px]">
-                    Blocked
+                    {intl.formatMessage({
+                      id: 'admin.inbox.contact.blocked',
+                      defaultMessage: 'Blocked',
+                    })}
                   </Badge>
                 )}
               </div>
@@ -499,13 +569,30 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {detail && (
               <div className="grid grid-cols-3 gap-1 text-center">
                 {[
-                  { label: 'Posts', value: detail.postCount },
-                  { label: 'Comments', value: detail.commentCount },
-                  { label: 'Votes', value: detail.voteCount },
+                  {
+                    key: 'posts',
+                    labelId: 'common.userStats.ideas',
+                    label: 'Posts',
+                    value: detail.postCount,
+                  },
+                  {
+                    key: 'comments',
+                    labelId: 'common.userStats.comments',
+                    label: 'Comments',
+                    value: detail.commentCount,
+                  },
+                  {
+                    key: 'votes',
+                    labelId: 'common.userStats.votes',
+                    label: 'Votes',
+                    value: detail.voteCount,
+                  },
                 ].map((s) => (
-                  <div key={s.label} className="rounded-md bg-muted/40 py-1.5">
+                  <div key={s.key} className="rounded-md bg-muted/40 py-1.5">
                     <p className="text-sm font-semibold">{s.value}</p>
-                    <p className="text-xs text-muted-foreground">{s.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {intl.formatMessage({ id: s.labelId, defaultMessage: s.label })}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -514,7 +601,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {principalId && (
               <div className="space-y-1 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Conversations</span>
+                  <span className="text-muted-foreground">
+                    {intl.formatMessage({
+                      id: 'inbox.nav.section.conversations',
+                      defaultMessage: 'Conversations',
+                    })}
+                  </span>
                   <span className="font-medium text-foreground">
                     {convoCount}
                     {convoMore ? '+' : ''}
@@ -522,7 +614,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                 </div>
                 {firstSeen && (
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">First seen</span>
+                    <span className="text-muted-foreground">
+                      {intl.formatMessage({
+                        id: 'admin.inbox.contact.firstSeen',
+                        defaultMessage: 'First seen',
+                      })}
+                    </span>
                     <span className="font-medium text-foreground">
                       <DetailDate date={firstSeen} />
                     </span>
@@ -537,7 +634,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {/* Previous conversations (this principal's other threads). */}
             {previous.length > 0 && (
               <div className="space-y-1.5 border-t border-border/30 pt-3">
-                <p className="text-xs font-medium text-muted-foreground">Previous conversations</p>
+                <p className="text-xs font-medium text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.inbox.contact.previousConversations',
+                    defaultMessage: 'Previous conversations',
+                  })}
+                </p>
                 {previous.slice(0, 8).map((c) => (
                   <button
                     key={c.id}
@@ -546,7 +648,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                     className="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/60"
                   >
                     <span className="block w-full min-w-0 truncate text-xs text-foreground/90">
-                      {c.subject ?? c.lastMessagePreview ?? 'Conversation'}
+                      {c.subject ??
+                        c.lastMessagePreview ??
+                        intl.formatMessage({
+                          id: 'portal.support.untitled',
+                          defaultMessage: 'Conversation',
+                        })}
                     </span>
                     <span className="block w-full min-w-0 truncate text-xs capitalize text-muted-foreground">
                       {c.status} · <TimeAgo date={c.lastMessageAt} />
@@ -566,7 +673,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
           issuePeople &&
           issuePeople.length > 0 && (
             <div className="space-y-2 border-t border-border/30 pt-4">
-              <span className={MENU_LABEL}>On this issue</span>
+              <span className={MENU_LABEL}>
+                {intl.formatMessage({
+                  id: 'admin.inbox.contact.onThisIssue',
+                  defaultMessage: 'On this issue',
+                })}
+              </span>
               <ul className="space-y-2">
                 {issuePeople.map((person) => (
                   <li key={person.principalId} className="flex min-w-0 items-center gap-2">
@@ -588,7 +700,15 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
           <div className="space-y-3 border-t border-border/30 pt-4">
             <div className="flex items-center justify-between">
               <span className={MENU_LABEL}>
-                {isTicketItem ? 'Ticket details' : 'Linked ticket'}
+                {isTicketItem
+                  ? intl.formatMessage({
+                      id: 'admin.inbox.ticketCard.ticketDetails',
+                      defaultMessage: 'Ticket details',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.inbox.ticketCard.linkedTicket',
+                      defaultMessage: 'Linked ticket',
+                    })}
               </span>
               {!isTicketItem && (
                 <button
@@ -603,7 +723,9 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {/* The type chip leads the card (convergence Phase 4): the
                 registry type's icon + name, tinted its color. Typeless legacy
                 rows fall back to the bare category badge. */}
-            <Row label="Type">
+            <Row
+              label={intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}
+            >
               {ticket.ticketType ? (
                 <span
                   className="inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium"
@@ -621,31 +743,64 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             </Row>
             {!isTicketItem && (
               <>
-                <Row label="Status">
+                <Row
+                  label={intl.formatMessage({
+                    id: 'inbox.filter.status',
+                    defaultMessage: 'Status',
+                  })}
+                >
                   <TicketStatusControl ticket={ticket} onChanged={onChanged} />
                 </Row>
-                <Row label="Stage">
+                <Row
+                  label={intl.formatMessage({
+                    id: 'admin.inbox.ticketCard.stage',
+                    defaultMessage: 'Stage',
+                  })}
+                >
                   {ticket.stage.slot ? (
                     <TicketStageChip stage={ticket.stage} />
                   ) : (
-                    <span className="text-xs text-muted-foreground">Internal only</span>
+                    <span className="text-xs text-muted-foreground">
+                      {intl.formatMessage({
+                        id: 'admin.inbox.ticketCard.internalOnly',
+                        defaultMessage: 'Internal only',
+                      })}
+                    </span>
                   )}
                 </Row>
               </>
             )}
             {ticket.dueAt && !ticket.resolvedAt && (
-              <Row icon={ClockIcon} label="Due">
+              <Row
+                icon={ClockIcon}
+                label={intl.formatMessage({
+                  id: 'admin.inbox.ticketCard.due',
+                  defaultMessage: 'Due',
+                })}
+              >
                 <TicketDueChip dueAt={ticket.dueAt} resolvedAt={ticket.resolvedAt} />
               </Row>
             )}
             {/* The SLA stamp's TTR countdown — separate from the bare `dueAt`
                 row above, which reads the ticket's own due_at column. */}
             {ticket.sla && !ticket.sla.resolvedAt && (
-              <Row icon={ClockIcon} label="SLA">
+              <Row
+                icon={ClockIcon}
+                label={intl.formatMessage({
+                  id: 'admin.inbox.ticketCard.sla',
+                  defaultMessage: 'SLA',
+                })}
+              >
                 <TicketSlaChip sla={ticket.sla} />
               </Row>
             )}
-            <Row icon={CalendarIcon} label="Opened">
+            <Row
+              icon={CalendarIcon}
+              label={intl.formatMessage({
+                id: 'admin.inbox.ticketCard.opened',
+                defaultMessage: 'Opened',
+              })}
+            >
               <span className="text-sm font-medium text-foreground">
                 <DetailDate date={ticket.createdAt} />
               </span>
@@ -653,18 +808,33 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {/* Back-office and tracker tickets have no customer, so they
                 never get a first response. */}
             {ticket.type === 'customer' && (
-              <Row icon={CalendarIcon} label="First response">
+              <Row
+                icon={CalendarIcon}
+                label={intl.formatMessage({
+                  id: 'admin.inbox.ticketCard.firstResponse',
+                  defaultMessage: 'First response',
+                })}
+              >
                 <span className="text-sm font-medium text-foreground">
                   {ticket.firstResponseAt ? (
                     <DetailDate date={ticket.firstResponseAt} />
                   ) : (
-                    'Not yet'
+                    intl.formatMessage({
+                      id: 'admin.inbox.ticketCard.notYet',
+                      defaultMessage: 'Not yet',
+                    })
                   )}
                 </span>
               </Row>
             )}
             {ticket.resolvedAt && (
-              <Row icon={CalendarIcon} label="Resolved">
+              <Row
+                icon={CalendarIcon}
+                label={intl.formatMessage({
+                  id: 'admin.inbox.resolved',
+                  defaultMessage: 'Resolved',
+                })}
+              >
                 <span className="text-sm font-medium text-foreground">
                   <DetailDate date={ticket.resolvedAt} />
                 </span>
@@ -682,9 +852,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
               const display =
                 field.type === 'checkbox' ? (
                   raw === true ? (
-                    'Yes'
+                    intl.formatMessage({
+                      id: 'portal.tickets.details.yes',
+                      defaultMessage: 'Yes',
+                    })
                   ) : (
-                    'No'
+                    intl.formatMessage({ id: 'portal.tickets.details.no', defaultMessage: 'No' })
                   )
                 ) : field.type === 'date' && typeof raw === 'string' ? (
                   <CalendarDate value={raw} options={DETAIL_DATE} />
@@ -700,16 +873,20 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
           </div>
         ) : showCreateTicketSlot && pairHidden ? (
           <p className="border-t border-border/30 pt-4 text-sm text-muted-foreground">
-            <FormattedMessage
-              id="admin.inbox.linkedTicketHidden"
-              defaultMessage="Linked ticket you can't open"
-            />
+            {intl.formatMessage({
+              id: 'admin.inbox.linkedTicketHidden',
+              defaultMessage: "Linked ticket you can't open",
+            })}
           </p>
         ) : (
           showCreateTicketSlot && (
             <div className="border-t border-border/30 pt-4">
               <Button type="button" variant="outline" className="w-full" onClick={onCreateTicket}>
-                <TicketIcon className="h-4 w-4" /> Create ticket
+                <TicketIcon className="h-4 w-4" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.inbox.createTicket',
+                  defaultMessage: 'Create ticket',
+                })}
               </Button>
             </div>
           )
@@ -720,15 +897,26 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
               ticket's own status lives in the Ticket card above, so it is not
               repeated here. */}
         <div className="space-y-4 border-t border-border/30 pt-4">
-          <span className={cn(MENU_LABEL, 'block')}>Properties</span>
+          <span className={cn(MENU_LABEL, 'block')}>
+            {intl.formatMessage({ id: 'admin.inbox.properties', defaultMessage: 'Properties' })}
+          </span>
           {!isTicketItem && conversation && (
             <>
               {isClosedConversation && endReasonLabel && (
-                <Row icon={StopCircleIcon} label="Ended">
+                <Row
+                  icon={StopCircleIcon}
+                  label={intl.formatMessage({
+                    id: 'admin.inbox.properties.ended',
+                    defaultMessage: 'Ended',
+                  })}
+                >
                   <span className="text-sm font-medium text-foreground">{endReasonLabel}</span>
                 </Row>
               )}
-              <Row icon={CheckCircleIcon} label="Status">
+              <Row
+                icon={CheckCircleIcon}
+                label={intl.formatMessage({ id: 'inbox.filter.status', defaultMessage: 'Status' })}
+              >
                 <StatusControl
                   conversationId={conversation.id}
                   status={conversation.status}
@@ -739,7 +927,10 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
               </Row>
             </>
           )}
-          <Row icon={FlagIcon} label="Priority">
+          <Row
+            icon={FlagIcon}
+            label={intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })}
+          >
             {isTicketItem && ticket ? (
               <TicketPriorityControl ticket={ticket} onChanged={onChanged} />
             ) : (
@@ -752,7 +943,13 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
               )
             )}
           </Row>
-          <Row icon={UserCircleIcon} label="Assignee">
+          <Row
+            icon={UserCircleIcon}
+            label={intl.formatMessage({
+              id: 'admin.inbox.properties.assignee',
+              defaultMessage: 'Assignee',
+            })}
+          >
             {isTicketItem && ticket ? (
               <TicketAssigneeControl ticket={ticket} onChanged={onChanged} />
             ) : (
@@ -766,26 +963,47 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             )}
           </Row>
           {isTicketItem && ticket && (
-            <Row icon={BellIcon} label="Watchers" align="start">
+            <Row
+              icon={BellIcon}
+              label={intl.formatMessage({
+                id: 'admin.inbox.properties.watchers',
+                defaultMessage: 'Watchers',
+              })}
+              align="start"
+            >
               <TicketWatchControl ticketId={ticket.id} />
             </Row>
           )}
           {!isTicketItem && conversation && (
-            <Row icon={TagIcon} label="Tags" align="start">
+            <Row
+              icon={TagIcon}
+              label={intl.formatMessage({ id: 'inbox.nav.section.tags', defaultMessage: 'Tags' })}
+              align="start"
+            >
               <div className="flex flex-wrap justify-end gap-1">
                 <ConversationTagsEditor conversationId={conversation.id} tags={conversation.tags} />
               </div>
             </Row>
           )}
           {ticket && (
-            <Row icon={BuildingOffice2Icon} label="Ticket company">
+            <Row
+              icon={BuildingOffice2Icon}
+              label={intl.formatMessage({
+                id: 'admin.inbox.properties.ticketCompany',
+                defaultMessage: 'Ticket company',
+              })}
+            >
               <span className="truncate text-sm font-medium text-foreground">
-                {ticket.company?.name ?? 'None'}
+                {ticket.company?.name ??
+                  intl.formatMessage({ id: 'common.none', defaultMessage: 'None' })}
               </span>
             </Row>
           )}
           {!isTicketItem && conversation && (
-            <Row icon={InboxArrowDownIcon} label="Channel">
+            <Row
+              icon={InboxArrowDownIcon}
+              label={intl.formatMessage({ id: 'inbox.filter.channel', defaultMessage: 'Channel' })}
+            >
               <span className="text-sm font-medium text-foreground">
                 {CHANNEL_LABEL[conversation.channel]}
               </span>
@@ -794,7 +1012,13 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
           {!isTicketItem &&
             conversation?.channel === 'github' &&
             githubIssueRefFromUrl(conversation.customAttributes?.githubUrl) && (
-              <Row icon={ArrowTopRightOnSquareIcon} label="Issue">
+              <Row
+                icon={ArrowTopRightOnSquareIcon}
+                label={intl.formatMessage({
+                  id: 'admin.inbox.properties.issue',
+                  defaultMessage: 'Issue',
+                })}
+              >
                 <a
                   href={String(conversation.customAttributes.githubUrl)}
                   target="_blank"
@@ -806,14 +1030,26 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
               </Row>
             )}
           {!isTicketItem && conversation && (
-            <Row icon={CalendarIcon} label="Created">
+            <Row
+              icon={CalendarIcon}
+              label={intl.formatMessage({
+                id: 'admin.inbox.properties.created',
+                defaultMessage: 'Created',
+              })}
+            >
               <span className="text-sm font-medium text-foreground">
                 <DetailDate date={conversation.createdAt} />
               </span>
             </Row>
           )}
           {!isTicketItem && conversation?.csatRating != null && (
-            <Row icon={FaceSmileIcon} label="CSAT">
+            <Row
+              icon={FaceSmileIcon}
+              label={intl.formatMessage({
+                id: 'admin.inbox.properties.csat',
+                defaultMessage: 'CSAT',
+              })}
+            >
               <span className="text-sm text-warning">
                 {'★'.repeat(conversation.csatRating)}
                 <span className="text-muted-foreground/40">
@@ -848,7 +1084,11 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
             {/* Track as feedback — conversation-level (kept here per §2.7's
                   Links section). */}
             <Button type="button" variant="outline" className="w-full" onClick={onTrackAsFeedback}>
-              <ArrowTopRightOnSquareIcon className="h-4 w-4" /> Track as feedback
+              <ArrowTopRightOnSquareIcon className="h-4 w-4" />{' '}
+              {intl.formatMessage({
+                id: 'admin.inbox.trackAsFeedback',
+                defaultMessage: 'Track as feedback',
+              })}
             </Button>
           </div>
         )}
@@ -869,7 +1109,10 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                 className="flex w-full items-center justify-between py-1 text-left"
               >
                 <span className={MENU_LABEL}>
-                  <FormattedMessage id="admin.ticketActivity.title" defaultMessage="Activity" />
+                  {intl.formatMessage({
+                    id: 'admin.ticketActivity.title',
+                    defaultMessage: 'Activity',
+                  })}
                 </span>
                 <ChevronDownIcon
                   className={cn(
@@ -892,24 +1135,41 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
           <div className="space-y-2.5 border-t border-border/30 pt-4">
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                <SparklesIcon className="h-4 w-4" /> AI agent
+                <SparklesIcon className="h-4 w-4" />{' '}
+                {intl.formatMessage({ id: 'admin.inbox.aiAgent', defaultMessage: 'AI agent' })}
               </p>
               <AiOutcomePill outcome={aiActivity.outcome} />
             </div>
             {aiActivity.outcome === 'handed_off' && aiActivity.handoffReason && (
               <p className="text-xs text-muted-foreground">
-                Escalated:{' '}
-                {HANDOFF_REASON_LABELS[aiActivity.handoffReason] ?? aiActivity.handoffReason}
+                {intl.formatMessage(
+                  { id: 'admin.inbox.escalatedReason', defaultMessage: 'Escalated: {reason}' },
+                  {
+                    reason:
+                      HANDOFF_REASON_LABELS[aiActivity.handoffReason] ?? aiActivity.handoffReason,
+                  }
+                )}
               </p>
             )}
             {aiActivity.rating != null && (
-              <Row icon={FaceSmileIcon} label="AI CSAT">
+              <Row
+                icon={FaceSmileIcon}
+                label={intl.formatMessage({
+                  id: 'admin.inbox.aiCsat',
+                  defaultMessage: 'AI CSAT',
+                })}
+              >
                 <span className="text-sm text-foreground">{aiActivity.rating}/5</span>
               </Row>
             )}
             {aiActivity.sources.length > 0 && (
               <div className="space-y-1">
-                <p className="text-[11px] text-muted-foreground">Sources used</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.inbox.sourcesUsed',
+                    defaultMessage: 'Sources used',
+                  })}
+                </p>
                 {aiActivity.sources.map((s) => (
                   <a
                     key={s.id}
@@ -930,18 +1190,23 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
     </ScrollArea>
   )
 
+  const itemDetailsLabel = intl.formatMessage({
+    id: 'admin.inbox.itemDetails',
+    defaultMessage: 'Item details',
+  })
+
   // Flag off (or no permission): no Tabs wrapper at all — byte-identical to
   // the pre-Copilot panel.
   if (!showCopilotTab) {
     return (
-      <aside aria-label="Item details" className={asideClassName}>
+      <aside aria-label={itemDetailsLabel} className={asideClassName}>
         {detailsBody}
       </aside>
     )
   }
 
   return (
-    <aside aria-label="Item details" className={asideClassName}>
+    <aside aria-label={itemDetailsLabel} className={asideClassName}>
       <Tabs
         value={tab}
         onValueChange={setTab}
@@ -949,10 +1214,12 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
         className="h-full min-h-0 flex-1 gap-0 overflow-hidden"
       >
         <TabsList className="m-3 mb-0 self-start">
-          <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="details">
+            {intl.formatMessage({ id: 'widget.tickets.new.details', defaultMessage: 'Details' })}
+          </TabsTrigger>
           <TabsTrigger value="copilot">
             <SparklesIcon className="h-3.5 w-3.5" />
-            Copilot
+            {intl.formatMessage({ id: 'automation.nav.copilot', defaultMessage: 'Copilot' })}
           </TabsTrigger>
         </TabsList>
         {/* Both tabs stay mounted (keepMounted + CSS-hide instead of the

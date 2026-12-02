@@ -6,6 +6,7 @@
  */
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function SendingPausedNotice({
   paused,
@@ -15,17 +16,30 @@ export function SendingPausedNotice({
   /** One workspace on its own server, whose administrator holds the provider account. */
   ownServer?: boolean
 }) {
+  const intl = useOptionalIntl()
   if (!paused) return null
   return (
     <Alert>
       <ExclamationTriangleIcon />
       <AlertDescription>
-        Sending is paused by the email provider because of bounces or complaints.
+        {intl.formatMessage({
+          id: 'admin.channels.sendingPaused',
+          defaultMessage: 'Sending is paused by the email provider because of bounces or complaints.',
+        })}
         {paused.cause ? ` ${paused.cause}` : null}{' '}
         {ownServer
-          ? 'Your administrator can resume it with the provider.'
-          : 'Contact support to resume.'}{' '}
-        Sign-in email is not affected.
+          ? intl.formatMessage({
+              id: 'admin.channels.sendingPausedOwnServer',
+              defaultMessage: 'Your administrator can resume it with the provider.',
+            })
+          : intl.formatMessage({
+              id: 'admin.channels.sendingPausedContactSupport',
+              defaultMessage: 'Contact support to resume.',
+            })}{' '}
+        {intl.formatMessage({
+          id: 'admin.channels.sendingPausedSignIn',
+          defaultMessage: 'Sign-in email is not affected.',
+        })}
       </AlertDescription>
     </Alert>
   )

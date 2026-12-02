@@ -24,7 +24,9 @@ import {
 } from '@/lib/shared/conversation/views'
 import { TICKET_TYPES, TICKET_STATUS_CATEGORIES, TICKET_STAGES } from '@/lib/shared/db-types'
 import { TICKET_STATUS_CATEGORY_LABELS, DEFAULT_TICKET_STAGE_LABELS } from '@/lib/shared/tickets'
-import { ticketTypeLabel } from '@/components/admin/inbox/ticket-chips'
+import { ticketTypeMessage } from '@/components/admin/inbox/ticket-chips'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import {
   useConversationTagsWithCounts,
   useInboxTeams,
@@ -154,10 +156,16 @@ const KIND_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'conversation', label: 'Conversation' },
   { value: 'ticket', label: 'Ticket' },
 ]
-const TICKET_TYPE_OPTIONS: Array<{ value: string; label: string }> = TICKET_TYPES.map((t) => ({
-  value: t,
-  label: ticketTypeLabel(t),
-}))
+/**
+ * Ticket-type options. A function of intl rather than a module constant: the type
+ * names are translated, and this module also builds them at import time, where no
+ * provider's intl exists.
+ */
+const ticketTypeOptions = (intl: IntlShape): Array<{ value: string; label: string }> =>
+  TICKET_TYPES.map((t) => ({
+    value: t,
+    label: intl.formatMessage(ticketTypeMessage(t)),
+  }))
 const TICKET_STATUS_CATEGORY_OPTIONS: Array<{ value: string; label: string }> =
   TICKET_STATUS_CATEGORIES.map((c) => ({ value: c, label: TICKET_STATUS_CATEGORY_LABELS[c] }))
 const TICKET_STAGE_OPTIONS: Array<{ value: string; label: string }> = TICKET_STAGES.map((s) => ({
@@ -506,8 +514,16 @@ function RuleValue({
   teams: Array<{ id: string; name: string }>
   onChange: (value: string) => void
 }) {
+  const intl = useOptionalIntl()
   if (rule.field === 'waiting') {
-    return <span className="flex-1 text-xs text-muted-foreground">is waiting on a reply</span>
+    return (
+      <span className="flex-1 text-xs text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.conversation.viewRules.isWaitingOnReply',
+          defaultMessage: 'is waiting on a reply',
+        })}
+      </span>
+    )
   }
   const options: Array<{ value: string; label: string }> =
     rule.field === 'status'
@@ -523,7 +539,7 @@ function RuleValue({
               : rule.field === 'kind'
                 ? KIND_OPTIONS
                 : rule.field === 'ticket_type'
-                  ? TICKET_TYPE_OPTIONS
+                  ? ticketTypeOptions(intl)
                   : rule.field === 'ticket_status_category'
                     ? TICKET_STATUS_CATEGORY_OPTIONS
                     : rule.field === 'ticket_stage'

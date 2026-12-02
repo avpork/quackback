@@ -7,6 +7,7 @@ import {
 import { ChartLegend, ChartLegendContent } from '@/components/ui/chart-legend'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   CHART_HEIGHT_CLASS,
   channelColor,
@@ -28,6 +29,7 @@ interface AnalyticsConversationVolumeChartProps {
 export function AnalyticsConversationVolumeChart({
   volume,
 }: AnalyticsConversationVolumeChartProps) {
+  const intl = useOptionalIntl()
   const chartConfig: ChartConfig = Object.fromEntries(
     volume.channels.map((channel, i) => [
       channel,
@@ -43,7 +45,10 @@ export function AnalyticsConversationVolumeChart({
           CHART_HEIGHT_CLASS
         )}
       >
-        No conversations for this period
+        {intl.formatMessage({
+          id: 'admin.analytics.conversationVolume.empty',
+          defaultMessage: 'No conversations for this period',
+        })}
       </div>
     )
   }
@@ -58,7 +63,7 @@ export function AnalyticsConversationVolumeChart({
           axisLine={false}
           tickMargin={10}
           tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-          tickFormatter={formatBucketDay}
+          tickFormatter={(day) => formatBucketDay(day, intl.locale)}
         />
         <YAxis
           tickLine={false}
@@ -71,7 +76,9 @@ export function AnalyticsConversationVolumeChart({
         />
         <ChartTooltip
           content={
-            <ChartTooltipContent labelFormatter={(label) => formatBucketDay(String(label))} />
+            <ChartTooltipContent
+              labelFormatter={(label) => formatBucketDay(String(label), intl.locale)}
+            />
           }
         />
         <ChartLegend content={<ChartLegendContent />} />

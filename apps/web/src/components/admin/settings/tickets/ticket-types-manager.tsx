@@ -42,7 +42,7 @@ import { ColorPickerGrid, ColorHexInput, randomColor } from '@/components/shared
 import { TICKET_TYPES } from '@/lib/shared/db-types'
 import type { TicketType } from '@/lib/shared/db-types'
 import type { TicketFormField, TicketTypeDTO } from '@/lib/shared/tickets'
-import { ticketTypeLabel } from '@/components/admin/inbox/ticket-chips'
+import { ticketTypeMessage } from '@/components/admin/inbox/ticket-chips'
 import {
   createTicketTypeFn,
   updateTicketTypeFn,
@@ -55,11 +55,20 @@ import { errorText } from '@/lib/client/error-text'
 import { toastError } from '@/lib/client/error-notice'
 
 /** Category presentation for the registry rows (label comes from the shared
- *  ticketTypeLabel so the inbox chips can't drift). */
-const CATEGORY_NOTE: Record<TicketType, string> = {
-  customer: 'Customers submit these from the portal and Messenger.',
-  back_office: 'Internal only, customers never see them.',
-  tracker: 'Internal work item. Status changes cascade to linked tickets.',
+ *  ticketTypeMessage so the inbox chips can't drift). */
+const CATEGORY_NOTE: Record<TicketType, { id: string; defaultMessage: string }> = {
+  customer: {
+    id: 'admin.settings.tickets.categoryNote.customer',
+    defaultMessage: 'Customers submit these from the portal and Messenger.',
+  },
+  back_office: {
+    id: 'admin.settings.tickets.categoryNote.backOffice',
+    defaultMessage: 'Internal only, customers never see them.',
+  },
+  tracker: {
+    id: 'admin.settings.tickets.categoryNote.tracker',
+    defaultMessage: 'Internal work item. Status changes cascade to linked tickets.',
+  },
 }
 
 export function TicketTypesManager({
@@ -70,6 +79,7 @@ export function TicketTypesManager({
   creating: boolean
   onCreatingChange: (creating: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const qc = useQueryClient()
   const { data: types } = useSuspenseQuery(ticketTypesQuery)
 
@@ -117,8 +127,11 @@ export function TicketTypesManager({
             <div key={category}>
               <div className="px-4 sm:px-6 pt-4 pb-1.5">
                 <p className="text-xs font-medium text-muted-foreground">
-                  {ticketTypeLabel(category)}
-                  <span className="font-normal"> · {CATEGORY_NOTE[category]}</span>
+                  {intl.formatMessage(ticketTypeMessage(category))}
+                  <span className="font-normal">
+                    {' · '}
+                    {intl.formatMessage(CATEGORY_NOTE[category])}
+                  </span>
                 </p>
               </div>
               <SettingsList>
@@ -243,6 +256,7 @@ interface TypeEditorDialogProps {
 }
 
 function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialogProps) {
+  const intl = useOptionalIntl()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [category, setCategory] = useState<TicketType>('customer')
@@ -382,7 +396,7 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
                 <SelectContent>
                   {TICKET_TYPES.map((c) => (
                     <SelectItem key={c} value={c}>
-                      {ticketTypeLabel(c)}
+                      {intl.formatMessage(ticketTypeMessage(c))}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -430,10 +444,20 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
               />
             )}
             <SettingRow
-              label={`Default for ${ticketTypeLabel(category)} tickets`}
+              label={intl.formatMessage(
+                {
+                  id: 'admin.settings.tickets.defaultForType',
+                  defaultMessage: 'Default for {type} tickets',
+                },
+                { type: intl.formatMessage(ticketTypeMessage(category)) }
+              )}
               description={
                 defaultLocked
-                  ? 'This is the category default. Set another type as default to change it.'
+                  ? intl.formatMessage({
+                      id: 'admin.settings.tickets.categoryDefaultLocked',
+                      defaultMessage:
+                        'This is the category default. Set another type as default to change it.',
+                    })
                   : undefined
               }
               htmlFor="ticket-type-default"

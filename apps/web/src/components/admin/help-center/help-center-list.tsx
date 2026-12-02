@@ -3,10 +3,11 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { InboxLayout } from '@/components/admin/feedback/inbox-layout'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { HelpCenterFiltersPanel } from './help-center-filters'
 import { HelpCenterFinder } from './help-center-finder'
 import { CategoryFormDialog } from './category-form-dialog'
-import { ARTICLE_DELETE_DESCRIPTION, categoryDeleteDescription } from './delete-copy'
+import { articleDeleteDescription, categoryDeleteDescription } from './delete-copy'
 import { useHelpCenterFilters } from './use-help-center-filters'
 import type { HelpCenterStatusFilter } from './use-help-center-filters'
 import type { CategoryActions, TreeCategory } from './help-center-category-tree'
@@ -20,6 +21,7 @@ type CategoryDialogState =
   { mode: 'new'; parentId: KbCategoryId | null } | { mode: 'edit'; category: TreeCategory } | null
 
 export function HelpCenterList() {
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const { filters, setFilters, hasActiveFilters } = useHelpCenterFilters()
 
@@ -114,9 +116,9 @@ export function HelpCenterList() {
   const deleteDescription = useMemo(
     () =>
       deleteCategoryTarget
-        ? categoryDeleteDescription(deleteCategoryTarget.name, cascadeImpact)
+        ? categoryDeleteDescription(intl, deleteCategoryTarget.name, cascadeImpact)
         : '',
-    [deleteCategoryTarget, cascadeImpact]
+    [intl, deleteCategoryTarget, cascadeImpact]
   )
 
   async function handleConfirmDeleteCategory() {
@@ -134,7 +136,10 @@ export function HelpCenterList() {
   return (
     <>
       <InboxLayout
-        headerTitle="Help center"
+        headerTitle={intl.formatMessage({
+          id: 'admin.nav.helpCenter',
+          defaultMessage: 'Help center',
+        })}
         filters={
           <HelpCenterFiltersPanel
             status={filters.status}
@@ -164,9 +169,12 @@ export function HelpCenterList() {
       <ConfirmDialog
         open={deleteArticleDialogOpen}
         onOpenChange={setDeleteArticleDialogOpen}
-        title="Delete help article?"
-        description={ARTICLE_DELETE_DESCRIPTION}
-        confirmLabel="Delete"
+        title={intl.formatMessage({
+          id: 'admin.helpCenter.delete.articleTitle',
+          defaultMessage: 'Delete help article?',
+        })}
+        description={articleDeleteDescription(intl)}
+        confirmLabel={intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
         variant="destructive"
         isPending={deleteArticleMutation.isPending}
         onConfirm={confirmDeleteArticle}
@@ -200,9 +208,15 @@ export function HelpCenterList() {
         onOpenChange={(open) => {
           if (!open) setDeleteCategoryTarget(null)
         }}
-        title={`Delete "${deleteCategoryTarget?.name ?? ''}"?`}
+        title={intl.formatMessage(
+          {
+            id: 'admin.helpCenter.delete.categoryTitle',
+            defaultMessage: 'Delete "{name}"?',
+          },
+          { name: deleteCategoryTarget?.name ?? '' }
+        )}
         description={deleteDescription}
-        confirmLabel="Delete"
+        confirmLabel={intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
         variant="destructive"
         isPending={deleteCategoryMutation.isPending}
         onConfirm={handleConfirmDeleteCategory}

@@ -7,18 +7,37 @@
 import type { TicketStatusRef, TicketStageRef } from '@/lib/server/domains/tickets'
 import type { TicketType, TicketStatusCategory } from '@/lib/shared/db-types'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
-const TYPE_META: Record<TicketType, { label: string; className: string }> = {
-  customer: { label: 'Customer', className: 'bg-muted text-foreground' },
+const TYPE_META: Record<TicketType, { labelId: string; label: string; className: string }> = {
+  customer: {
+    labelId: 'admin.inbox.ticketType.customer',
+    label: 'Customer',
+    className: 'bg-muted text-foreground',
+  },
   back_office: {
+    labelId: 'admin.inbox.ticketType.backOffice',
     label: 'Back office',
     className: 'bg-muted text-foreground',
   },
-  tracker: { label: 'Tracker', className: 'bg-muted text-muted-foreground' },
+  tracker: {
+    labelId: 'admin.inbox.ticketType.tracker',
+    label: 'Tracker',
+    className: 'bg-muted text-muted-foreground',
+  },
 }
 
 export function ticketTypeLabel(type: TicketType): string {
   return TYPE_META[type].label
+}
+
+/**
+ * The ticket type's name as an id plus its English, for a caller that formats
+ * through intl. `ticketTypeLabel` above stays for callers that only need the
+ * English (a sort key, a default that is itself translated).
+ */
+export function ticketTypeMessage(type: TicketType): { id: string; defaultMessage: string } {
+  return { id: TYPE_META[type].labelId, defaultMessage: TYPE_META[type].label }
 }
 
 /** The type badge's tint, keyed by ticket type — shared with the inbox list
@@ -32,6 +51,7 @@ export const TICKET_TYPE_CLASS: Record<TicketType, string> = {
 
 /** A small pill naming a ticket's type (Customer / Back office / Tracker). */
 export function TicketTypeBadge({ type, className }: { type: TicketType; className?: string }) {
+  const intl = useOptionalIntl()
   const meta = TYPE_META[type]
   return (
     <span
@@ -41,7 +61,7 @@ export function TicketTypeBadge({ type, className }: { type: TicketType; classNa
         className
       )}
     >
-      {meta.label}
+      {intl.formatMessage({ id: meta.labelId, defaultMessage: meta.label })}
     </span>
   )
 }

@@ -4,12 +4,15 @@
  * Email and a domain's own page).
  */
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import type { IntlShape } from 'react-intl'
 import {
   useDeleteChannelAccount,
   useDeleteSendingDomain,
 } from '@/lib/client/mutations/channel-accounts'
 import type { EmailSendersDTO, SendingDomainDTO } from '@/lib/server/functions/channel-accounts'
-import { SENDER_SURFACE_NAMES, SENDER_SURFACES } from './send-from-card'
+import { SENDER_SURFACE_NAME_IDS, SENDER_SURFACE_NAMES, SENDER_SURFACES } from './send-from-card'
+import type { SenderSurfaceKey } from './send-from-card'
 
 export type SendingAddress = {
   id: string
@@ -28,6 +31,71 @@ const listOf = (items: string[]): string =>
   items.length <= 1
     ? (items[0] ?? '')
     : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
+
+/**
+ * The kinds of email that override to an address, named as the catalog has them.
+ * `listOf` joins them with the English conjunction, so the sentence around it
+ * reads naturally in English; a translated page formats the whole sentence.
+ */
+function surfaceNames(intl: IntlShape, surfaces: SenderSurfaceKey[]): string {
+  return listOf(
+    surfaces.map((s) =>
+      intl.formatMessage({
+        id: SENDER_SURFACE_NAME_IDS[s],
+        defaultMessage: SENDER_SURFACE_NAMES[s],
+      })
+    )
+  )
+}
+
+/**
+ * `removalNote` worded through the catalog, for a page that renders it inside
+ * an `<IntlProvider>`. The plain `removalNote` stays for callers that word it
+ * themselves.
+ */
+export function removalNoteMessage(
+  intl: IntlShape,
+  id: string,
+  senders: EmailSendersDTO,
+  platformFrom: string | null,
+  platformName: string
+): string | null {
+  if (senders.default?.mode === 'address' && senders.default.id === id) {
+    return intl.formatMessage(
+      {
+        id: 'admin.channels.removalDefaultNote',
+        defaultMessage: "It's your default address, so email will come from {fallback} instead.",
+      },
+      {
+        fallback:
+          platformFrom ??
+          intl.formatMessage(
+            {
+              id: 'admin.channels.thePlatformName',
+              defaultMessage: 'the {name}',
+            },
+            { name: platformName.toLowerCase() }
+          ),
+      }
+    )
+  }
+  const using = SENDER_SURFACES.filter((s) => {
+    const choice = senders[s]
+    return (
+      (choice?.mode === 'address' && choice.id === id) ||
+      (choice?.mode === 'inbox' && choice.fallbackId === id)
+    )
+  })
+  if (using.length === 0) return null
+  const names = surfaceNames(intl, using)
+  return intl.formatMessage(
+    {
+      id: 'admin.channels.removalFallbackNote',
+      defaultMessage: '{kinds} email will come from your default address instead.',
+    },
+    { kinds: names }
+  )
+}
 
 /**
  * The domain row an address sends through: the one it is linked to, else the
@@ -105,20 +173,46 @@ export function RemoveAddressDialog({
   onError,
   onRemoved,
 }: RemovalDialogProps<AddressRemoval>) {
+  const intl = useOptionalIntl()
   const del = useDeleteChannelAccount()
   const removeDomain = useDeleteSendingDomain()
   return (
     <ConfirmDialog
       open={target !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={target?.address ? `Remove ${target.address}?` : 'Remove address?'}
+      title={
+        target?.address
+          ? intl.formatMessage(
+              { id: 'admin.channels.removeAddressTitle', defaultMessage: 'Remove {address}?' },
+              { address: target.address }
+            )
+          : intl.formatMessage({
+              id: 'admin.channels.removeAddressTitleBare',
+              defaultMessage: 'Remove address?',
+            })
+      }
       description={[
-        target?.note ?? 'Email can no longer be sent from this address.',
-        target?.alsoDomain ? `${target.alsoDomain} stops sending email too.` : null,
+        target?.note ??
+          intl.formatMessage({
+            id: 'admin.channels.removeAddressNote',
+            defaultMessage: 'Email can no longer be sent from this address.',
+          }),
+        target?.alsoDomain
+          ? intl.formatMessage(
+              {
+                id: 'admin.channels.removeAddressAlsoDomain',
+                defaultMessage: '{domain} stops sending email too.',
+              },
+              { domain: target.alsoDomain }
+            )
+          : null,
       ]
         .filter(Boolean)
         .join(' ')}
-      confirmLabel="Remove address"
+      confirmLabel={intl.formatMessage({
+        id: 'admin.channels.removeAddressConfirm',
+        defaultMessage: 'Remove address',
+      })}
       variant="destructive"
       isPending={del.isPending}
       onConfirm={() => {
@@ -158,14 +252,34 @@ export function RemoveDomainDialog({
   onError,
   onRemoved,
 }: RemovalDialogProps<DomainRemoval>) {
+  const intl = useOptionalIntl()
   const removeDomain = useDeleteSendingDomain()
   return (
     <ConfirmDialog
       open={target !== null}
       onOpenChange={(open) => !open && onClose()}
-      title={target ? `Stop sending email from ${target.domain}?` : 'Stop sending email?'}
-      description="Its email DNS records can be deleted afterwards."
-      confirmLabel="Stop sending email"
+      title={
+        target
+          ? intl.formatMessage(
+              {
+                id: 'admin.channels.stopSendingFromTitle',
+                defaultMessage: 'Stop sending email from {domain}?',
+              },
+              { domain: target.domain }
+            )
+          : intl.formatMessage({
+              id: 'admin.channels.stopSendingTitle',
+              defaultMessage: 'Stop sending email?',
+            })
+      }
+      description={intl.formatMessage({
+        id: 'admin.channels.stopSendingDescription',
+        defaultMessage: 'Its email DNS records can be deleted afterwards.',
+      })}
+      confirmLabel={intl.formatMessage({
+        id: 'admin.channels.stopSendingConfirm',
+        defaultMessage: 'Stop sending email',
+      })}
       variant="destructive"
       isPending={removeDomain.isPending}
       onConfirm={() => {

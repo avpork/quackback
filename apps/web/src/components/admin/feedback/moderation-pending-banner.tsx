@@ -5,8 +5,10 @@ import { ArrowRightIcon } from '@heroicons/react/24/outline'
 import { adminQueries } from '@/lib/client/queries/admin'
 import { usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export function ModerationPendingBanner() {
+  const intl = useOptionalIntl()
   // The count is served only to a viewer who may review (post.approve).
   const { data } = useQuery({
     ...adminQueries.moderationStatus(),
@@ -15,7 +17,14 @@ export function ModerationPendingBanner() {
   const pendingCount = data?.pendingCount ?? 0
   if (pendingCount <= 0) return null
 
-  const label = `${pendingCount} ${pendingCount === 1 ? 'item is' : 'items are'} pending moderation`
+  const label = intl.formatMessage(
+    {
+      id: 'admin.feedback.moderation.pendingCount',
+      defaultMessage:
+        '{count, plural, one {# item is} other {# items are}} pending moderation',
+    },
+    { count: pendingCount }
+  )
 
   return (
     <div className="max-w-5xl w-full px-3 pt-3">
@@ -26,7 +35,10 @@ export function ModerationPendingBanner() {
           to="/admin/feedback/moderation"
           className="ml-auto inline-flex items-center gap-1 text-primary hover:underline font-medium"
         >
-          Review
+          {intl.formatMessage({
+            id: 'admin.feedback.moderation.review',
+            defaultMessage: 'Review',
+          })}
           <ArrowRightIcon className="h-3.5 w-3.5" />
         </Link>
       </div>

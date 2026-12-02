@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { EllipsisHorizontalIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { KbArticleId } from '@quackback/ids'
 import { stripMarkdownPreview } from '@/lib/shared/utils'
 
@@ -41,10 +42,15 @@ export function HelpCenterListItem({
   onEdit,
   onDelete,
 }: HelpCenterListItemProps) {
+  const intl = useOptionalIntl()
   const isPublished = !!publishedAt
   const statusConfig = isPublished
-    ? { label: 'Published', color: '#22c55e' }
-    : { label: 'Draft', color: '#a1a1aa' }
+    ? {
+        labelId: 'admin.changelog.status.published',
+        label: 'Published',
+        color: '#22c55e',
+      }
+    : { labelId: 'admin.changelog.status.draft', label: 'Draft', color: '#a1a1aa' }
 
   const contentPreview = description || stripMarkdownPreview(content)
 
@@ -55,7 +61,13 @@ export function HelpCenterListItem({
     >
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 mb-1">
-          <StatusBadge name={statusConfig.label} color={statusConfig.color} />
+          <StatusBadge
+            name={intl.formatMessage({
+              id: statusConfig.labelId,
+              defaultMessage: statusConfig.label,
+            })}
+            color={statusConfig.color}
+          />
           <span className="text-xs text-muted-foreground/50 font-medium">{category.name}</span>
         </div>
 
@@ -72,24 +84,42 @@ export function HelpCenterListItem({
           <span className="text-muted-foreground/70">
             {isPublished ? (
               <>
-                Published <TimeAgo date={publishedAt!} locale="en" />
+                {intl.formatMessage({
+                  id: 'admin.changelog.listItem.published',
+                  defaultMessage: 'Published',
+                })}{' '}
+                <TimeAgo date={publishedAt!} locale="en" />
               </>
             ) : (
               <>
-                Created <TimeAgo date={createdAt} locale="en" />
+                {intl.formatMessage({
+                  id: 'admin.changelog.listItem.created',
+                  defaultMessage: 'Created',
+                })}{' '}
+                <TimeAgo date={createdAt} locale="en" />
               </>
             )}
           </span>
           {viewCount > 0 && (
             <>
               <span className="text-muted-foreground/40">&middot;</span>
-              <span className="text-muted-foreground/50">{viewCount} views</span>
+              <span className="text-muted-foreground/50">
+                {intl.formatMessage(
+                  { id: 'admin.helpCenter.viewCount', defaultMessage: '{count} views' },
+                  { count: viewCount }
+                )}
+              </span>
             </>
           )}
           {helpfulCount > 0 && (
             <>
               <span className="text-muted-foreground/40">&middot;</span>
-              <span className="text-muted-foreground/50">{helpfulCount} helpful</span>
+              <span className="text-muted-foreground/50">
+                {intl.formatMessage(
+                  { id: 'admin.helpCenter.helpfulCount', defaultMessage: '{count} helpful' },
+                  { count: helpfulCount }
+                )}
+              </span>
             </>
           )}
         </div>
@@ -108,7 +138,7 @@ export function HelpCenterListItem({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onEdit?.(id)}>
               <PencilIcon className="mr-2 h-4 w-4" />
-              Edit
+              {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -116,7 +146,7 @@ export function HelpCenterListItem({
               className="text-destructive focus:text-destructive"
             >
               <TrashIcon className="mr-2 h-4 w-4" />
-              Delete
+              {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

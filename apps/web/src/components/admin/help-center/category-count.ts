@@ -1,3 +1,5 @@
+import type { IntlShape } from 'react-intl'
+
 /**
  * Format a category's article count for the admin tree.
  *
@@ -6,7 +8,17 @@
  * so editors can see both the category's own article count and the total
  * beneath it.
  */
-export function formatCategoryCount(direct: number, recursive: number): string {
+export function formatCategoryCount(
+  intl: IntlShape,
+  direct: number,
+  recursive: number
+): string {
   if (direct === recursive) return String(direct)
-  return `${direct} / ${recursive}`
+  return intl.formatMessage(
+    {
+      id: 'admin.helpCenter.category.countOfTotal',
+      defaultMessage: '{direct} / {total}',
+    },
+    { direct, total: recursive }
+  )
 }

@@ -10,6 +10,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { MENU_LABEL } from '@/components/ui/menu'
 import { InlineSpinner } from '@/components/admin/settings/inline-spinner'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { helpCenterQueries } from '@/lib/client/queries/help-center'
 import type { KbArticleId } from '@quackback/ids'
@@ -32,6 +33,7 @@ export function ArticleFeedbackReasonsDialog({
   open,
   onOpenChange,
 }: ArticleFeedbackReasonsDialogProps) {
+  const intl = useOptionalIntl()
   const { data: reasons, isLoading } = useQuery({
     ...helpCenterQueries.articleFeedbackReasons(articleId),
     enabled: open,
@@ -41,16 +43,28 @@ export function ArticleFeedbackReasonsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Unhelpful feedback</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.helpCenter.feedback.unhelpfulTitle',
+              defaultMessage: 'Unhelpful feedback',
+            })}
+          </DialogTitle>
           <DialogDescription>
-            What readers said was missing when they voted this article unhelpful.
+            {intl.formatMessage({
+              id: 'admin.helpCenter.feedback.unhelpfulDescription',
+              defaultMessage:
+                'What readers said was missing when they voted this article unhelpful.',
+            })}
           </DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
           <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
             <InlineSpinner visible />
-            Loading feedback…
+            {intl.formatMessage({
+              id: 'admin.helpCenter.feedback.loading',
+              defaultMessage: 'Loading feedback…',
+            })}
           </div>
         ) : reasons && reasons.length > 0 ? (
           <ScrollArea className="max-h-[60vh]">
@@ -73,7 +87,10 @@ export function ArticleFeedbackReasonsDialog({
           </ScrollArea>
         ) : (
           <p className="py-6 text-sm text-muted-foreground">
-            No one has explained an unhelpful vote on this article yet.
+            {intl.formatMessage({
+              id: 'admin.helpCenter.feedback.empty',
+              defaultMessage: 'No one has explained an unhelpful vote on this article yet.',
+            })}
           </p>
         )}
       </DialogContent>

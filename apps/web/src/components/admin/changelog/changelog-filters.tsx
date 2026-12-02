@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { defineMessages, useIntl } from 'react-intl'
+import { defineMessages } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { MegaphoneIcon } from '@heroicons/react/16/solid'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { MENU_ROW } from '@/components/ui/menu'
@@ -34,7 +35,7 @@ const STATUS_COLORS: Array<{ id: ChangelogStatusFilter; color?: string }> = [
 
 /** The entry statuses to filter by, named in the viewer's language. */
 function useChangelogStatuses() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return useMemo(
     () => STATUS_COLORS.map((item) => ({ ...item, name: intl.formatMessage(messages[item.id]) })),
     [intl]
@@ -42,7 +43,7 @@ function useChangelogStatuses() {
 }
 
 export function ChangelogFiltersPanel({ status, onStatusChange }: ChangelogFiltersProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const statuses = useChangelogStatuses()
   return (
     <div className="space-y-0">
@@ -73,7 +74,7 @@ export type ChangelogSort = 'newest' | 'oldest'
 
 /** The list's sort choices, named in the viewer's language. */
 export function useChangelogSortOptions(): Array<{ value: ChangelogSort; label: string }> {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return useMemo(
     () => [
       { value: 'newest', label: intl.formatMessage(messages.newest) },
@@ -85,7 +86,7 @@ export function useChangelogSortOptions(): Array<{ value: ChangelogSort; label: 
 
 /** The Filter control for the list toolbar: picks an entry status. */
 export function ChangelogFilterButton({ status, onStatusChange }: ChangelogFiltersProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const statuses = useChangelogStatuses()
   const [open, setOpen] = useState(false)
   return (

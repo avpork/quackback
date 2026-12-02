@@ -1,4 +1,3 @@
-import { useIntl } from 'react-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
   PlusIcon,
@@ -14,6 +13,7 @@ import type { TicketActivityType } from '@/lib/server/domains/tickets'
 import type { ConversationPriority } from '@/lib/shared/conversation/types'
 import { activityQueries } from '@/lib/client/queries/activity'
 import { priorityMeta } from '@/lib/shared/conversation/priority-meta'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Skeleton } from '@/components/ui/skeleton'
 import { TimeAgo } from '@/components/ui/time-ago'
 import { ViaApiBadge } from '@/components/admin/conversation/via-api-badge'
@@ -201,7 +201,7 @@ export function TicketActivityTimeline({
   /** Gate the fetch on panel visibility (the detail panel is hidden < xl). */
   enabled?: boolean
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const { data, isLoading } = useQuery({
     ...activityQueries.forTicket(ticketId),
     enabled,

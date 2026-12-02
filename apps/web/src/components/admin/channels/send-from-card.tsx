@@ -5,6 +5,7 @@
  * address the customer wrote to, once the workspace receives email.
  */
 import { useState } from 'react'
+import type { IntlShape } from 'react-intl'
 import { ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/solid'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
@@ -16,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,6 +43,14 @@ type Surface = keyof EmailSendersDTO
 /** A kind of email with its own sender, other than the workspace default. */
 export type SenderSurfaceKey = Exclude<Surface, 'default'>
 
+/** The catalog key for each kind of email's name. */
+export const SENDER_SURFACE_NAME_IDS: Record<SenderSurfaceKey, string> = {
+  support: 'admin.channels.surface.support',
+  feedback: 'admin.channels.surface.feedback',
+  changelog: 'admin.channels.surface.changelog',
+  status: 'admin.channels.surface.status',
+}
+
 /** What each kind of email with its own sender is called, in the order shown. */
 export const SENDER_SURFACE_NAMES: Record<SenderSurfaceKey, string> = {
   support: 'Support',
@@ -54,6 +64,7 @@ export const SENDER_SURFACES = Object.keys(SENDER_SURFACE_NAMES) as SenderSurfac
 
 const OVERRIDES = SENDER_SURFACES.map((surface) => ({
   surface,
+  labelId: SENDER_SURFACE_NAME_IDS[surface],
   label: SENDER_SURFACE_NAMES[surface],
 }))
 
@@ -89,12 +100,31 @@ const addressOf = (label: string): string => /<([^<>]+)>\s*$/.exec(label)?.[1] ?
 const domainOf = (address: string): string => address.slice(address.lastIndexOf('@') + 1)
 
 /** How long a stand-in lasts: a new address is waiting, a lapsed one needs a fix. */
-const untilWhen = (identity: SenderIdentity): string =>
-  identity.lapsed ? "until it's fixed" : 'for now'
+const untilWhen = (intl: IntlShape, identity: SenderIdentity): string =>
+  identity.lapsed
+    ? intl.formatMessage({
+        id: 'admin.channels.untilFixed',
+        defaultMessage: "until it's fixed",
+      })
+    : intl.formatMessage({ id: 'admin.channels.forNow', defaultMessage: 'for now' })
 
 /** "help@acme.com isn't verified yet", or "is no longer verified" once it was. */
-const cannotSend = (identity: SenderIdentity): string =>
-  `${addressOf(identity.label)} ${identity.lapsed ? 'is no longer verified' : "isn't verified yet"}`
+const cannotSend = (intl: IntlShape, identity: SenderIdentity): string =>
+  identity.lapsed
+    ? intl.formatMessage(
+        {
+          id: 'admin.channels.noLongerVerified',
+          defaultMessage: '{address} is no longer verified',
+        },
+        { address: addressOf(identity.label) }
+      )
+    : intl.formatMessage(
+        {
+          id: 'admin.channels.notVerifiedYet',
+          defaultMessage: "{address} isn't verified yet",
+        },
+        { address: addressOf(identity.label) }
+      )
 
 export function SendFromCard({
   senders,
@@ -106,8 +136,8 @@ export function SendFromCard({
   forwardingTargetPermitted,
   hasInboundRoute,
   rows = ALL_ROWS,
-  title = 'Send from',
-  description = 'The address your email comes from.',
+  title,
+  description,
   action,
   id,
   onError,
@@ -133,6 +163,7 @@ export function SendFromCard({
    * support. A row left out keeps its choice.
    */
   rows?: readonly Surface[]
+  /** The card's own title, already worded by the caller. */
   title?: string
   description?: string
   action?: React.ReactNode
@@ -140,7 +171,17 @@ export function SendFromCard({
   id?: string
   onError: (error: unknown) => void
 }) {
+  const intl = useOptionalIntl()
   const setSender = useSetEmailSender()
+  // Worded here when the caller does not: the card's own default title and line.
+  const cardTitle =
+    title ?? intl.formatMessage({ id: 'admin.channels.sendFrom', defaultMessage: 'Send from' })
+  const cardDescription =
+    description ??
+    intl.formatMessage({
+      id: 'admin.channels.sendFromDescription',
+      defaultMessage: 'The address your email comes from.',
+    })
 
   // Verified addresses, plus whatever is chosen now so a demoted one still reads.
   const optionsFor = (surface: Surface) => {
@@ -162,8 +203,18 @@ export function SendFromCard({
   const defaultHint = defaultChoice
     ? undefined
     : platformFrom
-      ? `Email comes from ${platformFrom}.`
-      : "No default address is set, so email can't be sent until you choose one."
+      ? intl.formatMessage(
+          {
+            id: 'admin.channels.emailComesFrom',
+            defaultMessage: 'Email comes from {address}.',
+          },
+          { address: platformFrom }
+        )
+      : intl.formatMessage({
+          id: 'admin.channels.noDefaultAddress',
+          defaultMessage:
+            "No default address is set, so email can't be sent until you choose one.",
+        })
   // A chosen address whose domain stopped verifying (or never finished) is
   // still shown as chosen; this says what mail goes out from meanwhile.
   const notLiveHint = (surface: Surface): string | undefined => {
@@ -172,7 +223,17 @@ export function SendFromCard({
     const identity = identities.find((i) => i.id === choice.id)
     const fallback = surface === 'default' ? platformFrom : resolvedDefault
     if (!identity || identity.live || !fallback) return undefined
-    return `${cannotSend(identity)}, so email comes from ${fallback} ${untilWhen(identity)}.`
+    return intl.formatMessage(
+      {
+        id: 'admin.channels.notLiveFallback',
+        defaultMessage: '{reason}, so email comes from {fallback} {when}.',
+      },
+      {
+        reason: cannotSend(intl, identity),
+        fallback,
+        when: untilWhen(intl, identity),
+      }
+    )
   }
   // The address behind the inbox, when support replies from the inbox and has
   // one: support email that is not a reply to the inbox leaves from it.
@@ -195,14 +256,37 @@ export function SendFromCard({
     forwardingTarget &&
     forwardingTargetPermitted === false &&
     inboxFallback
-      ? `${domainOf(forwardingTarget)} isn't verified, so replies come from ${inboxFallback}.`
+      ? intl.formatMessage(
+          {
+            id: 'admin.channels.inboxNotVerified',
+            defaultMessage: "{domain} isn't verified, so replies come from {fallback}.",
+          },
+          { domain: domainOf(forwardingTarget), fallback: inboxFallback }
+        )
       : undefined
   const behindInboxHint = !behindInbox
     ? undefined
     : behindInbox.live
-      ? `Conversations not started by email use ${behindInbox.label}.`
+      ? intl.formatMessage(
+          {
+            id: 'admin.channels.behindInboxLive',
+            defaultMessage: 'Conversations not started by email use {address}.',
+          },
+          { address: behindInbox.label }
+        )
       : resolvedDefault
-        ? `${cannotSend(behindInbox)}, so conversations not started by email use ${resolvedDefault} ${untilWhen(behindInbox)}.`
+        ? intl.formatMessage(
+            {
+              id: 'admin.channels.behindInboxFallback',
+              defaultMessage:
+                '{reason}, so conversations not started by email use {fallback} {when}.',
+            },
+            {
+              reason: cannotSend(intl, behindInbox),
+              fallback: resolvedDefault,
+              when: untilWhen(intl, behindInbox),
+            }
+          )
         : undefined
 
   const showDefault = rows.includes('default')
@@ -235,12 +319,15 @@ export function SendFromCard({
     if (senders[surface]) setSender.mutate({ surface, choice: null }, { onError })
   }
 
-  const row = ({ surface, label }: (typeof OVERRIDES)[number]) => {
+  const row = ({ surface, labelId, label }: (typeof OVERRIDES)[number]) => {
     const id = `send-from-${surface}`
     const exception = isException(surface)
     // On its own page the row is the card's one setting, named for what it
     // does; beside the default it is named for the kind of email.
-    const rowLabel = !showDefault && surface === 'support' ? 'Reply from' : label
+    const rowLabel =
+      !showDefault && surface === 'support'
+        ? intl.formatMessage({ id: 'admin.channels.replyFrom', defaultMessage: 'Reply from' })
+        : intl.formatMessage({ id: labelId, defaultMessage: label })
     const value = exception
       ? valueOf(senders[surface], surface)
       : showDefault
@@ -256,7 +343,25 @@ export function SendFromCard({
           (surface === 'support' ? (supportHint ?? behindInboxHint) : undefined) ??
           notLiveHint(surface) ??
           (!showDefault && !exception && resolvedDefault
-            ? `${surface === 'support' ? 'Replies come' : 'Email comes'} from ${resolvedDefault}.`
+            ? intl.formatMessage(
+                {
+                  id: 'admin.channels.comesFromAddress',
+                  defaultMessage: '{subject} from {address}.',
+                },
+                {
+                  subject:
+                    surface === 'support'
+                      ? intl.formatMessage({
+                          id: 'admin.channels.repliesCome',
+                          defaultMessage: 'Replies come',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.channels.emailComes',
+                          defaultMessage: 'Email comes',
+                        }),
+                  address: resolvedDefault,
+                }
+              )
             : undefined)
         }
         control={
@@ -267,13 +372,30 @@ export function SendFromCard({
               onValueChange={(v) => choose(surface, String(v))}
             >
               <SelectTrigger id={id} className={TRIGGER} aria-label={rowLabel}>
-                <SelectValue placeholder="Choose an address" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.channels.chooseAddress',
+                    defaultMessage: 'Choose an address',
+                  })}
+                />
               </SelectTrigger>
               <SelectContent>
                 {offersInbox(surface) && (
-                  <SelectItem value={INBOX}>Address the customer wrote to</SelectItem>
+                  <SelectItem value={INBOX}>
+                    {intl.formatMessage({
+                      id: 'admin.channels.addressCustomerWroteTo',
+                      defaultMessage: 'Address the customer wrote to',
+                    })}
+                  </SelectItem>
                 )}
-                {!showDefault && <SelectItem value={SAME_AS_DEFAULT}>Workspace default</SelectItem>}
+                {!showDefault && (
+                  <SelectItem value={SAME_AS_DEFAULT}>
+                    {intl.formatMessage({
+                      id: 'admin.channels.workspaceDefault',
+                      defaultMessage: 'Workspace default',
+                    })}
+                  </SelectItem>
+                )}
                 {optionsFor(surface).map((i) => (
                   <SelectItem key={i.id} value={i.id}>
                     {i.label}
@@ -285,7 +407,13 @@ export function SendFromCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Use the default for ${label}`}
+                aria-label={intl.formatMessage(
+                  {
+                    id: 'admin.channels.useDefaultFor',
+                    defaultMessage: 'Use the default for {label}',
+                  },
+                  { label }
+                )}
                 className="text-muted-foreground"
                 disabled={setSender.isPending}
                 onClick={() => drop(surface)}
@@ -300,12 +428,12 @@ export function SendFromCard({
   }
 
   return (
-    <SettingsCard id={id} title={title} description={description} action={action}>
+    <SettingsCard id={id} title={cardTitle} description={cardDescription} action={action}>
       <SettingRows>
         {showDefault && (
           <SettingRow
             stackOnPhone
-            label="Default"
+            label={intl.formatMessage({ id: 'admin.channels.default', defaultMessage: 'Default' })}
             htmlFor="send-from-default"
             description={notLiveHint('default') ?? defaultHint}
             control={
@@ -314,7 +442,14 @@ export function SendFromCard({
                 disabled={setSender.isPending}
                 onValueChange={(v) => choose('default', String(v))}
               >
-                <SelectTrigger id="send-from-default" className={TRIGGER} aria-label="Default">
+                <SelectTrigger
+                  id="send-from-default"
+                  className={TRIGGER}
+                  aria-label={intl.formatMessage({
+                    id: 'admin.channels.default',
+                    defaultMessage: 'Default',
+                  })}
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -324,7 +459,13 @@ export function SendFromCard({
                     </SelectItem>
                   ))}
                   <SelectItem value={PLATFORM}>
-                    {`${platformName} (${platformFrom ?? 'not set'})`}
+                    {`${platformName} (${
+                      platformFrom ??
+                      intl.formatMessage({
+                        id: 'admin.channels.notSetLower',
+                        defaultMessage: 'not set',
+                      })
+                    })`}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -333,7 +474,9 @@ export function SendFromCard({
         )}
         {showDefault && listed.length > 0 && (
           <div className="py-3.5">
-            <h3 className="text-xs font-medium text-muted-foreground">Except</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">
+              {intl.formatMessage({ id: 'admin.channels.except', defaultMessage: 'Except' })}
+            </h3>
             <SettingRows className="mt-3">{listed.map(row)}</SettingRows>
           </div>
         )}
@@ -342,16 +485,19 @@ export function SendFromCard({
           <div className="py-3.5">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-                Use a different address for
+                {intl.formatMessage({
+                  id: 'admin.channels.useDifferentAddressFor',
+                  defaultMessage: 'Use a different address for',
+                })}
                 <ChevronDownIcon className="size-3.5" aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                {addable.map(({ surface, label }) => (
+                {addable.map(({ surface, labelId, label }) => (
                   <DropdownMenuItem
                     key={surface}
                     onClick={() => setPicked((current) => [...current, surface])}
                   >
-                    {label}
+                    {intl.formatMessage({ id: labelId, defaultMessage: label })}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>

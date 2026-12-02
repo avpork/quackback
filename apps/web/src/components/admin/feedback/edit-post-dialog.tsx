@@ -14,6 +14,7 @@ import { Form } from '@/components/ui/form'
 import type { AdminEditPostInput } from '@/lib/shared/types'
 import { PostFormFields } from './post-form-fields'
 import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 interface PostToEdit {
   id: PostId
@@ -42,6 +43,7 @@ export function EditPostDialog({
   open,
   onOpenChange,
 }: EditPostDialogProps) {
+  const intl = useOptionalIntl()
   const [error, setError] = useState('')
 
   const richMediaEnabled = true
@@ -148,7 +150,15 @@ export function EditPostDialog({
 
       onOpenChange(false)
     } catch (err) {
-      setError(errorText(err, 'Failed to update post'))
+      setError(
+        errorText(
+          err,
+          intl.formatMessage({
+            id: 'admin.feedback.postModal.failedUpdatePost',
+            defaultMessage: 'Failed to update post',
+          })
+        )
+      )
     }
   })
 
@@ -167,7 +177,12 @@ export function EditPostDialog({
         className="w-[95vw] max-w-3xl p-0 gap-0 overflow-hidden"
         onKeyDown={handleKeyDown}
       >
-        <DialogTitle className="sr-only">Edit post</DialogTitle>
+        <DialogTitle className="sr-only">
+          {intl.formatMessage({
+            id: 'admin.feedback.postForm.editTitle',
+            defaultMessage: 'Edit post',
+          })}
+        </DialogTitle>
 
         <Form {...form}>
           <form onSubmit={handleSubmit}>
@@ -185,7 +200,17 @@ export function EditPostDialog({
 
             <ModalFooter
               onCancel={() => onOpenChange(false)}
-              submitLabel={form.formState.isSubmitting ? 'Saving…' : 'Save changes'}
+              submitLabel={
+                form.formState.isSubmitting
+                  ? intl.formatMessage({
+                      id: 'admin.settings.security.identityProviders.connectionCard.saving',
+                      defaultMessage: 'Saving…',
+                    })
+                  : intl.formatMessage({
+                      id: 'admin.feedback.postModal.saveChanges',
+                      defaultMessage: 'Save changes',
+                    })
+              }
               isPending={form.formState.isSubmitting}
             />
           </form>

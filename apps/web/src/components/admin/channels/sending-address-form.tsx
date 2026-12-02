@@ -19,12 +19,14 @@
  * the name it shows the sender line a recipient will see.
  */
 import { useState, type ReactNode } from 'react'
+import type { IntlShape } from 'react-intl'
 import { CheckCircleIcon } from '@heroicons/react/24/solid'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   Select,
   SelectContent,
@@ -57,8 +59,6 @@ const storedName = (typed: string, workspaceName: string): string | null => {
 
 /** The choice that reveals the free field, where the server takes any address. */
 const TYPED = 'typed'
-const TYPE_AN_ADDRESS = 'Type an address'
-const ASK_AN_ADMIN = 'Ask an admin to verify your domain.'
 const ADDRESS_HEADING = 'sending-address-heading'
 
 /** The local part as typed: anything from an @ on is the picked domain's to say. */
@@ -66,24 +66,57 @@ const localPart = (typed: string): string => typed.trim().split('@')[0] ?? ''
 
 /** The line under the address: what its domain means for sending from it. */
 function domainNote(
+  intl: IntlShape,
   standing: ReturnType<typeof addressDomainStanding>,
   setsUpDomains: boolean
 ): { text: string; verified?: boolean } | null {
   if (!standing) return null
   const { kind, domain } = standing
   if (kind === 'verified') {
-    return { text: `${domain} is verified, so it can send right away.`, verified: true }
+    return {
+      text: intl.formatMessage(
+        {
+          id: 'admin.channels.domainVerifiedCanSend',
+          defaultMessage: '{domain} is verified, so it can send right away.',
+        },
+        { domain }
+      ),
+      verified: true,
+    }
   }
   // Only a shared server holds an address back until its domain is verified.
   if (!setsUpDomains) return null
   if (kind === 'pending') {
-    return { text: `${domain} is still being verified. This address can send once it is.` }
+    return {
+      text: intl.formatMessage(
+        {
+          id: 'admin.channels.domainStillBeingVerified',
+          defaultMessage: '{domain} is still being verified. This address can send once it is.',
+        },
+        { domain }
+      ),
+    }
   }
   if (kind === 'attention') {
-    return { text: `${domain} needs attention. This address can send once it's fixed.` }
+    return {
+      text: intl.formatMessage(
+        {
+          id: 'admin.channels.domainNeedsAttentionCanSend',
+          defaultMessage: "{domain} needs attention. This address can send once it's fixed.",
+        },
+        { domain }
+      ),
+    }
   }
   return {
-    text: `Next you'll add DNS records so email can send from ${domain}. Until they're found, it comes from your current address.`,
+    text: intl.formatMessage(
+      {
+        id: 'admin.channels.nextAddDnsRecords',
+        defaultMessage:
+          "Next you'll add DNS records so email can send from {domain}. Until they're found, it comes from your current address.",
+      },
+      { domain }
+    ),
   }
 }
 
@@ -105,6 +138,7 @@ export function SendingAddressForm({
 } & DomainContext) {
   const create = useCreateSendingAddress()
   const rename = useUpdateSendingAddressName()
+  const intl = useOptionalIntl()
   const adding = target.kind === 'add'
   const setsUpDomains = addressMode === 'verified-domains'
   // Cloud takes only a Verified domain; self-hosted offers them first.
@@ -149,7 +183,7 @@ export function SendingAddressForm({
   const found = adding ? addressDomainStanding(typed, domains) : null
   // The platform's own domain is neither new nor set up: nothing to say.
   const standing = found && !ownDomains.includes(found.domain) ? found : null
-  const note = domainNote(standing, setsUpDomains)
+  const note = domainNote(intl, standing, setsUpDomains)
   const bringsRecords = setsUpDomains && standing?.kind === 'new'
   const name = senderName.trim() || workspaceName
   // Shown once there is an address to show: the sender line as an inbox has it.
@@ -172,17 +206,47 @@ export function SendingAddressForm({
             }
             // The one time adding an address changes what email sends from, so
             // it is said rather than left to be noticed.
-            if (added.madeDefault) toast.success(`${added.address} is now your default address.`)
+            if (added.madeDefault)
+              toast.success(
+                intl.formatMessage(
+                  {
+                    id: 'admin.channels.nowDefaultAddress',
+                    defaultMessage: '{address} is now your default address.',
+                  },
+                  { address: added.address }
+                )
+              )
             onAdded?.()
             onClose()
           },
-          onError: (e) => setError(errorText(e, "Couldn't add the address.")),
+          onError: (e) =>
+            setError(
+              errorText(
+                e,
+                intl.formatMessage({
+                  id: 'admin.channels.addAddressFailed',
+                  defaultMessage: "Couldn't add the address.",
+                })
+              )
+            ),
         }
       )
     } else {
       rename.mutate(
         { id: target.id, senderName: name },
-        { onSuccess: onClose, onError: (e) => setError(errorText(e, "Couldn't save the name.")) }
+        {
+          onSuccess: onClose,
+          onError: (e) =>
+            setError(
+              errorText(
+                e,
+                intl.formatMessage({
+                  id: 'admin.channels.saveNameFailed',
+                  defaultMessage: "Couldn't save the name.",
+                })
+              )
+            ),
+        }
       )
     }
   }
@@ -206,7 +270,14 @@ export function SendingAddressForm({
         setError(null)
       }}
       placeholder="help@yourcompany.com"
-      aria-label={labelled ? undefined : 'Email address'}
+      aria-label={
+        labelled
+          ? undefined
+          : intl.formatMessage({
+              id: 'admin.channels.emailAddress',
+              defaultMessage: 'Email address',
+            })
+      }
       aria-describedby={note ? 'sending-address-domain' : undefined}
       autoFocus
     />
@@ -216,7 +287,10 @@ export function SendingAddressForm({
       id="sending-address-local"
       value={local}
       suffix={`@${domain}`}
-      label="Email address"
+      label={intl.formatMessage({
+        id: 'admin.channels.emailAddress',
+        defaultMessage: 'Email address',
+      })}
       placeholder="help"
       disabled={pending}
       autoFocus={autoFocus}
@@ -250,10 +324,25 @@ export function SendingAddressForm({
                   }
                 : undefined
             }
-            note={setsUpDomains ? ASK_AN_ADMIN : undefined}
+            note={
+              setsUpDomains
+                ? intl.formatMessage({
+                    id: 'admin.channels.askAdminToVerify',
+                    defaultMessage: 'Ask an admin to verify your domain.',
+                  })
+                : undefined
+            }
           />
         )}
-        {offersTyped && choice !== TYPED && textLink(TYPE_AN_ADDRESS, () => pick(TYPED))}
+        {offersTyped &&
+          choice !== TYPED &&
+          textLink(
+            intl.formatMessage({
+              id: 'admin.channels.typeAnAddress',
+              defaultMessage: 'Type an address',
+            }),
+            () => pick(TYPED)
+          )}
       </div>
     )
   } else if (offered.length === 1) {
@@ -262,18 +351,41 @@ export function SendingAddressForm({
       choice === TYPED ? (
         <div className="space-y-2">
           {freeField(false)}
-          {textLink(`Use ${offered[0]}`, () => pick(offered[0]))}
+          {textLink(
+            intl.formatMessage(
+              { id: 'admin.channels.useDomain', defaultMessage: 'Use {domain}' },
+              { domain: offered[0] }
+            ),
+            () => pick(offered[0])
+          )}
         </div>
       ) : (
         <div className="space-y-2">
           {localField(offered[0], true)}
-          {offersTyped && textLink(TYPE_AN_ADDRESS, () => pick(TYPED))}
+          {offersTyped &&
+            textLink(
+              intl.formatMessage({
+                id: 'admin.channels.typeAnAddress',
+                defaultMessage: 'Type an address',
+              }),
+              () => pick(TYPED)
+            )}
         </div>
       )
   } else {
     const items = [
       ...offered.map((name) => ({ value: name, title: name })),
-      ...(offersTyped ? [{ value: TYPED, title: TYPE_AN_ADDRESS }] : []),
+      ...(offersTyped
+        ? [
+            {
+              value: TYPED,
+              title: intl.formatMessage({
+                id: 'admin.channels.typeAnAddress',
+                defaultMessage: 'Type an address',
+              }),
+            },
+          ]
+        : []),
     ]
     const fieldFor = (value: string) =>
       value !== choice ? null : (
@@ -284,7 +396,12 @@ export function SendingAddressForm({
         <div className="space-y-2">
           <Select value={choice || null} onValueChange={(next) => pick(String(next))}>
             <SelectTrigger aria-labelledby={ADDRESS_HEADING} className="w-full" disabled={pending}>
-              <SelectValue placeholder="Choose a domain" />
+              <SelectValue
+                placeholder={intl.formatMessage({
+                  id: 'admin.channels.chooseDomain',
+                  defaultMessage: 'Choose a domain',
+                })}
+              />
             </SelectTrigger>
             <SelectContent>
               {items.map((item) => (
@@ -319,10 +436,23 @@ export function SendingAddressForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{adding ? 'Add address' : 'Edit name'}</DialogTitle>
+        <DialogTitle>
+          {adding
+            ? intl.formatMessage({
+                id: 'admin.channels.addAddress',
+                defaultMessage: 'Add address',
+              })
+            : intl.formatMessage({ id: 'admin.channels.editName', defaultMessage: 'Edit name' })}
+        </DialogTitle>
         {!adding && (
           <DialogDescription>
-            The name recipients see on email from {target.address}.
+            {intl.formatMessage(
+              {
+                id: 'admin.channels.nameRecipientsSee',
+                defaultMessage: 'The name recipients see on email from {address}.',
+              },
+              { address: target.address }
+            )}
           </DialogDescription>
         )}
       </DialogHeader>
@@ -330,10 +460,18 @@ export function SendingAddressForm({
         {adding && (
           <div className="space-y-1.5">
             {freeOnly || (choice === TYPED && offered.length === 0) ? (
-              <Label htmlFor="sending-address">Email address</Label>
+              <Label htmlFor="sending-address">
+                {intl.formatMessage({
+                  id: 'admin.channels.emailAddress',
+                  defaultMessage: 'Email address',
+                })}
+              </Label>
             ) : (
               <p id={ADDRESS_HEADING} className="text-sm font-medium">
-                Email address
+                {intl.formatMessage({
+                  id: 'admin.channels.emailAddress',
+                  defaultMessage: 'Email address',
+                })}
               </p>
             )}
             {addressField}
@@ -354,7 +492,12 @@ export function SendingAddressForm({
           </div>
         )}
         <div className="space-y-1.5">
-          <Label htmlFor="sender-name">Sender name</Label>
+          <Label htmlFor="sender-name">
+            {intl.formatMessage({
+              id: 'admin.channels.senderName',
+              defaultMessage: 'Sender name',
+            })}
+          </Label>
           <Input
             id="sender-name"
             value={senderName}
@@ -365,7 +508,11 @@ export function SendingAddressForm({
           />
           {preview && (
             <p id="sender-name-preview" className="text-[13px] text-muted-foreground">
-              Recipients see <span className="text-foreground">{preview}</span>
+              {intl.formatMessage({
+                id: 'admin.channels.recipientsSee',
+                defaultMessage: 'Recipients see',
+              })}{' '}
+              <span className="text-foreground">{preview}</span>
             </p>
           )}
         </div>
@@ -377,12 +524,22 @@ export function SendingAddressForm({
       </div>
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
         </Button>
         {/* Nothing to add while the empty state asks for a domain first. */}
         {!noneYet && (
           <Button type="submit" disabled={pending || (adding && !typed)}>
-            {!adding ? 'Save' : bringsRecords ? 'Add and show records' : 'Add address'}
+            {!adding
+              ? intl.formatMessage({ id: 'common.save', defaultMessage: 'Save' })
+              : bringsRecords
+                ? intl.formatMessage({
+                    id: 'admin.channels.addAndShowRecords',
+                    defaultMessage: 'Add and show records',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.channels.addAddress',
+                    defaultMessage: 'Add address',
+                  })}
           </Button>
         )}
       </DialogFooter>

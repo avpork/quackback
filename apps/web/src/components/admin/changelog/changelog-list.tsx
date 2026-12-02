@@ -34,7 +34,7 @@ import { changelogQueries } from '@/lib/client/queries/changelog'
 import { useDeleteChangelog } from '@/lib/client/mutations/changelog'
 import { Route } from '@/routes/admin/changelog'
 import type { ChangelogId } from '@quackback/ids'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { DocumentTextIcon } from '@heroicons/react/24/solid'
 
 // The create dialog carries the editor and the entry form, which outweigh the
@@ -47,6 +47,7 @@ const { Component: CreateChangelogDialog, preload: preloadCreateChangelogDialog 
 
 /** The New entry button and the create dialog it opens. */
 function NewChangelogEntryButton({ label }: { label?: ReactNode }) {
+  const intl = useOptionalIntl()
   const [open, setOpen] = useState(false)
   // Kept mounted after the first open so closing animates.
   const opened = useOpenedOnce(open)
@@ -59,9 +60,11 @@ function NewChangelogEntryButton({ label }: { label?: ReactNode }) {
         onFocus={preloadCreateChangelogDialog}
         onClick={() => setOpen(true)}
       >
-        {label ?? (
-          <FormattedMessage id="admin.changelog.list.newEntry" defaultMessage="New entry" />
-        )}
+        {label ??
+          intl.formatMessage({
+            id: 'admin.changelog.list.newEntry',
+            defaultMessage: 'New entry',
+          })}
       </NewButton>
       {opened && (
         <Suspense fallback={null}>
@@ -93,7 +96,7 @@ function ChangelogSkeleton() {
 }
 
 export function ChangelogList() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const search = Route.useSearch()
   const { filters, setFilters, hasActiveFilters } = useChangelogFilters()
@@ -265,10 +268,7 @@ export function ChangelogList() {
                 !hasActiveFilters && !filters.search ? (
                   <NewChangelogEntryButton
                     label={
-                      <FormattedMessage
-                        id="admin.empty.changelog.action"
-                        defaultMessage="Write an update"
-                      />
+                      intl.formatMessage({ id: 'admin.empty.changelog.action', defaultMessage: 'Write an update' })
                     }
                   />
                 ) : undefined
@@ -315,7 +315,10 @@ export function ChangelogList() {
                   onClick={() => fetchNextPage()}
                   className="text-muted-foreground"
                 >
-                  <FormattedMessage id="admin.changelog.list.loadMore" defaultMessage="Load more" />
+                  {intl.formatMessage({
+                    id: 'admin.changelog.list.loadMore',
+                    defaultMessage: 'Load more',
+                  })}
                 </Button>
               )}
             </div>

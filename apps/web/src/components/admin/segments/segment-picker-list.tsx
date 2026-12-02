@@ -8,6 +8,7 @@ import {
   CommandItem,
   CommandList,
 } from '@/components/ui/command'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { SegmentId } from '@quackback/ids'
 
 export interface SegmentPickerOption {
@@ -35,16 +36,27 @@ export function SegmentPickerList({
   segments,
   onSelect,
   disabled,
-  emptyMessage = 'No segments',
+  emptyMessage,
   searchThreshold = 6,
 }: SegmentPickerListProps) {
+  const intl = useOptionalIntl()
+  const empty =
+    emptyMessage ??
+    intl.formatMessage({ id: 'admin.segments.none', defaultMessage: 'No segments' })
   const showSearch = segments.length > searchThreshold
 
   return (
     <Command>
-      {showSearch && <CommandInput placeholder="Search segments…" />}
+      {showSearch && (
+        <CommandInput
+          placeholder={intl.formatMessage({
+            id: 'admin.segments.searchPlaceholder',
+            defaultMessage: 'Search segments…',
+          })}
+        />
+      )}
       <CommandList>
-        <CommandEmpty className="px-3 py-2 text-xs">{emptyMessage}</CommandEmpty>
+        <CommandEmpty className="px-3 py-2 text-xs">{empty}</CommandEmpty>
         <CommandGroup>
           {segments.map((seg) => (
             <CommandItem

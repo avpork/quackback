@@ -7,18 +7,46 @@ export type Section =
 
 export interface SectionNavItem {
   key: Section
+  /** Message id naming the section; the sidebar and the mobile switcher format it. */
+  labelId: string
+  /** The section's English, kept beside `labelId` for the default-messages guard. */
   label: string
   icon: ElementType
 }
 
 export const SECTION_NAV_ITEMS: SectionNavItem[] = [
-  { key: 'overview', label: 'Overview', icon: ChartBarIcon },
-  { key: 'visitors', label: 'Visitors', icon: GlobeAltIcon },
-  { key: 'feedback', label: 'Feedback', icon: ENTITY_ICONS.post },
-  { key: 'support', label: 'Support', icon: ENTITY_ICONS.conversation },
-  { key: 'ai', label: 'Quackback AI', icon: SparklesIcon },
-  { key: 'changelog', label: 'Changelog', icon: ENTITY_ICONS.changelog },
-  { key: 'users', label: 'Users', icon: UsersIcon },
+  {
+    key: 'overview',
+    labelId: 'admin.analytics.section.overview',
+    label: 'Overview',
+    icon: ChartBarIcon,
+  },
+  {
+    key: 'visitors',
+    labelId: 'admin.analytics.section.visitors',
+    label: 'Visitors',
+    icon: GlobeAltIcon,
+  },
+  {
+    key: 'feedback',
+    labelId: 'admin.nav.feedback',
+    label: 'Feedback',
+    icon: ENTITY_ICONS.post,
+  },
+  {
+    key: 'support',
+    labelId: 'admin.nav.support',
+    label: 'Support',
+    icon: ENTITY_ICONS.conversation,
+  },
+  { key: 'ai', labelId: 'admin.analytics.section.ai', label: 'Quackback AI', icon: SparklesIcon },
+  {
+    key: 'changelog',
+    labelId: 'admin.nav.changelog',
+    label: 'Changelog',
+    icon: ENTITY_ICONS.changelog,
+  },
+  { key: 'users', labelId: 'admin.nav.users', label: 'Users', icon: UsersIcon },
 ]
 
 /** The section a `?section=` value names; anything unknown opens the overview. */

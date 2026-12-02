@@ -7,6 +7,7 @@
  * carries that domain's setup panel under it.
  */
 import { useCallback, useRef, useState } from 'react'
+import type { IntlShape } from 'react-intl'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { EnvelopeIcon, GlobeAltIcon } from '@heroicons/react/24/outline'
@@ -15,6 +16,7 @@ import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { RowIcon, SettingsList, SettingsListRow } from '@/components/admin/settings/settings-list'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { EmptyState } from '@/components/shared/empty-state'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { PhaseBadge } from './phase-badge'
 import {
   useCreateInboundRoute,
@@ -27,7 +29,7 @@ import type { EmailSendersDTO, SendingDomainDTO } from '@/lib/server/functions/c
 import { DomainSetupPanel } from './domain-setup-panel'
 import {
   domainOf,
-  removalNote,
+  removalNoteMessage,
   RemoveAddressDialog,
   RemoveDomainDialog,
   type AddressRemoval,
@@ -55,9 +57,9 @@ import { SendingAddressDialog, type SendingAddressDialogTarget } from './sending
 import {
   domainPhase,
   failingRecordName,
-  ownershipWarning,
+  failingRecordNameId,
+  ownershipDeadlineLabel,
   signingKeyFailing,
-  signingKeyProblem,
   type DomainPhase,
 } from './sending-domain-view'
 import { Button } from '@/components/ui/button'
@@ -80,6 +82,7 @@ const reason = (fallback: string) => (error: unknown) => toastError(error, fallb
  * the default and each product that is on uses.
  */
 export function WorkspaceEmailSettings({ surfaces }: { surfaces: readonly SenderSurfaceKey[] }) {
+  const intl = useOptionalIntl()
   const view = useEmailConfigView()
   const { data } = view
   // This page is settings.manage's, which adds and verifies domains too.
@@ -112,7 +115,12 @@ export function WorkspaceEmailSettings({ surfaces }: { surfaces: readonly Sender
           // surface-sender-row.tsx, repeated here because importing that row
           // would load it with this page. A test holds the two together.
           id="send-from"
-          onError={reason("Couldn't change where email is sent from.")}
+          onError={reason(
+            intl.formatMessage({
+              id: 'admin.channels.changeSendFromFailed',
+              defaultMessage: "Couldn't change where email is sent from.",
+            })
+          )}
         />
       )}
     </div>
@@ -125,6 +133,7 @@ export function WorkspaceEmailSettings({ surfaces }: { surfaces: readonly Sender
  * are managed on Settings → Email.
  */
 export function SupportInboxSettings({ canManageSending }: { canManageSending: boolean }) {
+  const intl = useOptionalIntl()
   const view = useEmailConfigView()
   const { data } = view
   return (
@@ -141,20 +150,37 @@ export function SupportInboxSettings({ canManageSending }: { canManageSending: b
       <SendFromCard
         {...view.sendFrom}
         rows={['support']}
-        title="Replies"
+        title={intl.formatMessage({ id: 'admin.channels.replies', defaultMessage: 'Replies' })}
         description={
           canManageSending
-            ? 'The address support replies come from.'
-            : 'The address support replies come from. An admin adds sending addresses in Settings > Email.'
+            ? intl.formatMessage({
+                id: 'admin.channels.repliesDescription',
+                defaultMessage: 'The address support replies come from.',
+              })
+            : intl.formatMessage({
+                id: 'admin.channels.repliesDescriptionAdmin',
+                defaultMessage:
+                  'The address support replies come from. An admin adds sending addresses in Settings > Email.',
+              })
         }
         action={
           canManageSending ? (
             <Button variant="outline" size="sm" asChild>
-              <Link to="/admin/settings/email">Manage sending addresses</Link>
+              <Link to="/admin/settings/email">
+                {intl.formatMessage({
+                  id: 'admin.channels.manageSendingAddresses',
+                  defaultMessage: 'Manage sending addresses',
+                })}
+              </Link>
             </Button>
           ) : undefined
         }
-        onError={reason("Couldn't change where support replies come from.")}
+        onError={reason(
+          intl.formatMessage({
+            id: 'admin.channels.changeSupportRepliesFailed',
+            defaultMessage: "Couldn't change where support replies come from.",
+          })
+        )}
       />
     </div>
   )
@@ -162,8 +188,8 @@ export function SupportInboxSettings({ canManageSending }: { canManageSending: b
 
 /** How the two inbound trust settings are offered. */
 const TRUST_OPTIONS = [
-  { value: 'strict', label: 'Quarantine' },
-  { value: 'lenient', label: 'Accept' },
+  { value: 'strict', labelId: 'admin.channels.trustQuarantine', label: 'Quarantine' },
+  { value: 'lenient', labelId: 'admin.channels.trustAccept', label: 'Accept' },
 ] as const
 
 function InboundRouteSection({
@@ -180,6 +206,7 @@ function InboundRouteSection({
   const [confirmClear, setConfirmClear] = useState(false)
   // One inline line for the last failed action, as on the Sending addresses card.
   const [actionError, setActionError] = useState<string | null>(null)
+  const intl = useOptionalIntl()
   const create = useCreateInboundRoute()
   const clear = useClearInboundForwarding()
   const trust = useUpdateInboundTrust()
@@ -190,13 +217,26 @@ function InboundRouteSection({
 
   return (
     <SettingsCard
-      title="Support inbox"
-      description="Forward your support address here so its email becomes conversations."
+      title={intl.formatMessage({
+        id: 'admin.channels.supportInbox',
+        defaultMessage: 'Support inbox',
+      })}
+      description={intl.formatMessage({
+        id: 'admin.channels.supportInboxDescription',
+        defaultMessage: 'Forward your support address here so its email becomes conversations.',
+      })}
     >
       {platformAddress && (
         <p className="mb-4 text-[13px] text-muted-foreground">
-          Email to <span className="font-medium text-foreground">{platformAddress}</span> becomes a
-          conversation.
+          {intl.formatMessage({
+            id: 'admin.channels.emailTo',
+            defaultMessage: 'Email to',
+          })}{' '}
+          <span className="font-medium text-foreground">{platformAddress}</span>{' '}
+          {intl.formatMessage({
+            id: 'admin.channels.becomesConversation',
+            defaultMessage: 'becomes a conversation.',
+          })}
         </p>
       )}
       {forwardingTarget && !editing ? (
@@ -205,7 +245,10 @@ function InboundRouteSection({
             <p className="font-mono text-sm font-medium truncate">{forwardingTarget}</p>
             {platformAddress && (
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Forwarding to {platformAddress}
+                {intl.formatMessage(
+                  { id: 'admin.channels.forwardingTo', defaultMessage: 'Forwarding to {address}' },
+                  { address: platformAddress }
+                )}
               </p>
             )}
           </div>
@@ -218,7 +261,7 @@ function InboundRouteSection({
                 setEditing(true)
               }}
             >
-              Edit
+              {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
             </Button>
             <Button
               size="sm"
@@ -226,14 +269,19 @@ function InboundRouteSection({
               disabled={clear.isPending}
               onClick={() => setConfirmClear(true)}
             >
-              Remove
+              {intl.formatMessage({ id: 'admin.channels.remove', defaultMessage: 'Remove' })}
             </Button>
           </div>
         </div>
       ) : showEditor ? (
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-1.5">
-            <Label htmlFor="fwd">Forwarding address</Label>
+            <Label htmlFor="fwd">
+              {intl.formatMessage({
+                id: 'admin.channels.forwardingAddress',
+                defaultMessage: 'Forwarding address',
+              })}
+            </Label>
             <Input
               id="fwd"
               type="email"
@@ -252,15 +300,20 @@ function InboundRouteSection({
                   setValue('')
                   setEditing(false)
                 },
-                onError: showError("Couldn't save the forwarding address."),
+                onError: showError(
+                  intl.formatMessage({
+                    id: 'admin.channels.saveForwardingFailed',
+                    defaultMessage: "Couldn't save the forwarding address.",
+                  })
+                ),
               })
             }}
           >
-            Save
+            {intl.formatMessage({ id: 'common.save', defaultMessage: 'Save' })}
           </Button>
           {editing && (
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-              Cancel
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
           )}
         </div>
@@ -268,15 +321,26 @@ function InboundRouteSection({
 
       <div className="mt-4 flex items-center justify-between border-t border-border/40 pt-4">
         <div className="pr-4">
-          <p className="text-sm font-medium">Unverified senders</p>
+          <p className="text-sm font-medium">
+            {intl.formatMessage({
+              id: 'admin.channels.unverifiedSenders',
+              defaultMessage: 'Unverified senders',
+            })}
+          </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Quarantine moves email that fails authentication to Spam. Accept lets it in, marked
-            unverified.
+            {intl.formatMessage({
+              id: 'admin.channels.unverifiedSendersDescription',
+              defaultMessage:
+                'Quarantine moves email that fails authentication to Spam. Accept lets it in, marked unverified.',
+            })}
           </p>
         </div>
         <div
           role="radiogroup"
-          aria-label="Unverified senders"
+          aria-label={intl.formatMessage({
+            id: 'admin.channels.unverifiedSenders',
+            defaultMessage: 'Unverified senders',
+          })}
           className="inline-flex shrink-0 rounded-lg border border-border p-0.5"
         >
           {TRUST_OPTIONS.map((option) => (
@@ -289,7 +353,12 @@ function InboundRouteSection({
               onClick={() => {
                 setActionError(null)
                 trust.mutate(option.value, {
-                  onError: showError("Couldn't change unverified senders."),
+                  onError: showError(
+                    intl.formatMessage({
+                      id: 'admin.channels.changeUnverifiedFailed',
+                      defaultMessage: "Couldn't change unverified senders.",
+                    })
+                  ),
                 })
               }}
               className={cn(
@@ -299,7 +368,7 @@ function InboundRouteSection({
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {option.label}
+              {intl.formatMessage({ id: option.labelId, defaultMessage: option.label })}
             </button>
           ))}
         </div>
@@ -312,15 +381,30 @@ function InboundRouteSection({
       <ConfirmDialog
         open={confirmClear}
         onOpenChange={setConfirmClear}
-        title="Remove the forwarding address?"
-        description="Forwarded email stops becoming conversations until you set an address again."
-        confirmLabel="Remove"
+        title={intl.formatMessage({
+          id: 'admin.channels.removeForwardingTitle',
+          defaultMessage: 'Remove the forwarding address?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.channels.removeForwardingDescription',
+          defaultMessage:
+            'Forwarded email stops becoming conversations until you set an address again.',
+        })}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.channels.remove',
+          defaultMessage: 'Remove',
+        })}
         variant="destructive"
         isPending={clear.isPending}
         onConfirm={() => {
           setActionError(null)
           clear.mutate(undefined, {
-            onError: showError("Couldn't remove the forwarding address."),
+            onError: showError(
+              intl.formatMessage({
+                id: 'admin.channels.removeForwardingFailed',
+                defaultMessage: "Couldn't remove the forwarding address.",
+              })
+            ),
           })
           setConfirmClear(false)
         }}
@@ -343,31 +427,87 @@ function PhoneHiddenIcon({ icon }: { icon: typeof EnvelopeIcon }) {
 
 /** The meta line of a row whose domain is not live yet, or is live with its ownership record missing. */
 function pendingMeta(
+  intl: IntlShape,
   domain: SendingDomainDTO,
   phase: DomainPhase,
   first: boolean,
   fallback: string
 ): string | null {
   if (phase === 'live') {
-    const warning = first ? ownershipWarning(domain) : null
-    return warning ? `The verification record is missing. ${warning}` : null
+    const by = first ? ownershipDeadlineLabel(domain) : null
+    if (!by) return null
+    const warning = intl.formatMessage(
+      {
+        id: 'admin.channels.ownershipWarning',
+        defaultMessage: 'Add this record back by {by} to keep sending from {domain}.',
+      },
+      { by, domain: domain.domain }
+    )
+    return `${intl.formatMessage({
+      id: 'admin.channels.verificationRecordMissing',
+      defaultMessage: 'The verification record is missing.',
+    })} ${warning}`
   }
-  if (!first) return `Waiting for ${domain.domain} to be verified`
-  if (signingKeyFailing(domain, phase)) return `${signingKeyProblem(domain.domain)}${fallback}`
-  if (phase === 'not-found') return `Records not found after 72 hours.${fallback}`
+  if (!first) {
+    return intl.formatMessage(
+      {
+        id: 'admin.channels.waitingForVerification',
+        defaultMessage: 'Waiting for {domain} to be verified',
+      },
+      { domain: domain.domain }
+    )
+  }
+  if (signingKeyFailing(domain, phase)) {
+    return `${intl.formatMessage(
+      {
+        id: 'admin.channels.signingKeyProblem',
+        defaultMessage: "The signing key for {domain} isn't working.",
+      },
+      { domain: domain.domain }
+    )}${fallback}`
+  }
+  if (phase === 'not-found') {
+    return `${intl.formatMessage({
+      id: 'admin.channels.recordsNotFoundAfter72',
+      defaultMessage: 'Records not found after 72 hours.',
+    })}${fallback}`
+  }
   if (phase === 'attention') {
     const failing = domain.dnsRecords.find((r) => r.check && r.check.state !== 'found')
+    const nameId = failingRecordNameId(domain)
     const name = failingRecordName(domain)
     if (failing && name) {
       const what =
         failing.check?.state === 'missing'
-          ? 'is missing'
+          ? intl.formatMessage({
+              id: 'admin.channels.recordIsMissing',
+              defaultMessage: 'is missing',
+            })
           : failing.check?.state === 'proxied'
-            ? 'is proxied'
-            : 'has the wrong value'
-      return `The ${name} ${what}.${fallback}`
+            ? intl.formatMessage({
+                id: 'admin.channels.recordIsProxied',
+                defaultMessage: 'is proxied',
+              })
+            : intl.formatMessage({
+                id: 'admin.channels.recordWrongValue',
+                defaultMessage: 'has the wrong value',
+              })
+      const named = nameId ? intl.formatMessage({ id: nameId, defaultMessage: name }) : name
+      return `${intl.formatMessage(
+        {
+          id: 'admin.channels.failingRecord',
+          defaultMessage: 'The {name} {what}.',
+        },
+        { name: named, what }
+      )}${fallback}`
     }
-    return `${domain.domain} needs attention.${fallback}`
+    return `${intl.formatMessage(
+      {
+        id: 'admin.channels.domainNeedsAttention',
+        defaultMessage: '{domain} needs attention.',
+      },
+      { domain: domain.domain }
+    )}${fallback}`
   }
   return null
 }
@@ -405,6 +545,7 @@ function SendingAddressesSection({
 }) {
   const available = addressMode !== 'unavailable'
   const guardPermitsAny = addressMode === 'any'
+  const intl = useOptionalIntl()
   const [dialog, setDialog] = useState<SendingAddressDialogTarget | null>(null)
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -437,8 +578,15 @@ function SendingAddressesSection({
   // What email does meanwhile: one workspace still sends as the address; a
   // shared server falls back to the default.
   const fallbackNote = guardPermitsAny
-    ? ' Email is still sent from this address, but it may land in spam until this is fixed.'
-    : " Email comes from your default address until it's fixed."
+    ? ` ${intl.formatMessage({
+        id: 'admin.channels.stillSendsMayLandInSpam',
+        defaultMessage:
+          'Email is still sent from this address, but it may land in spam until this is fixed.',
+      })}`
+    : ` ${intl.formatMessage({
+        id: 'admin.channels.comesFromDefaultUntilFixed',
+        defaultMessage: "Email comes from your default address until it's fixed.",
+      })}`
 
   // Listed oldest first: the panel and the domain's status line sit under the
   // address that has been on the domain longest, so adding another one does
@@ -467,7 +615,14 @@ function SendingAddressesSection({
       checking={restart.isPending}
       onCheckAgain={() => {
         setActionError(null)
-        restart.mutate(domain.id, { onError: showError("Couldn't check the records.") })
+        restart.mutate(domain.id, {
+          onError: showError(
+            intl.formatMessage({
+              id: 'admin.channels.checkRecordsFailed',
+              defaultMessage: "Couldn't check the records.",
+            })
+          ),
+        })
       }}
     />
   )
@@ -478,7 +633,10 @@ function SendingAddressesSection({
 
   return (
     <SettingsCard
-      title="Sending addresses"
+      title={intl.formatMessage({
+        id: 'admin.channels.sendingAddresses',
+        defaultMessage: 'Sending addresses',
+      })}
       flush
       // The empty state carries its own, as the one thing to do there.
       action={
@@ -490,7 +648,10 @@ function SendingAddressesSection({
             disabled={!available}
             onClick={openAdd}
           >
-            Add address
+            {intl.formatMessage({
+              id: 'admin.channels.addAddress',
+              defaultMessage: 'Add address',
+            })}
           </Button>
         )
       }
@@ -499,7 +660,7 @@ function SendingAddressesSection({
         {rows.map(({ a, domain, phase }) => {
           const first = firstOnDomain.has(a.id)
           // A live domain whose ownership record went missing still needs a record.
-          const warned = !!domain && first && ownershipWarning(domain) !== null
+          const warned = !!domain && first && ownershipDeadlineLabel(domain) !== null
           // Always open while the domain needs its records; opened from the menu once live.
           const open = domain ? phase !== 'live' || (expanded[domain.id] ?? warned) : false
           const address = a.address ?? ''
@@ -510,7 +671,10 @@ function SendingAddressesSection({
           const verifyDomain = testable ? null : verifyLinkFor(a.address)
           const items = [
             {
-              label: 'Edit name',
+              label: intl.formatMessage({
+                id: 'admin.channels.editName',
+                defaultMessage: 'Edit name',
+              }),
               onSelect: () => {
                 openedByAdd.current = false
                 setDialog({ kind: 'rename', id: a.id, address, senderName: a.senderName ?? null })
@@ -519,13 +683,21 @@ function SendingAddressesSection({
             ...(domain && first && phase === 'live'
               ? [
                   {
-                    label: open ? 'Hide DNS records' : 'DNS records',
+                    label: open
+                      ? intl.formatMessage({
+                          id: 'admin.channels.hideDnsRecords',
+                          defaultMessage: 'Hide DNS records',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.channels.dnsRecords',
+                          defaultMessage: 'DNS records',
+                        }),
                     onSelect: () => setExpanded((e) => ({ ...e, [domain.id]: !open })),
                   },
                 ]
               : []),
             {
-              label: 'Remove',
+              label: intl.formatMessage({ id: 'admin.channels.remove', defaultMessage: 'Remove' }),
               destructive: true,
               onSelect: () =>
                 setRemoveTarget({
@@ -536,7 +708,13 @@ function SendingAddressesSection({
                     domain && rows.filter((r) => r.domain?.id === domain.id).length === 1
                       ? domain.domain
                       : null,
-                  note: removalNote(a.id, senders, platformFrom, platformName),
+                  note: removalNoteMessage(
+                    intl,
+                    a.id,
+                    senders,
+                    platformFrom,
+                    platformName
+                  ),
                 }),
             },
           ]
@@ -545,7 +723,9 @@ function SendingAddressesSection({
               <SettingsListRow
                 leading={<PhoneHiddenIcon icon={EnvelopeIcon} />}
                 title={title}
-                meta={(domain && pendingMeta(domain, phase, first, fallbackNote)) || undefined}
+                meta={
+                  (domain && pendingMeta(intl, domain, phase, first, fallbackNote)) || undefined
+                }
                 wrapMeta={phase !== 'live' || warned}
                 badges={<PhaseBadge phase={phase} />}
                 trailing={
@@ -557,12 +737,29 @@ function SendingAddressesSection({
                       onClick={() => {
                         setActionError(null)
                         sendTest.mutate(a.id, {
-                          onSuccess: (r) => toast.success(`Test email sent to ${r.to}`),
-                          onError: showError("Couldn't send the test email."),
+                          onSuccess: (r) =>
+                            toast.success(
+                              intl.formatMessage(
+                                {
+                                  id: 'admin.channels.testEmailSent',
+                                  defaultMessage: 'Test email sent to {address}',
+                                },
+                                { address: r.to }
+                              )
+                            ),
+                          onError: showError(
+                            intl.formatMessage({
+                              id: 'admin.channels.sendTestFailed',
+                              defaultMessage: "Couldn't send the test email.",
+                            })
+                          ),
                         })
                       }}
                     >
-                      Send test
+                      {intl.formatMessage({
+                        id: 'admin.channels.sendTest',
+                        defaultMessage: 'Send test',
+                      })}
                     </Button>
                   ) : verifyDomain ? (
                     <VerifyDomainLink target={verifyDomain} />
@@ -581,21 +778,36 @@ function SendingAddressesSection({
               <SettingsListRow
                 leading={<PhoneHiddenIcon icon={GlobeAltIcon} />}
                 title={domain.domain}
-                meta="No address uses this domain"
+                meta={intl.formatMessage({
+                  id: 'admin.channels.noAddressUsesDomain',
+                  defaultMessage: 'No address uses this domain',
+                })}
                 badges={<PhaseBadge phase={phase} />}
                 actions={[
                   ...(phase === 'live'
                     ? [
                         {
-                          label: open ? 'Hide DNS records' : 'DNS records',
+                          label: open
+                            ? intl.formatMessage({
+                                id: 'admin.channels.hideDnsRecords',
+                                defaultMessage: 'Hide DNS records',
+                              })
+                            : intl.formatMessage({
+                                id: 'admin.channels.dnsRecords',
+                                defaultMessage: 'DNS records',
+                              }),
                           onSelect: () => setExpanded((e) => ({ ...e, [domain.id]: !open })),
                         },
                       ]
                     : []),
                   {
-                    label: 'Remove',
+                    label: intl.formatMessage({
+                      id: 'admin.channels.remove',
+                      defaultMessage: 'Remove',
+                    }),
                     destructive: true,
-                    onSelect: () => setDomainRemoveTarget({ id: domain.id, domain: domain.domain }),
+                    onSelect: () =>
+                      setDomainRemoveTarget({ id: domain.id, domain: domain.domain }),
                   },
                 ]}
               />
@@ -608,18 +820,37 @@ function SendingAddressesSection({
         <EmptyState
           size="compact"
           icon={EnvelopeIcon}
-          title="No sending addresses yet"
+          title={intl.formatMessage({
+            id: 'admin.channels.noSendingAddresses',
+            defaultMessage: 'No sending addresses yet',
+          })}
           description={
             !available
-              ? "Custom sending addresses aren't available on this server."
+              ? intl.formatMessage({
+                  id: 'admin.channels.customAddressesUnavailable',
+                  defaultMessage: "Custom sending addresses aren't available on this server.",
+                })
               : platformFrom
-                ? `Email comes from ${platformFrom}. Add an address to send from your own domain.`
-                : 'Add an address to send email from your own domain.'
+                ? intl.formatMessage(
+                    {
+                      id: 'admin.channels.emailComesFromAddOwn',
+                      defaultMessage:
+                        'Email comes from {address}. Add an address to send from your own domain.',
+                    },
+                    { address: platformFrom }
+                  )
+                : intl.formatMessage({
+                    id: 'admin.channels.addAddressOwnDomain',
+                    defaultMessage: 'Add an address to send email from your own domain.',
+                  })
           }
           action={
             available ? (
               <Button ref={addButton} variant="outline" onClick={openAdd}>
-                Add address
+                {intl.formatMessage({
+                  id: 'admin.channels.addAddress',
+                  defaultMessage: 'Add address',
+                })}
               </Button>
             ) : undefined
           }
@@ -628,7 +859,10 @@ function SendingAddressesSection({
         <div className="space-y-2 border-t border-border/50 px-4 py-3 sm:px-6">
           {!available && (
             <p className="text-[13px] text-muted-foreground">
-              Custom sending addresses aren&apos;t available on this server.
+              {intl.formatMessage({
+                id: 'admin.channels.customAddressesUnavailable',
+                defaultMessage: "Custom sending addresses aren't available on this server.",
+              })}
             </p>
           )}
           {actionError && (

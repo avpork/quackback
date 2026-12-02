@@ -5,6 +5,7 @@ import { standardSchemaResolver } from '@hookform/resolvers/standard-schema'
 import { Loader2 } from 'lucide-react'
 import { Cog6ToothIcon } from '@heroicons/react/24/solid'
 import { useKeyboardSubmit } from '@/lib/client/hooks/use-keyboard-submit'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ModalHeader } from '@/components/shared/modal-header'
 import { ModalFooter } from '@/components/shared/modal-footer'
 import { Form } from '@/components/ui/form'
@@ -38,6 +39,7 @@ interface ArticleModalContentProps {
 }
 
 export function ArticleModalContent({ articleId, onClose }: ArticleModalContentProps) {
+  const intl = useOptionalIntl()
   const [contentJson, setContentJson] = useState<JSONContent | null>(null)
   const [translationsOpen, setTranslationsOpen] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
@@ -157,11 +159,17 @@ export function ArticleModalContent({ articleId, onClose }: ArticleModalContentP
       <div className="flex h-[400px] flex-col items-center justify-center gap-3 text-center">
         <p className="text-sm text-muted-foreground">
           {isNotFoundError(error)
-            ? 'This article no longer exists.'
-            : 'This article could not be loaded.'}
+            ? intl.formatMessage({
+                id: 'admin.helpCenter.article.notFound',
+                defaultMessage: 'This article no longer exists.',
+              })
+            : intl.formatMessage({
+                id: 'admin.helpCenter.article.loadFailed',
+                defaultMessage: 'This article could not be loaded.',
+              })}
         </p>
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
-          Close
+          {intl.formatMessage({ id: 'ui.close', defaultMessage: 'Close' })}
         </Button>
       </div>
     )
@@ -199,7 +207,10 @@ export function ArticleModalContent({ articleId, onClose }: ArticleModalContentP
     <Form {...form}>
       <form onSubmit={handleSubmit} onKeyDown={handleOwnKeyDown} className="flex h-full flex-col">
         <ModalHeader
-          section="Help center"
+          section={intl.formatMessage({
+            id: 'admin.nav.helpCenter',
+            defaultMessage: 'Help center',
+          })}
           title={article.title}
           onClose={onClose}
           viewUrl={publicArticleUrl}
@@ -222,7 +233,17 @@ export function ArticleModalContent({ articleId, onClose }: ArticleModalContentP
 
         <ModalFooter
           onCancel={onClose}
-          submitLabel={updateArticleMutation.isPending ? 'Saving…' : 'Save changes'}
+          submitLabel={
+            updateArticleMutation.isPending
+              ? intl.formatMessage({
+                  id: 'admin.helpCenter.article.saving',
+                  defaultMessage: 'Saving…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.settings.security.identityProviders.rolesCard.saveChanges',
+                  defaultMessage: 'Save changes',
+                })
+          }
           isPending={updateArticleMutation.isPending}
           submitDisabled={!isDirty}
         >
@@ -230,12 +251,17 @@ export function ArticleModalContent({ articleId, onClose }: ArticleModalContentP
             <SheetTrigger asChild>
               <Button type="button" variant="outline" size="sm" className="lg:hidden">
                 <Cog6ToothIcon className="mr-1.5 h-4 w-4" />
-                Settings
+                {intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}
               </Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="h-[70vh]">
               <SheetHeader>
-                <SheetTitle>Article settings</SheetTitle>
+                <SheetTitle>
+                  {intl.formatMessage({
+                    id: 'admin.helpCenter.article.settings',
+                    defaultMessage: 'Article settings',
+                  })}
+                </SheetTitle>
               </SheetHeader>
               <div className="overflow-y-auto py-4">
                 <HelpCenterMetadataSidebarContent {...sidebar} />

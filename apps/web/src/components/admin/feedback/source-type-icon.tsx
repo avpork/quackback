@@ -105,7 +105,15 @@ export function SourceTypeIcon({ sourceType, size = 'md', className }: SourceTyp
       )}
       title={SOURCE_TYPE_LABELS[sourceType] ?? sourceType}
     >
-      {isLogo && <img src="/logo.png" alt="Quackback" className={cn('rounded-sm', s.logo)} />}
+      {isLogo && (
+        // The Quackback logo. Its name is the brand, which reads the same in
+        // every locale, so it takes the label map rather than a message id.
+        <img
+          src="/logo.png"
+          alt={SOURCE_TYPE_LABELS[sourceType] ?? sourceType}
+          className={cn('rounded-sm', s.logo)}
+        />
+      )}
       {!isLogo && Icon && <Icon className={s.icon} />}
       {!isLogo && !Icon && (
         <span className={cn('font-semibold', s.fallback)}>

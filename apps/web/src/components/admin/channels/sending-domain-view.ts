@@ -45,10 +45,23 @@ const PURPOSE_NAME: Record<string, string> = {
   'mail-from': 'return path record',
 }
 
+/** The catalog key for each `PURPOSE_NAME` value, for pages that format it. */
+export const PURPOSE_NAME_ID: Record<string, string> = {
+  ownership: 'admin.channels.recordPurpose.ownership',
+  dkim: 'admin.channels.recordPurpose.dkim',
+  'mail-from': 'admin.channels.recordPurpose.mailFrom',
+}
+
 /** The kind of record a failing check is, in words, or null when all are found. */
 export function failingRecordName(domain: SendingDomainDTO): string | null {
   const failing = domain.dnsRecords.find((r) => r.check && r.check.state !== 'found')
   return failing ? (PURPOSE_NAME[failing.purpose] ?? 'DNS record') : null
+}
+
+/** The catalog key for `failingRecordName`'s answer, when the purpose is known. */
+export function failingRecordNameId(domain: SendingDomainDTO): string | null {
+  const failing = domain.dnsRecords.find((r) => r.check && r.check.state !== 'found')
+  return failing ? (PURPOSE_NAME_ID[failing.purpose] ?? null) : null
 }
 
 /**
@@ -69,13 +82,26 @@ export function provesOwnership(
  * The line for a live domain whose ownership record has gone missing: the
  * date it has to be back by. Null when the record is in place.
  */
+export function ownershipDeadline(
+  domain: Pick<SendingDomainDTO, 'ownershipDeadline'>
+): Date | null {
+  return domain.ownershipDeadline ? new Date(domain.ownershipDeadline) : null
+}
+
+/** The date the record has to be back by, as a page reads it (UTC, long form). */
+export function ownershipDeadlineLabel(
+  domain: Pick<SendingDomainDTO, 'ownershipDeadline'>
+): string | null {
+  const deadline = ownershipDeadline(domain)
+  if (!deadline) return null
+  return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(deadline)
+}
+
 export function ownershipWarning(
   domain: Pick<SendingDomainDTO, 'domain' | 'ownershipDeadline'>
 ): string | null {
-  if (!domain.ownershipDeadline) return null
-  const by = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(
-    new Date(domain.ownershipDeadline)
-  )
+  const by = ownershipDeadlineLabel(domain)
+  if (!by) return null
   return `Add this record back by ${by} to keep sending from ${domain.domain}.`
 }
 
@@ -90,6 +116,25 @@ const RECORD_LABEL: Record<string, string> = {
   ownership: 'Verification',
   dkim: 'DKIM',
   'mail-from': 'Return path',
+}
+
+/** The catalog key for each `RECORD_LABEL` value, for the record table. */
+export const RECORD_LABEL_ID: Record<string, string> = {
+  ownership: 'admin.channels.recordLabel.ownership',
+  dkim: 'admin.channels.recordLabel.dkim',
+  'mail-from': 'admin.channels.recordLabel.mailFrom',
+}
+
+/** The catalog key for a purpose's short label, the ownership case included. */
+export function recordLabelId(
+  record: Pick<DnsRecordDTO, 'purpose' | 'type'>,
+  dkimMode?: SendingDomainDTO['dkimMode']
+): string | null {
+  if (dkimMode === 'shared' && record.purpose === 'dkim' && record.type === 'TXT') {
+    return RECORD_LABEL_ID.ownership ?? null
+  }
+  // `DKIM` is the protocol's own name, identical in every locale: no key.
+  return RECORD_LABEL_ID[record.purpose] ?? null
 }
 
 /**
@@ -184,14 +229,15 @@ const DNS_HOSTS: Record<KnownDnsHost, { name: string; url?: string }> = {
  */
 export function dnsHostGuide(
   domain: Pick<SendingDomainDTO, 'domain' | 'dnsRecords' | 'preflight'>
-): { name: string; tip: string | null; url: string | null } | null {
+): { name: string; tip: string | null; tipId: string | null; url: string | null } | null {
   const host = domain.preflight.dnsHost
   if (!host || host === 'other') return null
   const { name, url } = DNS_HOSTS[host]
   // The one host with a setting that breaks these records when left on.
   const proxies = host === 'cloudflare' && domain.dnsRecords.some((r) => r.type === 'CNAME')
+  const tipId = proxies ? 'admin.channels.cloudflareTip' : null
   const tip = proxies ? 'Add each CNAME as DNS only, not proxied.' : null
-  return { name, tip, url: url ?? null }
+  return { name, tip, tipId, url: url ?? null }
 }
 
 /** Whether the last look found no DMARC record covering the domain. */

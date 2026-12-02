@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { TimeAgo } from '@/components/ui/time-ago'
 import { LocalDate } from '@/components/ui/local-date'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,9 +43,22 @@ interface ChangelogListItemProps {
 }
 
 const STATUS_CONFIG = {
-  draft: { label: 'Draft', color: 'var(--muted-foreground)' },
-  scheduled: { label: 'Scheduled', color: '#3b82f6' }, // blue-500 (no semantic blue token)
-  published: { label: 'Published', color: 'var(--success)' },
+  draft: {
+    labelId: 'admin.changelog.status.draft',
+    label: 'Draft',
+    color: 'var(--muted-foreground)',
+  },
+  // blue-500 (no semantic blue token)
+  scheduled: {
+    labelId: 'admin.changelog.status.scheduled',
+    label: 'Scheduled',
+    color: '#3b82f6',
+  },
+  published: {
+    labelId: 'admin.changelog.status.published',
+    label: 'Published',
+    color: 'var(--success)',
+  },
 } as const
 
 export function ChangelogListItem({
@@ -60,6 +74,7 @@ export function ChangelogListItem({
   onEdit,
   onDelete,
 }: ChangelogListItemProps) {
+  const intl = useOptionalIntl()
   const config = STATUS_CONFIG[status]
   const contentPreview = stripMarkdownPreview(content, 150)
   const portalDisplayDate =
@@ -80,7 +95,11 @@ export function ChangelogListItem({
       {/* Content */}
       <div className="flex-1 min-w-0">
         {/* Status badge */}
-        <StatusBadge name={config.label} color={config.color} className="mb-1" />
+        <StatusBadge
+          name={intl.formatMessage({ id: config.labelId, defaultMessage: config.label })}
+          color={config.color}
+          className="mb-1"
+        />
 
         {/* Title */}
         <h3 className="font-semibold text-base text-foreground line-clamp-1">{title}</h3>
@@ -99,11 +118,18 @@ export function ChangelogListItem({
           <span className="text-muted-foreground/70">
             {status === 'published' && publishedAt ? (
               <>
-                Published <TimeAgo date={publishedAt} locale="en" />
+                {intl.formatMessage({
+                  id: 'admin.changelog.listItem.published',
+                  defaultMessage: 'Published',
+                })}{' '}
+                <TimeAgo date={publishedAt} locale="en" />
               </>
             ) : status === 'scheduled' && publishedAt ? (
               <>
-                Scheduled for{' '}
+                {intl.formatMessage({
+                  id: 'admin.changelog.listItem.scheduledFor',
+                  defaultMessage: 'Scheduled for',
+                })}{' '}
                 <LocalDate
                   date={publishedAt}
                   options={{ month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }}
@@ -112,7 +138,11 @@ export function ChangelogListItem({
               </>
             ) : (
               <>
-                Created <TimeAgo date={createdAt} locale="en" />
+                {intl.formatMessage({
+                  id: 'admin.changelog.listItem.created',
+                  defaultMessage: 'Created',
+                })}{' '}
+                <TimeAgo date={createdAt} locale="en" />
               </>
             )}
           </span>
@@ -120,7 +150,10 @@ export function ChangelogListItem({
             <>
               <span className="text-muted-foreground/40">·</span>
               <span className="text-muted-foreground/70">
-                Showing as{' '}
+                {intl.formatMessage({
+                  id: 'admin.changelog.listItem.showingAs',
+                  defaultMessage: 'Showing as',
+                })}{' '}
                 <LocalDate
                   date={portalDisplayDate}
                   options={{ month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }}
@@ -152,7 +185,7 @@ export function ChangelogListItem({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onEdit?.(id)}>
               <PencilIcon className="mr-2 h-4 w-4" />
-              Edit
+              {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -160,7 +193,7 @@ export function ChangelogListItem({
               className="text-destructive focus:text-destructive"
             >
               <TrashIcon className="mr-2 h-4 w-4" />
-              Delete
+              {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

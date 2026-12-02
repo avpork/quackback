@@ -12,6 +12,7 @@ import type { TiptapContent } from '@/lib/shared/schemas/posts'
 import { useUpdateChangelog } from '@/lib/client/mutations/changelog'
 import { changelogQueries } from '@/lib/client/queries/changelog'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { Button } from '@/components/ui/button'
 import { Form } from '@/components/ui/form'
 import { ChangelogFormFields } from './changelog-form-fields'
@@ -33,6 +34,7 @@ interface ChangelogModalContentProps {
 }
 
 export function ChangelogModalContent({ entryId, onClose }: ChangelogModalContentProps) {
+  const intl = useOptionalIntl()
   const [contentJson, setContentJson] = useState<JSONContent | null>(null)
   const [linkedPostIds, setLinkedPostIds] = useState<PostId[]>([])
   const [categoryIds, setCategoryIds] = useState<ChangelogCategoryId[]>([])
@@ -152,15 +154,26 @@ export function ChangelogModalContent({ entryId, onClose }: ChangelogModalConten
 
   const getSubmitButtonText = () => {
     if (updateChangelogMutation.isPending) {
-      return publishState.type === 'published' ? 'Publishing…' : 'Saving…'
+      return publishState.type === 'published'
+        ? intl.formatMessage({ id: 'admin.changelog.submit.publishing', defaultMessage: 'Publishing…' })
+        : intl.formatMessage({ id: 'admin.changelog.submit.saving', defaultMessage: 'Saving…' })
     }
     switch (publishState.type) {
       case 'draft':
-        return 'Save draft'
+        return intl.formatMessage({
+          id: 'admin.changelog.submit.saveDraft',
+          defaultMessage: 'Save draft',
+        })
       case 'scheduled':
-        return 'Save schedule'
+        return intl.formatMessage({
+          id: 'admin.changelog.submit.saveSchedule',
+          defaultMessage: 'Save schedule',
+        })
       case 'published':
-        return 'Update and publish'
+        return intl.formatMessage({
+          id: 'admin.changelog.submit.updateAndPublish',
+          defaultMessage: 'Update and publish',
+        })
     }
   }
 
@@ -177,8 +190,14 @@ export function ChangelogModalContent({ entryId, onClose }: ChangelogModalConten
       <form onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col h-full">
         {/* Header */}
         <ModalHeader
-          section="Changelog"
-          title={entry?.title || 'Edit entry'}
+          section={intl.formatMessage({
+            id: 'admin.changelog.modal.section',
+            defaultMessage: 'Changelog',
+          })}
+          title={
+            entry?.title ||
+            intl.formatMessage({ id: 'admin.changelog.modal.editEntry', defaultMessage: 'Edit entry' })
+          }
           onClose={onClose}
           viewUrl={entry?.status === 'published' ? `/changelog/${entryId}` : null}
         />
@@ -230,12 +249,17 @@ export function ChangelogModalContent({ entryId, onClose }: ChangelogModalConten
             <SheetTrigger asChild>
               <Button type="button" variant="outline" size="sm" className="lg:hidden">
                 <Cog6ToothIcon className="h-4 w-4 mr-1.5" />
-                Settings
+                {intl.formatMessage({ id: 'admin.changelog.modal.settings', defaultMessage: 'Settings' })}
               </Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="h-[70vh]">
               <SheetHeader>
-                <SheetTitle>Entry settings</SheetTitle>
+                <SheetTitle>
+                  {intl.formatMessage({
+                    id: 'admin.changelog.modal.entrySettings',
+                    defaultMessage: 'Entry settings',
+                  })}
+                </SheetTitle>
               </SheetHeader>
               <div className="py-4 overflow-y-auto">
                 <ChangelogMetadataSidebarContent

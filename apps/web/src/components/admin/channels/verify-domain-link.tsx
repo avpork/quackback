@@ -12,6 +12,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { addedDomainsQuery } from '@/lib/client/queries/channel-accounts'
 import { addDomainLink } from '@/lib/shared/domains-permissions'
 
@@ -80,9 +81,12 @@ export function useVerifyDomainLinks(
 
 /** Verify domain, as a quiet button at a row's end. */
 export function VerifyDomainLink({ target }: { target: VerifyDomainTarget }) {
+  const intl = useOptionalIntl()
   return (
     <Button size="sm" variant="ghost" asChild>
-      <Link {...target}>Verify domain</Link>
+      <Link {...target}>
+        {intl.formatMessage({ id: 'admin.channels.verifyDomain', defaultMessage: 'Verify domain' })}
+      </Link>
     </Button>
   )
 }
