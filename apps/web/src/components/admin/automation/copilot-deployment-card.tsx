@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { PauseIcon, PlayIcon } from '@heroicons/react/24/solid'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { Button } from '@/components/ui/button'
@@ -21,7 +22,7 @@ import { useAssistantSave } from './assistant-save-queue'
  * Availability comes from the settings unless the caller overrides it.
  */
 export function useCopilotStatusLine(availableOverride?: boolean) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const settingsQuery = useQuery(assistantQueries.settings())
   const available = availableOverride ?? settingsQuery.data?.aiAvailable !== false
   if (!available) {
@@ -44,7 +45,7 @@ export function useCopilotStatusLine(availableOverride?: boolean) {
 
 /** The header action that pauses or resumes Copilot for teammates. */
 export function CopilotPauseControl({ available: availableOverride }: { available?: boolean }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const settingsQuery = useQuery(assistantQueries.settings())
   const available = availableOverride ?? settingsQuery.data?.aiAvailable !== false
   const update = useUpdateAssistantCopilotCapabilities()

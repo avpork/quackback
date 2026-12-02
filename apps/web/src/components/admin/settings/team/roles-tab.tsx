@@ -64,7 +64,7 @@ export function RolesTab() {
             {intl.formatMessage(
               {
                 id: 'admin.team.roles.customRolesUsed',
-                defaultMessage: 'custom role{count, plural, one {} other {s}} used.',
+                defaultMessage: '{count, plural, one {# custom role} other {# custom roles}} used.',
               },
               { count: maxCustomRoles }
             )}

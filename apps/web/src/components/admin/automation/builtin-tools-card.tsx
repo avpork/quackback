@@ -9,8 +9,9 @@
  * Read tools are deliberately not listed — the dial exists for writes, and a
  * read tool that could be denied would quietly hollow out answer quality.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
-import { useIntl } from 'react-intl'
+
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
@@ -44,12 +45,12 @@ function roleDefault(agent: TenantEditableAgent): AssistantToolRule {
 }
 
 const AGENT_OPTIONS: ReadonlyArray<{ value: TenantEditableAgent; label: string }> = [
-  { value: 'agent', label: 'Agent' },
-  { value: 'copilot', label: 'Copilot' },
+  { value: 'agent', label: 'Agent', labelId: 'automation.builtinTools.agent' },
+  { value: 'copilot', label: 'Copilot', labelId: 'automation.nav.copilot' },
 ]
 
 export function BuiltInToolsCard() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const settingsQuery = useQuery(assistantQueries.settings())
   const toolsQuery = useQuery(assistantQueries.tools())
   const update = useUpdateAssistantToolRules()

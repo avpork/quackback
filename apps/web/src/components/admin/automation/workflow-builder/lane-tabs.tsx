@@ -3,7 +3,8 @@
  * showing the branch label and how many steps it holds. Active lane is
  * parent state only — never persisted.
  */
-import { useIntl } from 'react-intl'
+
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import type { ForkLane } from './tree-walk'
 
@@ -16,7 +17,7 @@ export function LaneTabs({
   activeKey: string
   onChange: (key: string) => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <div
       role="tablist"

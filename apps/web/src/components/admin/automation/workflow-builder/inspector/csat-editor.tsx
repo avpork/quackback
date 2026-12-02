@@ -8,6 +8,7 @@
  * exact rating digit instead of a button key (graph.ts's request_csat resume
  * case: `successorId(graph, node.id, String(rating))`).
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useId } from 'react'
 import { PlusIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
@@ -33,6 +34,7 @@ export function CsatEditor({
   step: Extract<TreeStep, { kind: 'request_csat' }>
   onChange: (step: TreeStep) => void
 }) {
+  const intl = useOptionalIntl()
   const typingId = useId()
   const commentId = useId()
   const wiredKeys = new Set(step.paths.map((p) => p.key))
@@ -51,21 +53,36 @@ export function CsatEditor({
   return (
     <div className="space-y-3">
       <BlockBodyField
-        label="Prompt"
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.prompt',
+          defaultMessage: 'Prompt',
+        })}
         body={step.body}
         onChange={(body) => onChange({ ...step, body })}
-        placeholder="How did we do?"
+        placeholder={intl.formatMessage({
+          id: 'portal.csat.rate.title',
+          defaultMessage: 'How did we do?',
+        })}
       />
 
       <SettingRow
-        label="Let customer type instead"
-        description="When off, the composer disables until a face is tapped."
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.letCustomerTypeInstead',
+          defaultMessage: 'Let customer type instead',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.automation.inspector.whenOffTheComposerDisablesUntilAFaceIsTapped',
+          defaultMessage: 'When off, the composer disables until a face is tapped.',
+        })}
         htmlFor={typingId}
         className="py-2"
         control={
           <Switch
             id={typingId}
-            aria-label="Let customer type instead"
+            aria-label={intl.formatMessage({
+              id: 'admin.automation.inspector.letCustomerTypeInstead',
+              defaultMessage: 'Let customer type instead',
+            })}
             checked={step.allowTypingInterrupt}
             onCheckedChange={(allowTypingInterrupt) => onChange({ ...step, allowTypingInterrupt })}
           />
@@ -74,13 +91,19 @@ export function CsatEditor({
 
       <div className="space-y-2">
         <SettingRow
-          label="Ask for a comment"
+          label={intl.formatMessage({
+            id: 'admin.automation.inspector.askForAComment',
+            defaultMessage: 'Ask for a comment',
+          })}
           htmlFor={commentId}
           className="py-2"
           control={
             <Switch
               id={commentId}
-              aria-label="Ask for a comment"
+              aria-label={intl.formatMessage({
+                id: 'admin.automation.inspector.askForAComment',
+                defaultMessage: 'Ask for a comment',
+              })}
               checked={step.commentPrompt !== undefined}
               onCheckedChange={(on) =>
                 onChange({ ...step, commentPrompt: on ? DEFAULT_COMMENT_PROMPT : undefined })
@@ -99,7 +122,12 @@ export function CsatEditor({
         )}
       </div>
 
-      <Field label="Branch on rating">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.branchOnRating',
+          defaultMessage: 'Branch on rating',
+        })}
+      >
         <div className="space-y-1.5">
           {step.paths.map((path) => {
             return (
@@ -112,7 +140,8 @@ export function CsatEditor({
                   className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                   onClick={() => requestRemove(path)}
                 >
-                  Remove
+                  {' '}
+                  {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}{' '}
                 </Button>
               </div>
             )
@@ -122,7 +151,11 @@ export function CsatEditor({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs">
-                <PlusIcon className="size-3.5" /> Add path for rating
+                <PlusIcon className="size-3.5" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.automation.inspector.addPathForRating',
+                  defaultMessage: 'Add path for rating',
+                })}{' '}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
@@ -135,8 +168,12 @@ export function CsatEditor({
           </DropdownMenu>
         )}
         <p className="mt-1 text-[11px] text-muted-foreground">
-          A rating with no path still records, and the run just ends there. Add a path only where
-          the journey diverges (e.g. a low rating routes to an apology + hand-off).
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.aRatingWithNoPathStillRecordsAndTheRunJustEnds',
+            defaultMessage:
+              'A rating with no path still records, and the run just ends there. Add a path only where the journey diverges (e.g. a low rating routes to an apology + hand-off).',
+          })}{' '}
         </p>
       </Field>
 

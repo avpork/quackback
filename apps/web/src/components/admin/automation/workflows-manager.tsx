@@ -5,10 +5,11 @@
  * template gallery or a blank draft. Editing happens on the fullscreen
  * builder route; this component lists, filters, and manages lifecycle.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { useIntl } from 'react-intl'
+
 import { toast } from 'sonner'
 import {
   DndContext,
@@ -85,17 +86,21 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 const CLASSES = [
-  { value: 'customer_facing', label: 'Customer-facing' },
-  { value: 'background', label: 'Background' },
+  {
+    value: 'customer_facing',
+    label: 'Customer-facing',
+    labelId: 'automation.workflows.customerFacing',
+  },
+  { value: 'background', label: 'Background', labelId: 'automation.workflows.background' },
 ] as const
 
 const STATUSES = ['draft', 'live', 'paused'] as const
 type StatusValue = (typeof STATUSES)[number]
 
 const STATUS_META: Record<StatusValue, { label: string }> = {
-  live: { label: 'Live' },
-  paused: { label: 'Paused' },
-  draft: { label: 'Draft' },
+  live: { label: 'Live', labelId: 'admin.automation.builder.live' },
+  paused: { label: 'Paused', labelId: 'shared.state.paused' },
+  draft: { label: 'Draft', labelId: 'admin.changelog.status.draft' },
 }
 
 const STATUS_ACTION_LABEL: Record<StatusValue, string> = {
@@ -233,7 +238,7 @@ export function WorkflowsManager({
   /** Page content shown below the list. */
   after?: ReactNode
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const navigate = useNavigate()
   const { data: workflows } = useQuery(workflowsQuery())
   const { data: effectiveness } = useQuery(workflowEffectivenessQuery())
@@ -316,7 +321,13 @@ export function WorkflowsManager({
           onSuccess: (wf) => goToBuilder(wf.id),
           onError: (error) => {
             if (isPlanRefusal(error)) setUpgradeOpen(true)
-            else toast.error('Could not create the workflow')
+            else
+              toast.error(
+                intl.formatMessage({
+                  id: 'admin.automation.manager.couldNotCreateTheWorkflow',
+                  defaultMessage: 'Could not create the workflow',
+                })
+              )
           },
         }
       )
@@ -330,20 +341,43 @@ export function WorkflowsManager({
         onSuccess: (wf) => goToBuilder(wf.id),
         onError: (error) => {
           if (isPlanRefusal(error)) setUpgradeOpen(true)
-          else toast.error('Could not create the workflow from this template')
+          else
+            toast.error(
+              intl.formatMessage({
+                id: 'admin.automation.manager.couldNotCreateTheWorkflowFromThisTemplate',
+                defaultMessage: 'Could not create the workflow from this template',
+              })
+            )
         },
       })
     })
   }
 
   const handleSetStatus = (id: string, status: StatusValue) =>
-    setStatus.mutate({ id, status }, { onError: () => toast.error('Could not update status') })
+    setStatus.mutate(
+      { id, status },
+      {
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.automation.builder.couldNotUpdateStatus',
+              defaultMessage: 'Could not update status',
+            })
+          ),
+      }
+    )
 
   const handleDelete = () => {
     if (!deleting) return
     del.mutate(deleting.id, {
       onSuccess: () => setDeleting(null),
-      onError: () => toast.error('Could not delete workflow'),
+      onError: () =>
+        toast.error(
+          intl.formatMessage({
+            id: 'admin.automation.manager.couldNotDeleteWorkflow',
+            defaultMessage: 'Could not delete workflow',
+          })
+        ),
     })
   }
 
@@ -361,7 +395,18 @@ export function WorkflowsManager({
       String(over.id)
     )
     if (!ids) return
-    reorder.mutate({ ids }, { onError: () => toast.error('Could not save the new priority') })
+    reorder.mutate(
+      { ids },
+      {
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.automation.manager.couldNotSaveTheNewPriority',
+              defaultMessage: 'Could not save the new priority',
+            })
+          ),
+      }
+    )
   }
 
   const hasAnyWorkflows = (workflows?.length ?? 0) > 0
@@ -569,10 +614,23 @@ export function WorkflowsManager({
         <ConfirmDialog
           open
           onOpenChange={(open) => !open && setDeleting(null)}
-          title="Delete workflow?"
+          title={intl.formatMessage({
+            id: 'admin.automation.manager.deleteWorkflow',
+            defaultMessage: 'Delete workflow?',
+          })}
           description={`"${deleting.name}" will be permanently deleted. This can't be undone.`}
           variant="destructive"
-          confirmLabel={del.isPending ? 'Deleting…' : 'Delete workflow'}
+          confirmLabel={
+            del.isPending
+              ? intl.formatMessage({
+                  id: 'admin.automation.manager.deleting',
+                  defaultMessage: 'Deleting…',
+                })
+              : intl.formatMessage({
+                  id: 'admin.automation.manager.deleteWorkflow2',
+                  defaultMessage: 'Delete workflow',
+                })
+          }
           isPending={del.isPending}
           onConfirm={handleDelete}
         />
@@ -645,6 +703,7 @@ function WorkflowRow({
   onDelete: (workflow: WorkflowDTO) => void
   onViewRuns: (workflow: WorkflowDTO) => void
 }) {
+  const intl = useOptionalIntl()
   const formatNumber = useFormatNumber()
   const needsSetup = needsSetupBadgeText(rowSetup(workflow))
   const started = metrics?.started ?? 0
@@ -692,7 +751,17 @@ function WorkflowRow({
             disabled={reorder === 'filtered'}
             aria-label={`Reorder ${workflow.name}`}
             data-testid="first-match-rank"
-            title={reorder === 'filtered' ? 'Clear the filters to reorder' : 'Drag to set priority'}
+            title={
+              reorder === 'filtered'
+                ? intl.formatMessage({
+                    id: 'admin.automation.manager.clearTheFiltersToReorder',
+                    defaultMessage: 'Clear the filters to reorder',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.automation.manager.dragToSetPriority',
+                    defaultMessage: 'Drag to set priority',
+                  })
+            }
             className="flex size-5 shrink-0 touch-none items-center justify-center rounded-full bg-muted text-[11px] font-bold text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-30 enabled:cursor-grab enabled:hover:bg-muted-foreground/15 enabled:active:cursor-grabbing"
           >
             {rank}
@@ -718,7 +787,10 @@ function WorkflowRow({
                   e.stopPropagation()
                   onViewRuns(workflow)
                 }}
-                title="View run history"
+                title={intl.formatMessage({
+                  id: 'admin.automation.manager.viewRunHistory',
+                  defaultMessage: 'View run history',
+                })}
                 className="hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
               >
                 {metricsText}
@@ -734,8 +806,12 @@ function WorkflowRow({
         <RowActions
           label={workflow.name}
           items={[
-            { label: 'Edit', onSelect: () => onNavigate(workflow.id) },
-            { label: 'View runs', onSelect: () => onViewRuns(workflow) },
+            { label: 'Edit', labelId: 'common.edit', onSelect: () => onNavigate(workflow.id) },
+            {
+              label: 'View runs',
+              labelId: 'admin.automation.manager.viewRuns',
+              onSelect: () => onViewRuns(workflow),
+            },
             ...STATUSES.filter((s) => s !== workflow.status).map((s) => ({
               label: STATUS_ACTION_LABEL[s],
               onSelect: () => onSetStatus(workflow.id, s),
@@ -743,6 +819,7 @@ function WorkflowRow({
             // The confirm dialog opens one tick after the menu's teardown, not during it.
             {
               label: 'Delete',
+              labelId: 'common.delete',
               destructive: true,
               onSelect: () => setTimeout(() => onDelete(workflow), 0),
             },
@@ -761,19 +838,23 @@ function WorkflowStatusBadge({
   status: StatusValue
   needsSetup: string | null
 }) {
+  const intl = useOptionalIntl()
   return (
     <>
       {status === 'live' ? (
         <Badge size="sm" variant="success">
-          Live
+          {' '}
+          {intl.formatMessage({ id: 'admin.automation.builder.live', defaultMessage: 'Live' })}{' '}
         </Badge>
       ) : status === 'paused' ? (
         <Badge size="sm" variant="warning">
-          Paused
+          {' '}
+          {intl.formatMessage({ id: 'shared.state.paused', defaultMessage: 'Paused' })}{' '}
         </Badge>
       ) : (
         <Badge size="sm" variant="secondary">
-          Draft
+          {' '}
+          {intl.formatMessage({ id: 'admin.changelog.status.draft', defaultMessage: 'Draft' })}{' '}
         </Badge>
       )}
       {needsSetup && (

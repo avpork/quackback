@@ -1,3 +1,4 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useQuery } from '@tanstack/react-query'
 import {
   CalendarIcon,
@@ -95,6 +96,7 @@ function SideItem({
 /** The views this role can open, and only those; counts are read only
  *  where the role can read what they count. */
 function StatusFilterNav({ view, access }: { view: StatusAdminView; access: StatusAccess }) {
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const openCount = useIncidentCount('incident', 'active', access.canPublish)
   const maintenanceCount = useIncidentCount('maintenance', 'active', access.canPublish)
@@ -117,18 +119,32 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
     <div className="space-y-0 flex flex-col h-full">
       {access.canPublish && (
         <>
-          <FilterSection title="Status page">
+          <FilterSection
+            title={intl.formatMessage({
+              id: 'onboarding.goals.status_page',
+              defaultMessage: 'Status page',
+            })}
+          >
             <div className="space-y-1">
               <SideItem
                 active={view === 'overview'}
                 onClick={() => go('overview')}
                 icon={SignalIcon}
               >
-                Overview
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.status.nav.overview',
+                  defaultMessage: 'Overview',
+                })}{' '}
               </SideItem>
             </div>
           </FilterSection>
-          <FilterSection title="Incidents">
+          <FilterSection
+            title={intl.formatMessage({
+              id: 'admin.status.nav.incidents',
+              defaultMessage: 'Incidents',
+            })}
+          >
             <div className="space-y-1">
               <SideItem
                 active={view === 'open'}
@@ -136,7 +152,11 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
                 icon={ExclamationTriangleIcon}
                 count={openCount}
               >
-                Open incidents
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.status.nav.openIncidents',
+                  defaultMessage: 'Open incidents',
+                })}{' '}
               </SideItem>
               <SideItem
                 active={view === 'maintenance'}
@@ -144,17 +164,30 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
                 onClick={() => go('maintenance')}
                 count={maintenanceCount}
               >
-                Scheduled maintenance
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.status.nav.scheduledMaintenance',
+                  defaultMessage: 'Scheduled maintenance',
+                })}{' '}
               </SideItem>
               <SideItem active={view === 'all'} onClick={() => go('all')} icon={ClockIcon}>
-                All incidents
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.status.nav.allIncidents',
+                  defaultMessage: 'All incidents',
+                })}{' '}
               </SideItem>
             </div>
           </FilterSection>
         </>
       )}
 
-      <FilterSection title="Manage">
+      <FilterSection
+        title={intl.formatMessage({
+          id: 'portal.postDetail.metadata.manage',
+          defaultMessage: 'Manage',
+        })}
+      >
         <div className="space-y-1">
           {access.canManage && (
             <SideItem
@@ -163,7 +196,11 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
               onClick={() => go('components')}
               count={componentCount}
             >
-              Services
+              {' '}
+              {intl.formatMessage({
+                id: 'admin.status.nav.services',
+                defaultMessage: 'Services',
+              })}{' '}
             </SideItem>
           )}
           {access.canPublish && (
@@ -172,7 +209,11 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
               onClick={() => go('templates')}
               icon={DocumentTextIcon}
             >
-              Templates
+              {' '}
+              {intl.formatMessage({
+                id: 'admin.status.nav.templates',
+                defaultMessage: 'Templates',
+              })}{' '}
             </SideItem>
           )}
           {access.canManage && (
@@ -182,7 +223,11 @@ function StatusFilterNav({ view, access }: { view: StatusAdminView; access: Stat
               onClick={() => go('subscribers')}
               count={subscriberCounts.data?.total}
             >
-              Subscribers
+              {' '}
+              {intl.formatMessage({
+                id: 'admin.status.nav.subscribers',
+                defaultMessage: 'Subscribers',
+              })}{' '}
             </SideItem>
           )}
         </div>

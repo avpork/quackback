@@ -3,6 +3,7 @@
  * it fires for, and the workflow's class (customer-facing/exclusive vs.
  * background/parallel — support platform §4.6's dispatcher split).
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { CheckIcon } from '@heroicons/react/24/outline'
 import { cn } from '@/lib/shared/utils'
 import {
@@ -67,6 +68,7 @@ export function TriggerEditor({
   workflowClass: WorkflowClassValue
   onChangeClass: (v: WorkflowClassValue) => void
 }) {
+  const intl = useOptionalIntl()
   const toggleChannel = (value: string, checked: boolean) => {
     const channels = checked
       ? [...triggerSettings.channels, value]
@@ -162,7 +164,12 @@ export function TriggerEditor({
 
   return (
     <div className="space-y-4">
-      <Field label="When this happens">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.whenThisHappens',
+          defaultMessage: 'When this happens',
+        })}
+      >
         <Select value={triggerType} onValueChange={onChangeTriggerType}>
           <SelectTrigger size="sm" className="w-full">
             <SelectValue />
@@ -184,7 +191,10 @@ export function TriggerEditor({
 
       {isUnresponsiveTrigger && (
         <MinutesField
-          label="Silence threshold"
+          label={intl.formatMessage({
+            id: 'admin.automation.inspector.silenceThreshold',
+            defaultMessage: 'Silence threshold',
+          })}
           prefix="After"
           suffix="minutes of silence"
           value={inactivityMinutes}
@@ -196,7 +206,10 @@ export function TriggerEditor({
       {isApproachingBreachTrigger && (
         <>
           <MinutesField
-            label="Lead time"
+            label={intl.formatMessage({
+              id: 'admin.automation.inspector.leadTime',
+              defaultMessage: 'Lead time',
+            })}
             prefix="Warn"
             suffix="minutes before the deadline"
             value={breachLeadMinutes}
@@ -204,20 +217,34 @@ export function TriggerEditor({
             onCommit={setBreachLeadMinutes}
           />
           <p className="text-[11px] text-muted-foreground">
-            With several live workflows on this trigger, the widest lead time governs, so all of
-            them fire together at that earliest point.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.withSeveralLiveWorkflowsOnThisTriggerTheWidest',
+              defaultMessage:
+                'With several live workflows on this trigger, the widest lead time governs, so all of them fire together at that earliest point.',
+            })}{' '}
           </p>
         </>
       )}
 
       {isTicketStatusChangedTrigger && (
-        <Field label="Status category filter">
+        <Field
+          label={intl.formatMessage({
+            id: 'admin.automation.inspector.statusCategoryFilter',
+            defaultMessage: 'Status category filter',
+          })}
+        >
           <Select value={ticketStatusCategory} onValueChange={setTicketStatusCategory}>
             <SelectTrigger size="sm" className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="any">Any status change</SelectItem>
+              <SelectItem value="any">
+                {intl.formatMessage({
+                  id: 'admin.automation.inspector.anyStatusChange',
+                  defaultMessage: 'Any status change',
+                })}
+              </SelectItem>
               {TICKET_STATUS_CATEGORY_TYPES.map((c) => (
                 <SelectItem key={c} value={c}>
                   {TICKET_STATUS_CATEGORY_LABELS[c]}
@@ -226,13 +253,22 @@ export function TriggerEditor({
             </SelectContent>
           </Select>
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Fires only when the ticket enters this status category. Only fires for a ticket with a
-            linked conversation.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.firesOnlyWhenTheTicketEntersThisStatusCategory',
+              defaultMessage:
+                'Fires only when the ticket enters this status category. Only fires for a ticket with a linked conversation.',
+            })}{' '}
           </p>
         </Field>
       )}
 
-      <Field label="Channels">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.builder.channels',
+          defaultMessage: 'Channels',
+        })}
+      >
         <div className="space-y-1.5">
           {TRIGGER_CHANNELS.map((channel) => {
             const checked = triggerSettings.channels.includes(channel.value)
@@ -256,11 +292,20 @@ export function TriggerEditor({
           })}
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          No channels selected runs the workflow for every channel.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.noChannelsSelectedRunsTheWorkflowForEveryChann',
+            defaultMessage: 'No channels selected runs the workflow for every channel.',
+          })}{' '}
         </p>
       </Field>
 
-      <Field label="Frequency cap">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.builder.frequencyCap',
+          defaultMessage: 'Frequency cap',
+        })}
+      >
         <Select
           value={frequencyCap.type}
           onValueChange={(v) => setFrequencyCapType(v as FrequencyCapType)}
@@ -278,7 +323,12 @@ export function TriggerEditor({
         </Select>
         {frequencyCap.type === 'once_per_days' && (
           <div className="mt-1.5 flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">Every</span>
+            <span className="text-xs text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.automation.inspector.every',
+                defaultMessage: 'Every',
+              })}
+            </span>
             <ClampedIntInput
               value={frequencyCap.days}
               min={1}
@@ -286,12 +336,22 @@ export function TriggerEditor({
               onCommit={setFrequencyCapDays}
               className="h-8 w-20 text-sm"
             />
-            <span className="text-xs text-muted-foreground">days</span>
+            <span className="text-xs text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.automation.inspector.days',
+                defaultMessage: 'days',
+              })}
+            </span>
           </div>
         )}
         {frequencyCap.type === 'n_total' && (
           <div className="mt-1.5 flex items-center gap-1.5">
-            <span className="text-xs text-muted-foreground">At most</span>
+            <span className="text-xs text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.automation.inspector.atMost',
+                defaultMessage: 'At most',
+              })}
+            </span>
             <ClampedIntInput
               value={frequencyCap.count}
               min={1}
@@ -299,15 +359,29 @@ export function TriggerEditor({
               onCommit={setFrequencyCapCount}
               className="h-8 w-20 text-sm"
             />
-            <span className="text-xs text-muted-foreground">times</span>
+            <span className="text-xs text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.automation.inspector.times',
+                defaultMessage: 'times',
+              })}
+            </span>
           </div>
         )}
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Limits how many times this workflow can run for the same user.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.limitsHowManyTimesThisWorkflowCanRunForTheSame',
+            defaultMessage: 'Limits how many times this workflow can run for the same user.',
+          })}{' '}
         </p>
       </Field>
 
-      <Field label="Send window">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.builder.sendWindow',
+          defaultMessage: 'Send window',
+        })}
+      >
         <Select value={sendWindow} onValueChange={(v) => setSendWindow(v as SendWindow)}>
           <SelectTrigger size="sm" className="w-full">
             <SelectValue />
@@ -321,11 +395,21 @@ export function TriggerEditor({
           </SelectContent>
         </Select>
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Restricts this trigger to fire only inside or outside the workspace&apos;s office hours.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.restrictsThisTriggerToFireOnlyInsideOrOutsideT',
+            defaultMessage:
+              "Restricts this trigger to fire only inside or outside the workspace's office hours.",
+          })}{' '}
         </p>
       </Field>
 
-      <Field label="Audience">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.builder.audience',
+          defaultMessage: 'Audience',
+        })}
+      >
         <RuleGroupBuilder
           subject="Only run for"
           condition={audience}
@@ -333,14 +417,22 @@ export function TriggerEditor({
           advancedFallback={AUDIENCE_ADVANCED_FALLBACK}
         />
         <p className="mt-1 text-[11px] text-muted-foreground">
-          Limits this trigger to conversations, users, and companies matching these rules. No rules
-          runs for everyone. Use this for a deterministic gate; use guidance rules when the AI agent
-          should interpret the situation.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.limitsThisTriggerToConversationsUsersAndCompan',
+            defaultMessage:
+              'Limits this trigger to conversations, users, and companies matching these rules. No rules runs for everyone. Use this for a deterministic gate; use guidance rules when the AI agent should interpret the situation.',
+          })}{' '}
         </p>
         {audienceWarning && <p className="mt-1 text-[11px] text-warning">{audienceWarning}</p>}
       </Field>
 
-      <Field label="Workflow class">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.workflowClass',
+          defaultMessage: 'Workflow class',
+        })}
+      >
         <div className="space-y-1.5">
           {WORKFLOW_CLASSES.map((c) => {
             const selected = workflowClass === c.value
@@ -354,8 +446,12 @@ export function TriggerEditor({
                   selected ? 'border-primary bg-primary/5' : 'hover:bg-muted/40'
                 )}
               >
-                <div className="text-xs font-medium">{c.label}</div>
-                <div className="mt-0.5 text-[11px] text-muted-foreground">{c.description}</div>
+                <div className="text-xs font-medium">
+                  {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
+                </div>
+                <div className="mt-0.5 text-[11px] text-muted-foreground">
+                  {intl.formatMessage({ id: c.descriptionId, defaultMessage: c.description })}
+                </div>
                 {selected && <CheckIcon className="absolute top-2 right-2 size-3.5 text-primary" />}
               </button>
             )

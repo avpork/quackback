@@ -1,3 +1,4 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useRef, useState } from 'react'
 import { useQuery, useInfiniteQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -126,6 +127,7 @@ function subscriberName(sub: StatusSubscriptionAdmin): string {
 }
 
 export function StatusSubscribersView() {
+  const intl = useOptionalIntl()
   const formatNumber = useFormatNumber()
   const [debouncedSearch, setDebouncedSearch] = useState<string | undefined>(undefined)
   const { value: searchValue, setValue: setSearchValue } = useDebouncedSearch({
@@ -158,7 +160,13 @@ export function StatusSubscribersView() {
       const { removed } = await removeMutation.mutateAsync(removing.principalId)
       toast.success(removed ? `Removed ${name}.` : `${name} had already unsubscribed.`)
     } catch (error) {
-      toastError(error, 'Failed to remove subscriber')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.status.subscribers.failedToRemoveSubscriber',
+          defaultMessage: 'Failed to remove subscriber',
+        })
+      )
     } finally {
       setRemoving(null)
     }
@@ -169,12 +177,23 @@ export function StatusSubscribersView() {
     try {
       const rows = await exportStatusSubscribersAdminFn()
       if (rows.length === 0) {
-        toast.info('No subscribers to export yet.')
+        toast.info(
+          intl.formatMessage({
+            id: 'admin.status.subscribers.noSubscribersToExportYet',
+            defaultMessage: 'No subscribers to export yet.',
+          })
+        )
         return
       }
       downloadCsv(rows)
     } catch (error) {
-      toastError(error, 'Failed to export subscribers')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.status.subscribers.failedToExportSubscribers',
+          defaultMessage: 'Failed to export subscribers',
+        })
+      )
     } finally {
       setExporting(false)
     }
@@ -190,7 +209,15 @@ export function StatusSubscribersView() {
           <>
             <Button variant="outline" size="sm" onClick={handleExport} disabled={exporting}>
               <ArrowUpTrayIcon className="h-4 w-4" />
-              {exporting ? 'Exporting…' : 'Export CSV'}
+              {exporting
+                ? intl.formatMessage({
+                    id: 'admin.status.subscribers.exporting',
+                    defaultMessage: 'Exporting…',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.status.subscribers.exportCsv',
+                    defaultMessage: 'Export CSV',
+                  })}
             </Button>
             <AddSubscribersDialog />
           </>
@@ -201,10 +228,19 @@ export function StatusSubscribersView() {
         <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
           <AnalyticsStatRow
             stats={[
-              { label: 'Total', value: formatNumber(countsQuery.data?.total ?? 0) },
-              { label: 'Active', value: formatNumber(countsQuery.data?.active ?? 0) },
+              {
+                label: 'Total',
+                labelId: 'admin.status.subscribers.total',
+                value: formatNumber(countsQuery.data?.total ?? 0),
+              },
+              {
+                label: 'Active',
+                labelId: 'portal.feedback.filter.statusGroup.active',
+                value: formatNumber(countsQuery.data?.active ?? 0),
+              },
               {
                 label: 'Unsubscribed',
+                labelId: 'admin.status.subscribers.unsubscribed',
                 value: formatNumber(countsQuery.data?.unsubscribed ?? 0),
               },
             ]}
@@ -220,7 +256,17 @@ export function StatusSubscribersView() {
         ) : items.length === 0 ? (
           <EmptyState
             icon={UsersIcon}
-            title={searchValue ? 'No subscribers match your search' : 'No subscribers yet'}
+            title={
+              searchValue
+                ? intl.formatMessage({
+                    id: 'admin.status.subscribers.noSubscribersMatchYourSearch',
+                    defaultMessage: 'No subscribers match your search',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.status.subscribers.noSubscribersYet',
+                    defaultMessage: 'No subscribers yet',
+                  })
+            }
             className="h-48"
           />
         ) : (
@@ -246,11 +292,21 @@ export function StatusSubscribersView() {
                 <div className="text-xs text-muted-foreground text-right shrink-0 whitespace-nowrap">
                   {sub.unsubscribedAt ? (
                     <span>
-                      Unsubscribed <TimeAgo date={sub.unsubscribedAt} locale="en" />
+                      {' '}
+                      {intl.formatMessage({
+                        id: 'admin.status.subscribers.unsubscribed',
+                        defaultMessage: 'Unsubscribed',
+                      })}{' '}
+                      <TimeAgo date={sub.unsubscribedAt} locale="en" />
                     </span>
                   ) : (
                     <span>
-                      Subscribed <TimeAgo date={sub.createdAt} locale="en" />
+                      {' '}
+                      {intl.formatMessage({
+                        id: 'portal.changelog.subscribed',
+                        defaultMessage: 'Subscribed',
+                      })}{' '}
+                      <TimeAgo date={sub.createdAt} locale="en" />
                     </span>
                   )}
                 </div>
@@ -259,7 +315,10 @@ export function StatusSubscribersView() {
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                    title="Remove subscriber"
+                    title={intl.formatMessage({
+                      id: 'admin.status.subscribers.removeSubscriber',
+                      defaultMessage: 'Remove subscriber',
+                    })}
                     aria-label={`Remove ${subscriberName(sub)}`}
                     onClick={() => setRemoving(sub)}
                   >
@@ -274,7 +333,10 @@ export function StatusSubscribersView() {
         <ConfirmDialog
           open={!!removing}
           onOpenChange={(o) => !o && setRemoving(null)}
-          title="Remove subscriber?"
+          title={intl.formatMessage({
+            id: 'admin.status.subscribers.removeSubscriber2',
+            defaultMessage: 'Remove subscriber?',
+          })}
           description={
             removing
               ? `${subscriberName(removing)} stops receiving status updates. They can subscribe again themselves.`
@@ -297,7 +359,11 @@ export function StatusSubscribersView() {
                 onClick={() => fetchNextPage()}
                 className="text-muted-foreground"
               >
-                Load more
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.changelog.list.loadMore',
+                  defaultMessage: 'Load more',
+                })}{' '}
               </Button>
             )}
           </div>
@@ -308,6 +374,7 @@ export function StatusSubscribersView() {
 }
 
 function AddSubscribersDialog() {
+  const intl = useOptionalIntl()
   const [open, setOpen] = useState(false)
 
   return (
@@ -317,17 +384,36 @@ function AddSubscribersDialog() {
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>New subscriber</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.status.subscribers.newSubscriber',
+              defaultMessage: 'New subscriber',
+            })}
+          </DialogTitle>
           <DialogDescription>
-            Subscribe existing accounts to status updates. Emails without a matching account, and
-            people who unsubscribed, are skipped; no new accounts are created.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.status.subscribers.subscribeExistingAccountsToStatusUpdatesEmails',
+              defaultMessage:
+                'Subscribe existing accounts to status updates. Emails without a matching account, and people who unsubscribed, are skipped; no new accounts are created.',
+            })}{' '}
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="email">
           <TabsList>
-            <TabsTrigger value="email">By email</TabsTrigger>
-            <TabsTrigger value="csv">CSV import</TabsTrigger>
+            <TabsTrigger value="email">
+              {intl.formatMessage({
+                id: 'admin.status.subscribers.byEmail',
+                defaultMessage: 'By email',
+              })}
+            </TabsTrigger>
+            <TabsTrigger value="csv">
+              {intl.formatMessage({
+                id: 'admin.status.subscribers.csvImport',
+                defaultMessage: 'CSV import',
+              })}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="email" className="pt-1">
             <AddByEmailTab onDone={() => setOpen(false)} />
@@ -342,6 +428,7 @@ function AddSubscribersDialog() {
 }
 
 function AddByEmailTab({ onDone }: { onDone: () => void }) {
+  const intl = useOptionalIntl()
   const [email, setEmail] = useState('')
   const addMutation = useAddStatusSubscriber()
 
@@ -359,14 +446,25 @@ function AddByEmailTab({ onDone }: { onDone: () => void }) {
       setEmail('')
       onDone()
     } catch (error) {
-      toastError(error, 'No matching user for that email')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.status.subscribers.noMatchingUserForThatEmail',
+          defaultMessage: 'No matching user for that email',
+        })
+      )
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
-        <Label htmlFor="add-subscriber-email">Email address</Label>
+        <Label htmlFor="add-subscriber-email">
+          {intl.formatMessage({
+            id: 'admin.status.subscribers.emailAddress',
+            defaultMessage: 'Email address',
+          })}
+        </Label>
         <Input
           id="add-subscriber-email"
           type="email"
@@ -377,15 +475,29 @@ function AddByEmailTab({ onDone }: { onDone: () => void }) {
           required
         />
         <p className="text-xs text-muted-foreground">
-          The email must belong to an existing account. This subscribes them to the whole page.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.status.subscribers.theEmailMustBelongToAnExistingAccountThisSubsc',
+            defaultMessage:
+              'The email must belong to an existing account. This subscribes them to the whole page.',
+          })}{' '}
         </p>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
+          {' '}
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
         </Button>
         <Button type="submit" disabled={!email.trim() || addMutation.isPending}>
-          {addMutation.isPending ? 'Adding…' : 'Add subscriber'}
+          {addMutation.isPending
+            ? intl.formatMessage({
+                id: 'admin.status.subscribers.adding',
+                defaultMessage: 'Adding…',
+              })
+            : intl.formatMessage({
+                id: 'admin.status.subscribers.addSubscriber',
+                defaultMessage: 'Add subscriber',
+              })}
         </Button>
       </DialogFooter>
     </form>
@@ -393,6 +505,7 @@ function AddByEmailTab({ onDone }: { onDone: () => void }) {
 }
 
 function CsvImportTab({ onDone }: { onDone: () => void }) {
+  const intl = useOptionalIntl()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [emails, setEmails] = useState<string[]>([])
@@ -426,7 +539,13 @@ function CsvImportTab({ onDone }: { onDone: () => void }) {
       )
       onDone()
     } catch (err) {
-      toastError(err, 'Import failed')
+      toastError(
+        err,
+        intl.formatMessage({
+          id: 'admin.status.subscribers.importFailed',
+          defaultMessage: 'Import failed',
+        })
+      )
     }
   }
 
@@ -447,12 +566,25 @@ function CsvImportTab({ onDone }: { onDone: () => void }) {
           <div className="flex items-center justify-center gap-2 text-sm">
             <DocumentTextIcon className="h-4 w-4 text-primary" />
             <span className="font-medium">{fileName}</span>
-            <span className="text-muted-foreground">({emails.length} emails found)</span>
+            <span className="text-muted-foreground">
+              (
+              {intl.formatMessage(
+                {
+                  id: 'admin.status.subscribers.emailCount',
+                  defaultMessage: '{count, plural, one {# email found} other {# emails found}}',
+                },
+                { count: emails.length }
+              )}
+              )
+            </span>
           </div>
         ) : (
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-            <ArrowUpTrayIcon className="h-4 w-4" />
-            Click to choose a CSV file with an "Email" column
+            <ArrowUpTrayIcon className="h-4 w-4" />{' '}
+            {intl.formatMessage({
+              id: 'admin.status.subscribers.clickToChooseACsvFileWithAnEmailColumn',
+              defaultMessage: 'Click to choose a CSV file with an "Email" column',
+            })}{' '}
           </div>
         )}
       </div>
@@ -473,22 +605,32 @@ function CsvImportTab({ onDone }: { onDone: () => void }) {
             data-in-label
           />
           <span>
-            I confirm every person on this list has agreed to receive email from us, and I am not
-            importing a purchased or scraped list.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.status.subscribers.iConfirmEveryPersonOnThisListHasAgreedToReceiv',
+              defaultMessage:
+                'I confirm every person on this list has agreed to receive email from us, and I am not importing a purchased or scraped list.',
+            })}{' '}
           </span>
         </label>
       )}
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
-          Cancel
+          {' '}
+          {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}{' '}
         </Button>
         <Button
           type="button"
           onClick={handleImport}
           disabled={emails.length === 0 || !consentChecked || importMutation.isPending}
         >
-          {importMutation.isPending ? 'Importing…' : `Subscribe ${emails.length} emails`}
+          {importMutation.isPending
+            ? intl.formatMessage({
+                id: 'admin.status.subscribers.importing',
+                defaultMessage: 'Importing…',
+              })
+            : `Subscribe ${emails.length} emails`}
         </Button>
       </DialogFooter>
     </div>

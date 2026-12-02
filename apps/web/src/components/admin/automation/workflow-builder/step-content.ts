@@ -178,6 +178,7 @@ export function buildStepNodeData(step: TreeStep, ctx: StepContentContext): Step
         ...base,
         eyebrow: 'Condition',
         title: 'Continue if…',
+        titleId: 'admin.automation.builder.continueIf',
         icon: 'condition',
         tone: 'violet',
         meta: conditionSummary(
@@ -333,14 +334,19 @@ function triggerSections(
 ): StepSectionData[] {
   const channelChips: ChipData[] = channels.length
     ? channels.map((c) => ({ label: TRIGGER_CHANNEL_LABELS.get(c) ?? c }))
-    : [{ label: 'All channels' }]
+    : [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }]
   const sections: StepSectionData[] = [
-    { label: 'Channels', chips: channelChips },
-    { label: 'Frequency cap', chips: [{ label: frequencyCapSummary(frequencyCap) }] },
+    { label: 'Channels', labelId: 'admin.automation.builder.channels', chips: channelChips },
+    {
+      label: 'Frequency cap',
+      labelId: 'admin.automation.builder.frequencyCap',
+      chips: [{ label: frequencyCapSummary(frequencyCap) }],
+    },
   ]
   if (isAudienceConfigured(audience)) {
     sections.push({
       label: 'Audience',
+      labelId: 'admin.automation.builder.audience',
       chips: [
         {
           label: conditionSummary(
@@ -356,7 +362,11 @@ function triggerSections(
     })
   }
   if (sendWindow && sendWindow !== 'any') {
-    sections.push({ label: 'Send window', chips: [{ label: sendWindowSummary(sendWindow) }] })
+    sections.push({
+      label: 'Send window',
+      labelId: 'admin.automation.builder.sendWindow',
+      chips: [{ label: sendWindowSummary(sendWindow) }],
+    })
   }
   return sections
 }

@@ -6,6 +6,7 @@
  * canvas scrolls it into view, the inspector shows its editor); a small
  * warning icon flags a step with an unresolved issue.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import { cn } from '@/lib/shared/utils'
 import type { OutlineEntry } from '../workflow-graph'
@@ -24,17 +25,32 @@ export function OutlineRail({
   collapsed: boolean
   onSelectNode: (id: string) => void
 }) {
+  const intl = useOptionalIntl()
   if (collapsed) return null
 
   return (
     <nav
-      aria-label="Workflow outline"
+      aria-label={intl.formatMessage({
+        id: 'admin.automation.builder.workflowOutline',
+        defaultMessage: 'Workflow outline',
+      })}
       className="flex w-60 shrink-0 flex-col border-r border-border/50 bg-background"
     >
       <div className="flex items-center justify-between px-3 pt-3 pb-2">
-        <span className="text-[11px] font-semibold text-muted-foreground">Outline</span>
+        <span className="text-[11px] font-semibold text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.automation.builder.outline',
+            defaultMessage: 'Outline',
+          })}
+        </span>
         <span className="text-[11px] tabular-nums text-muted-foreground">
-          {stepCount} step{stepCount === 1 ? '' : 's'}
+          {intl.formatMessage(
+            {
+              id: 'admin.automation.builder.stepCount',
+              defaultMessage: '{count, plural, one {# step} other {# steps}}',
+            },
+            { count: stepCount }
+          )}
         </span>
       </div>
       <div className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-3">

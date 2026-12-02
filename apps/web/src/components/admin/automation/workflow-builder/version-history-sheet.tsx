@@ -12,6 +12,7 @@
  * never touches status: a live/paused/draft workflow stays exactly as it
  * was before the restore.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -39,6 +40,7 @@ function VersionRow({
   selected: boolean
   onSelect: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <button
       type="button"
@@ -52,7 +54,11 @@ function VersionRow({
         <span className="truncate font-medium">{version.name}</span>
         {isCurrent && (
           <Badge size="sm" variant="outline" className="shrink-0">
-            Current
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.builder.current',
+              defaultMessage: 'Current',
+            })}{' '}
           </Badge>
         )}
       </div>
@@ -82,6 +88,7 @@ export function VersionHistorySheet({
    *  would otherwise silently discard them. */
   dirty: boolean
 }) {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -107,11 +114,22 @@ export function VersionHistorySheet({
       queryClient.invalidateQueries({ queryKey: workflowKeys.detail(workflowId) })
       queryClient.invalidateQueries({ queryKey: workflowKeys.versions(workflowId) })
       queryClient.invalidateQueries({ queryKey: workflowKeys.all() })
-      toast.success('Workflow restored')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.automation.builder.workflowRestored',
+          defaultMessage: 'Workflow restored',
+        })
+      )
       setConfirmOpen(false)
       onOpenChange(false)
     },
-    onError: () => toast.error('Could not restore this version. Try again.'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.automation.builder.couldNotRestoreThisVersionTryAgain',
+          defaultMessage: 'Could not restore this version. Try again.',
+        })
+      ),
   })
 
   const selected = versions?.find((v) => v.id === selectedVersionId) ?? null
@@ -123,19 +141,37 @@ export function VersionHistorySheet({
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="w-full gap-0 p-0 sm:max-w-2xl">
           <SheetHeader className="border-b">
-            <SheetTitle>Version history</SheetTitle>
+            <SheetTitle>
+              {intl.formatMessage({
+                id: 'admin.automation.builder.versionHistory',
+                defaultMessage: 'Version history',
+              })}
+            </SheetTitle>
             <p className="text-xs text-muted-foreground">
-              Saved states of this workflow, newest first.
+              {' '}
+              {intl.formatMessage({
+                id: 'admin.automation.builder.savedStatesOfThisWorkflowNewestFirst',
+                defaultMessage: 'Saved states of this workflow, newest first.',
+              })}{' '}
             </p>
           </SheetHeader>
 
           {isLoading ? (
-            <div className="p-4 text-sm text-muted-foreground">Loading…</div>
+            <div className="p-4 text-sm text-muted-foreground">
+              {intl.formatMessage({ id: 'widget.loading', defaultMessage: 'Loading…' })}
+            </div>
           ) : !versions || versions.length === 0 ? (
             <EmptyState
               icon={ClockIcon}
-              title="No versions yet"
-              description="A version is saved every time this workflow's trigger, settings, or steps meaningfully change."
+              title={intl.formatMessage({
+                id: 'admin.automation.builder.noVersionsYet',
+                defaultMessage: 'No versions yet',
+              })}
+              description={intl.formatMessage({
+                id: 'admin.automation.builder.aVersionIsSavedEveryTimeThisWorkflowsTriggerSe',
+                defaultMessage:
+                  "A version is saved every time this workflow's trigger, settings, or steps meaningfully change.",
+              })}
             />
           ) : (
             <div className="grid min-h-0 flex-1 grid-cols-2 divide-x">
@@ -153,25 +189,64 @@ export function VersionHistorySheet({
               <div className="flex min-h-0 flex-col overflow-y-auto p-3">
                 {selected ? (
                   <>
-                    <div className={cn('mb-2 px-1', MENU_LABEL)}>Version summary</div>
+                    <div className={cn('mb-2 px-1', MENU_LABEL)}>
+                      {intl.formatMessage({
+                        id: 'admin.automation.builder.versionSummary',
+                        defaultMessage: 'Version summary',
+                      })}
+                    </div>
                     <dl className="space-y-2 px-1 text-[13px]">
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Name</dt>
+                        <dt className="text-muted-foreground">
+                          {intl.formatMessage({
+                            id: 'admin.automation.builder.name',
+                            defaultMessage: 'Name',
+                          })}
+                        </dt>
                         <dd className="truncate font-medium">{selected.name}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Trigger</dt>
+                        <dt className="text-muted-foreground">
+                          {intl.formatMessage({
+                            id: 'admin.automation.inspector.trigger',
+                            defaultMessage: 'Trigger',
+                          })}
+                        </dt>
                         <dd className="truncate">{triggerLabel(selected.triggerType)}</dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Steps</dt>
+                        <dt className="text-muted-foreground">
+                          {intl.formatMessage({
+                            id: 'admin.automation.builder.steps',
+                            defaultMessage: 'Steps',
+                          })}
+                        </dt>
                         <dd>
-                          {selected.nodeCount} node{selected.nodeCount === 1 ? '' : 's'} ·{' '}
-                          {selected.edgeCount} connection{selected.edgeCount === 1 ? '' : 's'}
+                          {intl.formatMessage(
+                            {
+                              id: 'admin.automation.builder.nodeCount',
+                              defaultMessage: '{count, plural, one {# node} other {# nodes}}',
+                            },
+                            { count: selected.nodeCount }
+                          )}{' '}
+                          ·{' '}
+                          {intl.formatMessage(
+                            {
+                              id: 'admin.automation.builder.connectionCount',
+                              defaultMessage:
+                                '{count, plural, one {# connection} other {# connections}}',
+                            },
+                            { count: selected.edgeCount }
+                          )}
                         </dd>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <dt className="text-muted-foreground">Saved</dt>
+                        <dt className="text-muted-foreground">
+                          {intl.formatMessage({
+                            id: 'admin.automation.builder.saved',
+                            defaultMessage: 'Saved',
+                          })}
+                        </dt>
                         <dd>
                           <TimeAgo date={selected.createdAt} />
                         </dd>
@@ -185,17 +260,30 @@ export function VersionHistorySheet({
                         disabled={isNewest(selected.id) || dirty}
                         onClick={() => setConfirmOpen(true)}
                       >
-                        Restore this version
+                        {' '}
+                        {intl.formatMessage({
+                          id: 'admin.automation.builder.restoreThisVersion',
+                          defaultMessage: 'Restore this version',
+                        })}{' '}
                       </Button>
                       {dirty && (
                         <p className="mt-1.5 text-xs text-muted-foreground">
-                          Save or discard changes first.
+                          {' '}
+                          {intl.formatMessage({
+                            id: 'admin.automation.builder.saveOrDiscardChangesFirst',
+                            defaultMessage: 'Save or discard changes first.',
+                          })}{' '}
                         </p>
                       )}
                     </div>
                   </>
                 ) : (
-                  <div className="px-1 text-sm text-muted-foreground">Select a version.</div>
+                  <div className="px-1 text-sm text-muted-foreground">
+                    {intl.formatMessage({
+                      id: 'admin.automation.builder.selectAVersion',
+                      defaultMessage: 'Select a version.',
+                    })}
+                  </div>
                 )}
               </div>
             </div>
@@ -206,8 +294,15 @@ export function VersionHistorySheet({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title="Restore this version?"
-        description="The workflow's name, trigger, and steps will be replaced with this saved state. Its live/paused/draft status won't change, and this creates a new version too, so nothing is lost."
+        title={intl.formatMessage({
+          id: 'admin.automation.builder.restoreThisVersion2',
+          defaultMessage: 'Restore this version?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.automation.builder.theWorkflowsNameTriggerAndStepsWillBeReplacedW',
+          defaultMessage:
+            "The workflow's name, trigger, and steps will be replaced with this saved state. Its live/paused/draft status won't change, and this creates a new version too, so nothing is lost.",
+        })}
         confirmLabel="Restore"
         isPending={restoreMutation.isPending}
         onConfirm={() => {

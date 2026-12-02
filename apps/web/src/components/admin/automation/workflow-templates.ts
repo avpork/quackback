@@ -111,10 +111,22 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
             body: body('Choose the option that fits best:'),
             allowTyping: false,
             options: [
-              { key: 'product', label: 'Product question' },
-              { key: 'bug', label: 'Report a bug' },
-              { key: 'billing', label: 'Billing' },
-              { key: 'sales', label: 'Talk to sales' },
+              {
+                key: 'product',
+                label: 'Product question',
+                labelId: 'admin.automation.templates.productQuestion',
+              },
+              {
+                key: 'bug',
+                label: 'Report a bug',
+                labelId: 'admin.automation.templates.reportABug',
+              },
+              { key: 'billing', label: 'Billing', labelId: 'admin.automation.templates.billing' },
+              {
+                key: 'sales',
+                label: 'Talk to sales',
+                labelId: 'admin.automation.templates.talkToSales',
+              },
             ],
           },
           { id: 'quinn_answer', type: 'let_assistant_answer' },
@@ -835,16 +847,28 @@ export function templateGalleryChips(
     { kind: 'trigger', label: triggerLabel(template.payload.triggerType) },
   ]
   if (template.payload.class === 'customer_facing') {
-    chips.push({ kind: 'class', label: 'Customer facing' })
+    chips.push({
+      kind: 'class',
+      label: 'Customer facing',
+      labelId: 'automation.templates.cat.customerFacing',
+    })
   } else {
-    chips.push({ kind: 'class', label: 'Background' })
+    chips.push({ kind: 'class', label: 'Background', labelId: 'automation.workflows.background' })
   }
 
   if (templateNeedsQuinn(template) && !ctx.quinnOn) {
-    chips.push({ kind: 'prereq', label: 'Needs AI agent on' })
+    chips.push({
+      kind: 'prereq',
+      label: 'Needs AI agent on',
+      labelId: 'admin.automation.templates.needsAiAgentOn',
+    })
   }
   if (templateUsesOfficeHours(template)) {
-    chips.push({ kind: 'note', label: 'Uses office hours' })
+    chips.push({
+      kind: 'note',
+      label: 'Uses office hours',
+      labelId: 'admin.automation.templates.usesOfficeHours',
+    })
   }
 
   const tree = graphToTree(template.payload.graph)

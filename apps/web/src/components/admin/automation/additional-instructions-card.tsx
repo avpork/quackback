@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -19,7 +20,7 @@ const MAX_INSTRUCTIONS = 2_000
 const SAVE_DELAY_MS = 800
 
 export function AdditionalInstructionsCard() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const settingsQuery = useQuery(assistantQueries.settings())
   const updateVoice = useUpdateAssistantVoice()

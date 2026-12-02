@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { toast } from 'sonner'
 import {
   DndContext,
@@ -88,7 +89,7 @@ function ruleInput(rule: AssistantGuidanceRule): GuidanceRuleInput {
 }
 
 export function GuidanceRulesCard({ agent }: { agent: AssistantAgentKind }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const rulesQuery = useQuery(assistantQueries.guidanceRules())
   const statsQuery = useQuery(assistantQueries.guidanceRuleStats())
   const createRule = useCreateGuidanceRule()
@@ -462,7 +463,7 @@ function SortableGuidanceRow({
   onEdit: () => void
   onDelete: () => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: rule.id,
     disabled: reorderDisabled,
@@ -586,7 +587,7 @@ function GuidanceRuleDialog({
   charBudget: number
   onSave: (input: GuidanceRuleInput) => Promise<void>
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const errorSummaryRef = useRef<HTMLDivElement>(null)
   const [name, setName] = useState('')
   const [conditionMode, setConditionMode] = useState<'always' | 'conditional'>('always')

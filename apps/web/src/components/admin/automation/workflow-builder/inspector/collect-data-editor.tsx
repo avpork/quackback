@@ -8,6 +8,7 @@
  * change what the customer was asked — same "snapshot, not a live join"
  * rationale as WorkflowBlockAttributeOption's own doc comment.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useId } from 'react'
 import { Switch } from '@/components/ui/switch'
 import { SettingRow } from '@/components/admin/settings/setting-row'
@@ -28,6 +29,7 @@ export function CollectDataEditor({
   step: Extract<TreeStep, { kind: 'collect_data' }>
   onChange: (step: TreeStep) => void
 }) {
+  const intl = useOptionalIntl()
   const { attributes } = useWorkflowEntities()
   const requiredId = useId()
   // The type predicate (not just a boolean filter) narrows fieldType to
@@ -41,16 +43,30 @@ export function CollectDataEditor({
   return (
     <div className="space-y-3">
       <BlockBodyField
-        label="Prompt"
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.prompt',
+          defaultMessage: 'Prompt',
+        })}
         body={step.body}
         onChange={(body) => onChange({ ...step, body })}
-        placeholder="What's your order number?"
+        placeholder={intl.formatMessage({
+          id: 'admin.automation.inspector.whatsYourOrderNumber',
+          defaultMessage: "What's your order number?",
+        })}
       />
 
-      <Field label="Attribute">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.attribute',
+          defaultMessage: 'Attribute',
+        })}
+      >
         <EntitySelect
           value={step.attributeKey}
-          placeholder="Choose an attribute"
+          placeholder={intl.formatMessage({
+            id: 'admin.automation.inspector.chooseAnAttribute',
+            defaultMessage: 'Choose an attribute',
+          })}
           items={supported.map((d) => ({ id: d.key, name: d.label }))}
           onChange={(attributeKey) => {
             const def = supported.find((d) => d.key === attributeKey)
@@ -67,20 +83,35 @@ export function CollectDataEditor({
         />
         {step.attributeKey && !isNeedsSetupRef(step.attributeKey) && !selectedDef && (
           <p className="mt-1 text-[11px] text-warning">
-            This attribute no longer supports collect_data (its field type changed or it was
-            archived). Choose another.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.thisAttributeNoLongerSupportsCollectDataItsFie',
+              defaultMessage:
+                'This attribute no longer supports collect_data (its field type changed or it was archived). Choose another.',
+            })}{' '}
           </p>
         )}
         {supported.length === 0 && (
           <p className="mt-1 text-[11px] text-muted-foreground">
-            No text, number, select, or date attributes yet. Add one under Settings → Conversations.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.noTextNumberSelectOrDateAttributesYetAddOneUnd',
+              defaultMessage:
+                'No text, number, select, or date attributes yet. Add one under Settings → Conversations.',
+            })}{' '}
           </p>
         )}
       </Field>
 
       <SettingRow
-        label="Required"
-        description="The customer must answer to continue."
+        label={intl.formatMessage({
+          id: 'widget.home.form.fieldRequired',
+          defaultMessage: 'Required',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.automation.inspector.theCustomerMustAnswerToContinue',
+          defaultMessage: 'The customer must answer to continue.',
+        })}
         htmlFor={requiredId}
         className="py-2"
         control={

@@ -164,12 +164,19 @@ function AttachMemberButton({ companyId }: { companyId: CompanyId }) {
               >
                 <Avatar
                   src={person.image}
-                  name={person.name ?? 'User'}
+                  name={
+                    person.name ??
+                    intl.formatMessage({ id: 'admin.users.company.user', defaultMessage: 'User' })
+                  }
                   className="size-5 text-xs"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-foreground">
-                    {person.name ?? 'Unnamed'}
+                    {person.name ??
+                      intl.formatMessage({
+                        id: 'admin.users.company.unnamed',
+                        defaultMessage: 'Unnamed',
+                      })}
                   </span>
                   {person.email && (
                     <span className="block truncate text-muted-foreground">{person.email}</span>
@@ -240,7 +247,10 @@ function MembersSection({ companyId, canManage }: { companyId: CompanyId; canMan
             <div key={member.principalId} className="flex items-center gap-2.5 px-3 py-2">
               <Avatar
                 src={member.avatarUrl}
-                name={member.displayName ?? 'User'}
+                name={
+                  member.displayName ??
+                  intl.formatMessage({ id: 'admin.users.company.user', defaultMessage: 'User' })
+                }
                 className="size-7 text-xs"
               />
               <div className="min-w-0 flex-1">
@@ -249,10 +259,23 @@ function MembersSection({ companyId, canManage }: { companyId: CompanyId; canMan
                   search={{ selected: member.principalId }}
                   className="block truncate text-sm font-medium text-foreground hover:underline"
                 >
-                  {member.displayName ?? 'Unnamed'}
+                  {member.displayName ??
+                    intl.formatMessage({
+                      id: 'admin.users.company.unnamed',
+                      defaultMessage: 'Unnamed',
+                    })}
                 </Link>
                 <span className="block truncate text-xs text-muted-foreground">
-                  {member.email ?? (member.type === 'anonymous' ? 'Anonymous visitor' : 'No email')}
+                  {member.email ??
+                    (member.type === 'anonymous'
+                      ? intl.formatMessage({
+                          id: 'admin.users.company.anonymousVisitor',
+                          defaultMessage: 'Anonymous visitor',
+                        })
+                      : intl.formatMessage({
+                          id: 'admin.users.company.noEmail',
+                          defaultMessage: 'No email',
+                        }))}
                 </span>
               </div>
               {canManage && (
@@ -278,6 +301,7 @@ function MembersSection({ companyId, canManage }: { companyId: CompanyId; canMan
 }
 
 function ActivitySection({ companyId }: { companyId: CompanyId }) {
+  const intl = useOptionalIntl()
   const settings = useWorkspaceSettings()
   const flags = settings?.featureFlags as FeatureFlags | undefined
   const supportInboxEnabled = flags?.supportInbox ?? false
@@ -305,7 +329,9 @@ function ActivitySection({ companyId }: { companyId: CompanyId }) {
 
   return (
     <div className="border-t border-border/50 pt-4 space-y-4">
-      <h3 className="text-sm font-medium">Activity</h3>
+      <h3 className="text-sm font-medium">
+        {intl.formatMessage({ id: 'admin.users.company.activity', defaultMessage: 'Activity' })}
+      </h3>
 
       {/* Rollup counts */}
       <div className="grid grid-cols-2 gap-3">
@@ -313,7 +339,10 @@ function ActivitySection({ companyId }: { companyId: CompanyId }) {
           <div className="rounded-lg border border-border/50 bg-card p-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ChatBubbleLeftRightIcon className="h-3.5 w-3.5" />
-              Conversations
+              {intl.formatMessage({
+                id: 'admin.users.company.conversations',
+                defaultMessage: 'Conversations',
+              })}
             </div>
             <div className="mt-1 text-lg font-semibold tabular-nums">
               {counts?.conversations ?? '-'}
@@ -324,7 +353,7 @@ function ActivitySection({ companyId }: { companyId: CompanyId }) {
           <div className="rounded-lg border border-border/50 bg-card p-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <TicketIcon className="h-3.5 w-3.5" />
-              Tickets
+              {intl.formatMessage({ id: 'admin.users.company.tickets', defaultMessage: 'Tickets' })}
             </div>
             <div className="mt-1 text-lg font-semibold tabular-nums">{counts?.tickets ?? '-'}</div>
           </div>
@@ -335,13 +364,21 @@ function ActivitySection({ companyId }: { companyId: CompanyId }) {
       {supportInboxEnabled && recentConversations.length > 0 && (
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-xs font-medium text-muted-foreground">Recent conversations</h4>
+            <h4 className="text-xs font-medium text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.users.company.recentConversations',
+                defaultMessage: 'Recent conversations',
+              })}
+            </h4>
             <Link
               to="/admin/inbox"
               search={{ company: companyId }}
               className="text-xs font-medium text-primary hover:underline"
             >
-              View all
+              {intl.formatMessage({
+                id: 'admin.users.company.viewAll',
+                defaultMessage: 'View all',
+              })}
             </Link>
           </div>
           <div className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/50">
@@ -353,7 +390,12 @@ function ActivitySection({ companyId }: { companyId: CompanyId }) {
                 className="flex items-center gap-2 px-3 py-2 hover:bg-muted/40 transition-colors"
               >
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                  {c.subject ?? c.lastMessagePreview ?? 'Conversation'}
+                  {c.subject ??
+                    c.lastMessagePreview ??
+                    intl.formatMessage({
+                      id: 'admin.users.company.conversation',
+                      defaultMessage: 'Conversation',
+                    })}
                 </span>
                 <span
                   className={cn(
@@ -381,7 +423,12 @@ function ActivitySection({ companyId }: { companyId: CompanyId }) {
       {supportTicketsEnabled && (recentTickets ?? []).length > 0 && (
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-xs font-medium text-muted-foreground">Recent tickets</h4>
+            <h4 className="text-xs font-medium text-muted-foreground">
+              {intl.formatMessage({
+                id: 'admin.users.company.recentTickets',
+                defaultMessage: 'Recent tickets',
+              })}
+            </h4>
           </div>
           <div className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/50">
             {(recentTickets ?? []).map((t) => (
@@ -423,6 +470,7 @@ function CompanyAttributesPanel({
   company: CompanyDTO
   canManage: boolean
 }) {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const { data: definitions } = useCompanyAttributes()
   const values = company.customAttributes ?? {}
@@ -461,7 +509,15 @@ function CompanyAttributesPanel({
         if (def.type === 'number' || def.type === 'currency') {
           const num = Number(raw)
           if (Number.isNaN(num)) {
-            toast.error(`${def.label} must be a number`)
+            toast.error(
+              intl.formatMessage(
+                {
+                  id: 'admin.users.company.attributeNumber',
+                  defaultMessage: '{label} must be a number',
+                },
+                { label: def.label }
+              )
+            )
             setSaving(false)
             return
           }
@@ -475,9 +531,20 @@ function CompanyAttributesPanel({
       await updateCompanyFn({ data: { id: company.id, customAttributes: next } })
       await queryClient.invalidateQueries({ queryKey: companyKeys(company.id).detail })
       setDraft(null)
-      toast.success('Attributes updated')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.users.company.attributesUpdated',
+          defaultMessage: 'Attributes updated',
+        })
+      )
     } catch (error) {
-      toastError(error, 'Failed to update attributes')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.users.company.attributesUpdateFailed',
+          defaultMessage: 'Failed to update attributes',
+        })
+      )
     } finally {
       setSaving(false)
     }
@@ -486,7 +553,12 @@ function CompanyAttributesPanel({
   return (
     <div className="border-t border-border/50 pt-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-medium">Custom attributes</h3>
+        <h3 className="text-sm font-medium">
+          {intl.formatMessage({
+            id: 'admin.users.company.customAttributes',
+            defaultMessage: 'Custom attributes',
+          })}
+        </h3>
         {canManage &&
           defs.length > 0 &&
           (draft ? (
@@ -498,16 +570,21 @@ function CompanyAttributesPanel({
                 onClick={() => setDraft(null)}
                 disabled={saving}
               >
-                Cancel
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
               </Button>
               <Button size="sm" className="h-7 text-xs" onClick={save} disabled={saving}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving
+                  ? intl.formatMessage({
+                      id: 'admin.users.company.saving',
+                      defaultMessage: 'Saving…',
+                    })
+                  : intl.formatMessage({ id: 'common.save', defaultMessage: 'Save' })}
               </Button>
             </div>
           ) : (
             <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={startEditing}>
               <PencilIcon className="h-3 w-3 mr-1" />
-              Edit
+              {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
             </Button>
           ))}
       </div>
@@ -528,9 +605,24 @@ function CompanyAttributesPanel({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="unset">Not set</SelectItem>
-                    <SelectItem value="true">True</SelectItem>
-                    <SelectItem value="false">False</SelectItem>
+                    <SelectItem value="unset">
+                      {intl.formatMessage({
+                        id: 'admin.users.company.notSet',
+                        defaultMessage: 'Not set',
+                      })}
+                    </SelectItem>
+                    <SelectItem value="true">
+                      {intl.formatMessage({
+                        id: 'admin.users.company.true',
+                        defaultMessage: 'True',
+                      })}
+                    </SelectItem>
+                    <SelectItem value="false">
+                      {intl.formatMessage({
+                        id: 'admin.users.company.false',
+                        defaultMessage: 'False',
+                      })}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               ) : (
@@ -538,7 +630,14 @@ function CompanyAttributesPanel({
                   value={draft[def.key] ?? ''}
                   onChange={(e) => setDraft({ ...draft, [def.key]: e.target.value })}
                   type={def.type === 'number' || def.type === 'currency' ? 'number' : 'text'}
-                  placeholder={def.type === 'date' ? 'YYYY-MM-DD' : 'Not set'}
+                  placeholder={
+                    def.type === 'date'
+                      ? 'YYYY-MM-DD'
+                      : intl.formatMessage({
+                          id: 'admin.users.company.notSet',
+                          defaultMessage: 'Not set',
+                        })
+                  }
                   className="h-8 text-sm"
                 />
               )}
@@ -555,7 +654,12 @@ function CompanyAttributesPanel({
                   valueAsString(def.key)
                 )
               ) : (
-                <span className="text-muted-foreground/60">Not set</span>
+                <span className="text-muted-foreground/60">
+                  {intl.formatMessage({
+                    id: 'admin.users.company.notSet',
+                    defaultMessage: 'Not set',
+                  })}
+                </span>
               )}
             </FieldRow>
           )
@@ -577,6 +681,7 @@ interface CompanyDetailProps {
 }
 
 export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailProps) {
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const keys = companyKeys(companyId)
   const { data: company, isLoading } = useQuery({
@@ -601,13 +706,23 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
     if (!company || !draft) return
     const name = editName.trim()
     if (!name) {
-      toast.error('Company name is required')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.users.company.nameRequired',
+          defaultMessage: 'Company name is required',
+        })
+      )
       return
     }
     const spend = draft.monthlySpend.trim()
     const mrrCents = spend === '' ? null : Math.round(Number(spend) * 100)
     if (mrrCents != null && Number.isNaN(mrrCents)) {
-      toast.error('Monthly spend must be a number')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.users.company.spendNumber',
+          defaultMessage: 'Monthly spend must be a number',
+        })
+      )
       return
     }
     setSaving(true)
@@ -631,9 +746,20 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
         queryClient.invalidateQueries({ queryKey: ['admin', 'company', 'for-principal'] }),
       ])
       setIsEditing(false)
-      toast.success('Company updated')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.users.company.companyUpdated',
+          defaultMessage: 'Company updated',
+        })
+      )
     } catch (error) {
-      toastError(error, 'Failed to update company')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.users.company.updateFailed',
+          defaultMessage: 'Failed to update company',
+        })
+      )
     } finally {
       setSaving(false)
     }
@@ -644,10 +770,21 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
     try {
       await deleteCompanyFn({ data: { id: company.id } })
       await queryClient.invalidateQueries({ queryKey: ['admin', 'companies'] })
-      toast.success('Company deleted')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.users.company.companyDeleted',
+          defaultMessage: 'Company deleted',
+        })
+      )
       onClose()
     } catch (error) {
-      toastError(error, 'Failed to delete company')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.users.company.deleteFailed',
+          defaultMessage: 'Failed to delete company',
+        })
+      )
     }
   }
 
@@ -655,7 +792,10 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
     <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm px-3 py-2.5">
       <Button variant="ghost" size="sm" onClick={onClose}>
         <ArrowLeftIcon className="h-4 w-4 mr-1.5" />
-        Back to companies
+        {intl.formatMessage({
+          id: 'admin.users.company.backToCompanies',
+          defaultMessage: 'Back to companies',
+        })}
       </Button>
     </div>
   )
@@ -700,7 +840,16 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
             )}
             <p className="mt-0.5 flex items-center gap-2 text-sm text-muted-foreground">
               <span className="min-w-0 truncate">
-                {company.domain ?? 'No domain'} · Created{' '}
+                {company.domain ??
+                  intl.formatMessage({
+                    id: 'admin.users.company.noDomain',
+                    defaultMessage: 'No domain',
+                  })}{' '}
+                ·{' '}
+                {intl.formatMessage({
+                  id: 'admin.users.company.created',
+                  defaultMessage: 'Created',
+                })}{' '}
                 <TimeAgo date={new Date(company.createdAt)} locale="en" />
               </span>
               <SourceBadge source={company.source} />
@@ -710,7 +859,7 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
             <div className="flex shrink-0 items-center gap-1">
               <Button variant="ghost" size="sm" className="h-8 px-2" onClick={startEditing}>
                 <PencilIcon className="h-3.5 w-3.5 mr-1" />
-                Edit
+                {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
               </Button>
               <Button
                 variant="ghost"
@@ -731,10 +880,15 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
                 onClick={() => setIsEditing(false)}
                 disabled={saving}
               >
-                Cancel
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
               </Button>
               <Button size="sm" className="h-8" onClick={saveEdits} disabled={saving}>
-                {saving ? 'Saving…' : 'Save'}
+                {saving
+                  ? intl.formatMessage({
+                      id: 'admin.users.company.saving',
+                      defaultMessage: 'Saving…',
+                    })
+                  : intl.formatMessage({ id: 'common.save', defaultMessage: 'Save' })}
               </Button>
             </div>
           )}
@@ -746,21 +900,68 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
             <div className="space-y-3 py-2">
               {(
                 [
-                  { key: 'domain', label: 'Email domain', placeholder: 'acme.com' },
-                  { key: 'externalId', label: 'External ID', placeholder: 'crm-123' },
-                  { key: 'plan', label: 'Plan', placeholder: 'Scale' },
-                  { key: 'monthlySpend', label: 'Monthly spend (USD)', placeholder: '499' },
-                  { key: 'size', label: 'Size', placeholder: '11-50' },
-                  { key: 'website', label: 'Website', placeholder: 'https://acme.com' },
-                  { key: 'industry', label: 'Industry', placeholder: 'SaaS' },
+                  {
+                    key: 'domain',
+                    labelId: 'admin.users.company.field.emailDomain',
+                    label: 'Email domain',
+                    placeholderId: 'admin.users.company.field.emailDomainPlaceholder',
+                    placeholder: 'acme.com',
+                  },
+                  {
+                    key: 'externalId',
+                    labelId: 'admin.users.company.field.externalId',
+                    label: 'External ID',
+                    placeholderId: 'admin.users.company.field.externalIdPlaceholder',
+                    placeholder: 'crm-123',
+                  },
+                  {
+                    key: 'plan',
+                    labelId: 'admin.users.company.field.plan',
+                    label: 'Plan',
+                    placeholderId: 'admin.users.company.field.planPlaceholder',
+                    placeholder: 'Scale',
+                  },
+                  {
+                    key: 'monthlySpend',
+                    labelId: 'admin.users.company.field.monthlySpend',
+                    label: 'Monthly spend (USD)',
+                    placeholderId: 'admin.users.company.field.monthlySpendPlaceholder',
+                    placeholder: '499',
+                  },
+                  {
+                    key: 'size',
+                    labelId: 'admin.users.company.field.size',
+                    label: 'Size',
+                    placeholderId: 'admin.users.company.field.sizePlaceholder',
+                    placeholder: '11-50',
+                  },
+                  {
+                    key: 'website',
+                    labelId: 'admin.users.company.field.website',
+                    label: 'Website',
+                    placeholderId: 'admin.users.company.field.websitePlaceholder',
+                    placeholder: 'https://acme.com',
+                  },
+                  {
+                    key: 'industry',
+                    labelId: 'admin.users.company.field.industry',
+                    label: 'Industry',
+                    placeholderId: 'admin.users.company.field.industryPlaceholder',
+                    placeholder: 'SaaS',
+                  },
                 ] as const
               ).map((field) => (
                 <div key={field.key} className="flex items-center gap-3">
-                  <span className="w-36 shrink-0 text-xs text-muted-foreground">{field.label}</span>
+                  <span className="w-36 shrink-0 text-xs text-muted-foreground">
+                    {intl.formatMessage({ id: field.labelId, defaultMessage: field.label })}
+                  </span>
                   <Input
                     value={draft[field.key]}
                     onChange={(e) => setDraft({ ...draft, [field.key]: e.target.value })}
-                    placeholder={field.placeholder}
+                    placeholder={intl.formatMessage({
+                      id: field.placeholderId,
+                      defaultMessage: field.placeholder,
+                    })}
                     type={field.key === 'monthlySpend' ? 'number' : 'text'}
                     className="h-8 text-sm"
                   />
@@ -769,21 +970,88 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
             </div>
           ) : (
             <>
-              <FieldRow label="Plan">
-                {company.plan ?? <span className="text-muted-foreground/60">Not set</span>}
+              <FieldRow
+                label={intl.formatMessage({
+                  id: 'admin.users.company.field.plan',
+                  defaultMessage: 'Plan',
+                })}
+              >
+                {company.plan ?? (
+                  <span className="text-muted-foreground/60">
+                    {intl.formatMessage({
+                      id: 'admin.users.company.notSet',
+                      defaultMessage: 'Not set',
+                    })}
+                  </span>
+                )}
               </FieldRow>
-              <FieldRow label="Monthly spend">{formatMonthlySpend(company.mrrCents)}</FieldRow>
-              <FieldRow label="Size">
-                {company.size ?? <span className="text-muted-foreground/60">Not set</span>}
+              <FieldRow
+                label={intl.formatMessage({
+                  id: 'admin.users.company.field.monthlySpendShort',
+                  defaultMessage: 'Monthly spend',
+                })}
+              >
+                {formatMonthlySpend(company.mrrCents)}
               </FieldRow>
-              <FieldRow label="Website">
-                {company.website ?? <span className="text-muted-foreground/60">Not set</span>}
+              <FieldRow
+                label={intl.formatMessage({
+                  id: 'admin.users.company.field.size',
+                  defaultMessage: 'Size',
+                })}
+              >
+                {company.size ?? (
+                  <span className="text-muted-foreground/60">
+                    {intl.formatMessage({
+                      id: 'admin.users.company.notSet',
+                      defaultMessage: 'Not set',
+                    })}
+                  </span>
+                )}
               </FieldRow>
-              <FieldRow label="Industry">
-                {company.industry ?? <span className="text-muted-foreground/60">Not set</span>}
+              <FieldRow
+                label={intl.formatMessage({
+                  id: 'admin.users.company.field.website',
+                  defaultMessage: 'Website',
+                })}
+              >
+                {company.website ?? (
+                  <span className="text-muted-foreground/60">
+                    {intl.formatMessage({
+                      id: 'admin.users.company.notSet',
+                      defaultMessage: 'Not set',
+                    })}
+                  </span>
+                )}
               </FieldRow>
-              <FieldRow label="External ID">
-                {company.externalId ?? <span className="text-muted-foreground/60">Not set</span>}
+              <FieldRow
+                label={intl.formatMessage({
+                  id: 'admin.users.company.field.industry',
+                  defaultMessage: 'Industry',
+                })}
+              >
+                {company.industry ?? (
+                  <span className="text-muted-foreground/60">
+                    {intl.formatMessage({
+                      id: 'admin.users.company.notSet',
+                      defaultMessage: 'Not set',
+                    })}
+                  </span>
+                )}
+              </FieldRow>
+              <FieldRow
+                label={intl.formatMessage({
+                  id: 'admin.users.company.field.externalId',
+                  defaultMessage: 'External ID',
+                })}
+              >
+                {company.externalId ?? (
+                  <span className="text-muted-foreground/60">
+                    {intl.formatMessage({
+                      id: 'admin.users.company.notSet',
+                      defaultMessage: 'Not set',
+                    })}
+                  </span>
+                )}
               </FieldRow>
             </>
           )}
@@ -802,9 +1070,15 @@ export function CompanyDetail({ companyId, onClose, canManage }: CompanyDetailPr
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete "${company.name}"?`}
-        description="Users linked to this company will be detached. This cannot be undone."
-        confirmLabel="Delete"
+        title={intl.formatMessage(
+          { id: 'admin.users.company.delete.title', defaultMessage: 'Delete "{name}"?' },
+          { name: company.name }
+        )}
+        description={intl.formatMessage({
+          id: 'admin.users.company.delete.description',
+          defaultMessage: 'Users linked to this company will be detached. This cannot be undone.',
+        })}
+        confirmLabel={intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
         variant="destructive"
         onConfirm={handleDelete}
       />

@@ -131,7 +131,7 @@ export function RoleEditor(props: RoleEditorProps) {
           {
             id: 'admin.team.roleEditor.stagedDropped',
             defaultMessage:
-              "{count, plural, one {# permission} other {# permissions}} you don't hold {count, plural, one {was} other {were}} left off.",
+              "{count, plural, one {# permission you don't hold was left off} other {# permissions you don't hold were left off}}.",
           },
           { count: dropped }
         )
@@ -150,14 +150,14 @@ export function RoleEditor(props: RoleEditorProps) {
       const dropped = next.permissionKeys.filter((k) => !held.has(k as PermissionKey)).length
       if (dropped > 0) {
         toast.info(
-          intl.formatMessage(
-            {
-              id: 'admin.team.roleEditor.stagedDropped',
-              defaultMessage:
-                "{count, plural, one {# permission} other {# permissions}} you don't hold {count, plural, one {was} other {were}} left off.",
-            },
-            { count: dropped }
-          )
+        intl.formatMessage(
+          {
+            id: 'admin.team.roleEditor.stagedDropped',
+            defaultMessage:
+              "{count, plural, one {# permission you don't hold was left off} other {# permissions you don't hold were left off}}.",
+          },
+          { count: dropped }
+        )
         )
       }
     }

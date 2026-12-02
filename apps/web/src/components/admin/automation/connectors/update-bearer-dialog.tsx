@@ -1,5 +1,6 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
-import { useIntl } from 'react-intl'
+
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,7 +27,7 @@ export function UpdateBearerDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const update = useUpdateConnector()
   const refresh = useRefreshConnector()
   const [token, setToken] = useState('')
@@ -43,7 +44,13 @@ export function UpdateBearerDialog({
       {
         onSuccess: () => {
           refresh.mutate(connectorId, {
-            onError: () => toast.error('Could not refresh tools'),
+            onError: () =>
+              toast.error(
+                intl.formatMessage({
+                  id: 'admin.automation.connectors.couldNotRefreshTools',
+                  defaultMessage: 'Could not refresh tools',
+                })
+              ),
           })
           toast.success(
             intl.formatMessage({
@@ -53,7 +60,13 @@ export function UpdateBearerDialog({
           )
           close()
         },
-        onError: () => toast.error('Could not update the token'),
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.automation.connectors.couldNotUpdateTheToken',
+              defaultMessage: 'Could not update the token',
+            })
+          ),
       }
     )
   }

@@ -7,6 +7,7 @@
  * status the next update posts as. This replaces the old status dropdown
  * buried in the "Post update" form, which hid resolving behind a select.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { CheckIcon } from '@heroicons/react/24/solid'
 import { cn } from '@/lib/shared/utils'
 import {
@@ -50,6 +51,7 @@ export function StatusLifecycleStepper({
   disabled,
   canReopen = true,
 }: StatusLifecycleStepperProps) {
+  const intl = useOptionalIntl()
   const stages = lifecycleValuesForKind(kind)
   const currentIndex = stages.indexOf(current)
   const closed = !canReopen && isTerminalLifecycle(current)
@@ -57,7 +59,14 @@ export function StatusLifecycleStepper({
   const reopening = isTerminalLifecycle(current) && stages.indexOf(target) < currentIndex
 
   return (
-    <div className="flex items-start" role="radiogroup" aria-label="Lifecycle stage">
+    <div
+      className="flex items-start"
+      role="radiogroup"
+      aria-label={intl.formatMessage({
+        id: 'admin.status.lifecycle.lifecycleStage',
+        defaultMessage: 'Lifecycle stage',
+      })}
+    >
       {stages.map((stage, i) => {
         const isDone = i < currentIndex
         const isCurrent = i === currentIndex

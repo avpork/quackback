@@ -6,6 +6,7 @@
  * attributes client-side (writing a raw reply into a number/select/date slot
  * would never validate at the attribute writer).
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useWorkflowEntities } from '../entities'
 import { BlockBodyField } from './block-body-field'
 import { EntitySelect, Field } from './shared'
@@ -18,34 +19,58 @@ export function CollectReplyEditor({
   step: Extract<TreeStep, { kind: 'collect_reply' }>
   onChange: (step: TreeStep) => void
 }) {
+  const intl = useOptionalIntl()
   const { attributes } = useWorkflowEntities()
   const textAttributes = attributes.filter((d) => d.fieldType === 'text')
 
   return (
     <div className="space-y-3">
       <BlockBodyField
-        label="Prompt"
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.prompt',
+          defaultMessage: 'Prompt',
+        })}
         body={step.body}
         onChange={(body) => onChange({ ...step, body })}
-        placeholder="Anything else we should know?"
+        placeholder={intl.formatMessage({
+          id: 'admin.automation.inspector.anythingElseWeShouldKnow',
+          defaultMessage: 'Anything else we should know?',
+        })}
       />
 
-      <Field label="Save reply to">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.saveReplyTo',
+          defaultMessage: 'Save reply to',
+        })}
+      >
         <EntitySelect
           value={step.attributeKey}
-          placeholder="Choose a text attribute"
+          placeholder={intl.formatMessage({
+            id: 'admin.automation.inspector.chooseATextAttribute',
+            defaultMessage: 'Choose a text attribute',
+          })}
           items={textAttributes.map((d) => ({ id: d.key, name: d.label }))}
           onChange={(attributeKey) => onChange({ ...step, attributeKey })}
         />
         {textAttributes.length === 0 && (
           <p className="mt-1 text-[11px] text-muted-foreground">
-            No text attributes yet. Add one under Settings → Conversations.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.noTextAttributesYetAddOneUnderSettingsConversa',
+              defaultMessage: 'No text attributes yet. Add one under Settings → Conversations.',
+            })}{' '}
           </p>
         )}
       </Field>
 
       <p className="text-xs text-muted-foreground">
-        Leaves the composer enabled; any reply that doesn&rsquo;t match resumes as an interrupt.
+        {' '}
+        {intl.formatMessage({
+          id: 'admin.automation.inspector.leavesTheComposerEnabledAnyReplyThatDoesntMatc',
+          defaultMessage:
+            'Leaves the composer enabled; any reply that doesn’t match resumes as an interrupt.',
+        })}{' '}
       </p>
     </div>
   )

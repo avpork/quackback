@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { toast } from 'sonner'
 import { ArrowPathIcon, PhotoIcon } from '@heroicons/react/24/solid'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
@@ -33,7 +34,7 @@ function identityEquals(a: AssistantIdentity | null, b: AssistantIdentity | null
 }
 
 export function AssistantIdentityCard() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const settingsQuery = useQuery(assistantQueries.settings())
   const updateIdentity = useUpdateAssistantIdentity()
@@ -138,11 +139,21 @@ export function AssistantIdentityCard() {
     const file = event.target.files?.[0]
     if (!file) return
     if (!ALLOWED_AVATAR_TYPES.includes(file.type)) {
-      toast.error('Invalid file type. Allowed: JPEG, PNG, GIF, WebP')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.invalidType',
+          defaultMessage: 'Invalid file type. Allowed: JPEG, PNG, GIF, WebP',
+        })
+      )
       return
     }
     if (file.size > MAX_AVATAR_BYTES) {
-      toast.error('File too large. Maximum size is 5MB')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.settings.security.identityProviders.logo.tooLarge',
+          defaultMessage: 'File too large. Maximum size is 5MB',
+        })
+      )
       return
     }
     setCropImageSrc(URL.createObjectURL(file))
@@ -174,7 +185,13 @@ export function AssistantIdentityCard() {
       editKind.current = 'avatar'
       setDraft((current) => (current ? { ...current, avatarUrl: publicUrl } : current))
     } catch (error) {
-      toastError(error, 'Failed to upload image')
+      toastError(
+        error,
+        intl.formatMessage({
+          id: 'admin.automation.identity.failedToUploadImage',
+          defaultMessage: 'Failed to upload image',
+        })
+      )
     } finally {
       setUploading(false)
     }

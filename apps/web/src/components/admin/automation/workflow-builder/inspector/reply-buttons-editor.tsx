@@ -8,6 +8,7 @@
  * mechanics a branch path uses — see workflow-graph.ts's stepPaths), so
  * renaming a button's label never touches its key/routing.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useId } from 'react'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
@@ -34,6 +35,7 @@ export function ReplyButtonsEditor({
   step: Extract<TreeStep, { kind: 'reply_buttons' }>
   onChange: (step: TreeStep) => void
 }) {
+  const intl = useOptionalIntl()
   const typingId = useId()
   const updatePath = (i: number, path: KeyedPath) =>
     onChange({ ...step, paths: step.paths.map((p, j) => (j === i ? path : p)) })
@@ -59,13 +61,24 @@ export function ReplyButtonsEditor({
   return (
     <div className="space-y-3">
       <BlockBodyField
-        label="Prompt"
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.prompt',
+          defaultMessage: 'Prompt',
+        })}
         body={step.body}
         onChange={(body) => onChange({ ...step, body })}
-        placeholder="How can we help?"
+        placeholder={intl.formatMessage({
+          id: 'widget.launcher.subtitle',
+          defaultMessage: 'How can we help?',
+        })}
       />
 
-      <Field label="Buttons">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.buttons',
+          defaultMessage: 'Buttons',
+        })}
+      >
         <div className="space-y-1.5">
           {step.paths.map((path, i) => {
             return (
@@ -73,7 +86,10 @@ export function ReplyButtonsEditor({
                 <div className="flex flex-col">
                   <button
                     type="button"
-                    aria-label="Move button up"
+                    aria-label={intl.formatMessage({
+                      id: 'admin.automation.inspector.moveButtonUp',
+                      defaultMessage: 'Move button up',
+                    })}
                     disabled={i === 0}
                     onClick={() => movePath(i, -1)}
                     className="text-muted-foreground hover:text-foreground disabled:opacity-30"
@@ -82,7 +98,10 @@ export function ReplyButtonsEditor({
                   </button>
                   <button
                     type="button"
-                    aria-label="Move button down"
+                    aria-label={intl.formatMessage({
+                      id: 'admin.automation.inspector.moveButtonDown',
+                      defaultMessage: 'Move button down',
+                    })}
                     disabled={i === step.paths.length - 1}
                     onClick={() => movePath(i, 1)}
                     className="text-muted-foreground hover:text-foreground disabled:opacity-30"
@@ -103,7 +122,8 @@ export function ReplyButtonsEditor({
                   className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                   onClick={() => requestRemove(path)}
                 >
-                  Remove
+                  {' '}
+                  {intl.formatMessage({ id: 'ui.remove', defaultMessage: 'Remove' })}{' '}
                 </Button>
               </div>
             )
@@ -116,25 +136,44 @@ export function ReplyButtonsEditor({
           className="h-7 px-2 text-xs"
           onClick={addButton}
         >
-          <PlusIcon className="size-3.5" /> Add button
+          <PlusIcon className="size-3.5" />{' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.addButton',
+            defaultMessage: 'Add button',
+          })}{' '}
         </Button>
         {step.paths.length > BUTTON_SOFT_CAP && (
           <p className="text-xs text-warning">
-            {step.paths.length} buttons is a lot to scan at once. Most journeys read best with 2 to
-            6.
+            {intl.formatMessage(
+              {
+                id: 'admin.automation.inspector.buttonSoftCapWarning',
+                defaultMessage:
+                  '{count} buttons is a lot to scan at once. Most journeys read best with 2 to 6.',
+              },
+              { count: step.paths.length }
+            )}
           </p>
         )}
       </Field>
 
       <SettingRow
-        label="Let customer type instead"
-        description="When off, the composer disables until a button is tapped."
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.letCustomerTypeInstead',
+          defaultMessage: 'Let customer type instead',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.automation.inspector.whenOffTheComposerDisablesUntilAButtonIsTapped',
+          defaultMessage: 'When off, the composer disables until a button is tapped.',
+        })}
         htmlFor={typingId}
         className="py-2"
         control={
           <Switch
             id={typingId}
-            aria-label="Let customer type instead"
+            aria-label={intl.formatMessage({
+              id: 'admin.automation.inspector.letCustomerTypeInstead',
+              defaultMessage: 'Let customer type instead',
+            })}
             checked={step.allowTyping}
             onCheckedChange={(allowTyping) => onChange({ ...step, allowTyping })}
           />

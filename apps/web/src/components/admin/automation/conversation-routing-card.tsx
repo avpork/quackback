@@ -4,7 +4,8 @@
  * Support lead preset holds it), so a viewer without it sees no card and
  * reads nothing.
  */
-import { useIntl } from 'react-intl'
+
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useQuery } from '@tanstack/react-query'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
@@ -21,7 +22,7 @@ export function ConversationRoutingCard() {
 }
 
 function ConversationRoutingSwitch() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const query = useQuery(settingsQueries.conversationRouting())
   const update = useUpdateConversationRouting()
   const enabled = update.isPending ? update.variables : (query.data?.enabled ?? false)

@@ -5,6 +5,7 @@
  * home (inspector panel instead of a popover) and the entity source (the
  * shared WorkflowEntitiesProvider instead of a canvas-local context) differ.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -24,6 +25,7 @@ import { MAX_CONVERSATION_MESSAGE_LENGTH } from '@/lib/shared/conversation/types
 import { useWorkflowEntities } from '../entities'
 import { Field, EntitySelect, DurationInput } from './shared'
 import {
+  ACTION_LABEL_IDS,
   ACTION_LABELS,
   ACTION_TYPES,
   PRIORITIES,
@@ -59,6 +61,7 @@ export function ActionEditor({
   action: GraphAction
   onChange: (action: GraphAction) => void
 }) {
+  const intl = useOptionalIntl()
   const { members, teams, tags, slaPolicies, ticketStatuses, ticketTypes, attributes } =
     useWorkflowEntities()
 
@@ -73,7 +76,12 @@ export function ActionEditor({
 
   return (
     <div className="space-y-3">
-      <Field label="Action">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.action',
+          defaultMessage: 'Action',
+        })}
+      >
         <Select
           value={action.type}
           onValueChange={(v) => v !== action.type && onChange(defaultAction(v as ActionType))}
@@ -84,7 +92,7 @@ export function ActionEditor({
           <SelectContent>
             {ACTION_TYPES.map((t) => (
               <SelectItem key={t} value={t}>
-                {ACTION_LABELS[t]}
+                {intl.formatMessage({ id: ACTION_LABEL_IDS[t], defaultMessage: ACTION_LABELS[t] })}
               </SelectItem>
             ))}
           </SelectContent>
@@ -92,10 +100,15 @@ export function ActionEditor({
       </Field>
 
       {action.type === 'assign_agent' && (
-        <Field label="Teammate">
+        <Field
+          label={intl.formatMessage({ id: 'apiKeys.column.teammate', defaultMessage: 'Teammate' })}
+        >
           <EntitySelect
             value={action.principalId}
-            placeholder="Choose teammate"
+            placeholder={intl.formatMessage({
+              id: 'admin.automation.inspector.chooseTeammate',
+              defaultMessage: 'Choose teammate',
+            })}
             items={members}
             onChange={(principalId) => onChange({ ...action, principalId })}
           />
@@ -103,10 +116,18 @@ export function ActionEditor({
       )}
 
       {action.type === 'assign_team' && (
-        <Field label="Team">
+        <Field
+          label={intl.formatMessage({
+            id: 'widget.postDetail.teamAuthorFallback',
+            defaultMessage: 'Team',
+          })}
+        >
           <EntitySelect
             value={action.teamId}
-            placeholder="Choose team"
+            placeholder={intl.formatMessage({
+              id: 'admin.automation.inspector.chooseTeam',
+              defaultMessage: 'Choose team',
+            })}
             items={teams}
             onChange={(teamId) => onChange({ ...action, teamId })}
           />
@@ -114,10 +135,18 @@ export function ActionEditor({
       )}
 
       {(action.type === 'add_tag' || action.type === 'remove_tag') && (
-        <Field label="Tag">
+        <Field
+          label={intl.formatMessage({
+            id: 'portal.roadmap.filter.category.tag',
+            defaultMessage: 'Tag',
+          })}
+        >
           <EntitySelect
             value={action.tagId}
-            placeholder="Choose tag"
+            placeholder={intl.formatMessage({
+              id: 'admin.automation.inspector.chooseTag',
+              defaultMessage: 'Choose tag',
+            })}
             items={tags}
             onChange={(tagId) => onChange({ ...action, tagId })}
           />
@@ -125,7 +154,12 @@ export function ActionEditor({
       )}
 
       {action.type === 'set_priority' && (
-        <Field label="Priority">
+        <Field
+          label={intl.formatMessage({
+            id: 'automation.agent.guidance.priorityLabel',
+            defaultMessage: 'Priority',
+          })}
+        >
           <Select
             value={action.priority}
             onValueChange={(priority) =>
@@ -148,7 +182,12 @@ export function ActionEditor({
 
       {action.type === 'snooze' && (
         <>
-          <Field label="Snooze">
+          <Field
+            label={intl.formatMessage({
+              id: 'admin.automation.inspector.snooze',
+              defaultMessage: 'Snooze',
+            })}
+          >
             <Select
               value={snoozeMode(action)}
               onValueChange={(v) => setSnoozeMode(v as SnoozeMode)}
@@ -157,14 +196,34 @@ export function ActionEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="reply">Until they reply</SelectItem>
-                <SelectItem value="duration">For a duration</SelectItem>
-                <SelectItem value="datetime">Until a date &amp; time</SelectItem>
+                <SelectItem value="reply">
+                  {intl.formatMessage({
+                    id: 'admin.automation.inspector.untilTheyReply',
+                    defaultMessage: 'Until they reply',
+                  })}
+                </SelectItem>
+                <SelectItem value="duration">
+                  {intl.formatMessage({
+                    id: 'admin.automation.inspector.forADuration',
+                    defaultMessage: 'For a duration',
+                  })}
+                </SelectItem>
+                <SelectItem value="datetime">
+                  {intl.formatMessage({
+                    id: 'admin.automation.inspector.untilADateTime',
+                    defaultMessage: 'Until a date & time',
+                  })}
+                </SelectItem>
               </SelectContent>
             </Select>
           </Field>
           {'seconds' in action && (
-            <Field label="Duration">
+            <Field
+              label={intl.formatMessage({
+                id: 'admin.automation.inspector.duration',
+                defaultMessage: 'Duration',
+              })}
+            >
               <DurationInput
                 seconds={action.seconds}
                 onChange={(seconds) => onChange({ type: 'snooze', seconds })}
@@ -183,7 +242,12 @@ export function ActionEditor({
 
       {action.type === 'apply_sla' && (
         <>
-          <Field label="Apply to">
+          <Field
+            label={intl.formatMessage({
+              id: 'admin.automation.inspector.applyTo',
+              defaultMessage: 'Apply to',
+            })}
+          >
             {/* Ticket-anchored TTR (support platform §4.6): 'ticket' stamps
                 the policy's time-to-resolve clock onto the conversation's
                 linked customer ticket instead of the conversation clocks.
@@ -198,18 +262,37 @@ export function ActionEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="conversation">Conversation</SelectItem>
-                <SelectItem value="ticket">Linked ticket (time to resolve)</SelectItem>
+                <SelectItem value="conversation">
+                  {intl.formatMessage({
+                    id: 'portal.support.untitled',
+                    defaultMessage: 'Conversation',
+                  })}
+                </SelectItem>
+                <SelectItem value="ticket">
+                  {intl.formatMessage({
+                    id: 'admin.automation.inspector.linkedTicketTimeToResolve',
+                    defaultMessage: 'Linked ticket (time to resolve)',
+                  })}
+                </SelectItem>
               </SelectContent>
             </Select>
             {(action.target ?? 'conversation') === 'ticket' && (
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Applies to the conversation&apos;s linked customer ticket. No linked ticket, or a
-                policy with no time-to-resolve target, does nothing.
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.automation.inspector.appliesToTheConversationsLinkedCustomerTicketN',
+                  defaultMessage:
+                    "Applies to the conversation's linked customer ticket. No linked ticket, or a policy with no time-to-resolve target, does nothing.",
+                })}{' '}
               </p>
             )}
           </Field>
-          <Field label="SLA policy">
+          <Field
+            label={intl.formatMessage({
+              id: 'admin.automation.inspector.slaPolicy',
+              defaultMessage: 'SLA policy',
+            })}
+          >
             {/* Template needs-setup placeholders read as unset (show the
               placeholder text), unlike a real-but-unresolved stored id. */}
             <Select
@@ -217,7 +300,12 @@ export function ActionEditor({
               onValueChange={(policyId) => onChange({ ...action, policyId })}
             >
               <SelectTrigger size="sm" className="w-full">
-                <SelectValue placeholder="Choose SLA policy" />
+                <SelectValue
+                  placeholder={intl.formatMessage({
+                    id: 'admin.automation.inspector.chooseSlaPolicy',
+                    defaultMessage: 'Choose SLA policy',
+                  })}
+                />
               </SelectTrigger>
               <SelectContent>
                 {slaPolicies.map((p) => (
@@ -229,7 +317,13 @@ export function ActionEditor({
                             policies that don't set one (they no-op there). */}
                         {(action.target ?? 'conversation') === 'ticket' &&
                           !p.hasTimeToResolveTarget && (
-                            <span className="text-muted-foreground"> (no resolve target)</span>
+                            <span className="text-muted-foreground">
+                              {' '}
+                              {intl.formatMessage({
+                                id: 'admin.automation.inspector.noResolveTarget',
+                                defaultMessage: '(no resolve target)',
+                              })}
+                            </span>
                           )}
                       </span>
                       <span className="text-xs text-muted-foreground">{p.targetsSummary}</span>
@@ -253,10 +347,18 @@ export function ActionEditor({
 
       {action.type === 'set_attribute' && (
         <>
-          <Field label="Attribute">
+          <Field
+            label={intl.formatMessage({
+              id: 'admin.automation.inspector.attribute',
+              defaultMessage: 'Attribute',
+            })}
+          >
             <EntitySelect
               value={action.key}
-              placeholder="Choose attribute"
+              placeholder={intl.formatMessage({
+                id: 'admin.automation.inspector.chooseAttribute',
+                defaultMessage: 'Choose attribute',
+              })}
               items={attributes.map((d) => ({ id: d.key, name: d.label }))}
               // Reset the value on a definition switch: types differ.
               onChange={(key) => onChange({ ...action, key, value: null })}
@@ -266,7 +368,12 @@ export function ActionEditor({
             const def = attributes.find((d) => d.key === action.key)
             if (def) {
               return (
-                <Field label="Value">
+                <Field
+                  label={intl.formatMessage({
+                    id: 'ui.dnsRecord.columnValue',
+                    defaultMessage: 'Value',
+                  })}
+                >
                   <AttributeValueInput
                     definition={def}
                     value={action.value}
@@ -281,7 +388,12 @@ export function ActionEditor({
             // JSON-typed input so the node stays editable.
             if (action.key) {
               return (
-                <Field label="Value">
+                <Field
+                  label={intl.formatMessage({
+                    id: 'ui.dnsRecord.columnValue',
+                    defaultMessage: 'Value',
+                  })}
+                >
                   <Input
                     value={attributeValueText(action.value)}
                     onChange={(e) =>
@@ -299,53 +411,94 @@ export function ActionEditor({
       )}
 
       {action.type === 'add_note' && (
-        <Field label="Note">
+        <Field
+          label={intl.formatMessage({
+            id: 'admin.automation.inspector.note',
+            defaultMessage: 'Note',
+          })}
+        >
           <Textarea
             value={action.body}
             onChange={(e) => onChange({ ...action, body: e.target.value })}
             maxLength={MAX_CONVERSATION_MESSAGE_LENGTH}
-            placeholder="e.g. Escalated per the customer's VIP tier, routing to the billing team."
+            placeholder={intl.formatMessage({
+              id: 'admin.automation.inspector.eGEscalatedPerTheCustomersVipTierRoutingToTheB',
+              defaultMessage:
+                "e.g. Escalated per the customer's VIP tier, routing to the billing team.",
+            })}
             className="min-h-20 text-sm"
           />
           <p className="text-[11px] text-muted-foreground">
-            Posted as an internal note, visible to teammates only, never to the customer. Plain text
-            for now.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.postedAsAnInternalNoteVisibleToTeammatesOnlyNe',
+              defaultMessage:
+                'Posted as an internal note, visible to teammates only, never to the customer. Plain text for now.',
+            })}{' '}
           </p>
         </Field>
       )}
 
       {action.type === 'close' && (
         <p className="text-xs text-muted-foreground">
-          Closes the conversation and ends the run for this path.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.closesTheConversationAndEndsTheRunForThisPath',
+            defaultMessage: 'Closes the conversation and ends the run for this path.',
+          })}{' '}
         </p>
       )}
 
       {action.type === 'reopen' && (
         <p className="text-xs text-muted-foreground">
-          Reopens a closed conversation, moving it back into an active queue.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.reopensAClosedConversationMovingItBackIntoAnAc',
+            defaultMessage: 'Reopens a closed conversation, moving it back into an active queue.',
+          })}{' '}
         </p>
       )}
 
       {action.type === 'set_ticket_status' && (
-        <Field label="Ticket status">
+        <Field
+          label={intl.formatMessage({
+            id: 'admin.automation.inspector.ticketStatus',
+            defaultMessage: 'Ticket status',
+          })}
+        >
           <EntitySelect
             value={action.statusId}
-            placeholder="Choose ticket status"
+            placeholder={intl.formatMessage({
+              id: 'admin.automation.inspector.chooseTicketStatus',
+              defaultMessage: 'Choose ticket status',
+            })}
             items={ticketStatuses}
             onChange={(statusId) => onChange({ ...action, statusId })}
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Applies to the conversation&apos;s linked customer ticket. No linked ticket fails this
-            step.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.appliesToTheConversationsLinkedCustomerTicketN2',
+              defaultMessage:
+                "Applies to the conversation's linked customer ticket. No linked ticket fails this step.",
+            })}{' '}
           </p>
         </Field>
       )}
 
       {action.type === 'convert_to_ticket' && (
-        <Field label="Ticket type">
+        <Field
+          label={intl.formatMessage({
+            id: 'admin.automation.inspector.ticketType',
+            defaultMessage: 'Ticket type',
+          })}
+        >
           <EntitySelect
             value={action.ticketTypeId ?? CATEGORY_DEFAULT_TYPE}
-            placeholder="Category default"
+            placeholder={intl.formatMessage({
+              id: 'admin.automation.inspector.categoryDefault',
+              defaultMessage: 'Category default',
+            })}
             items={[{ id: CATEGORY_DEFAULT_TYPE, name: 'Category default' }, ...ticketTypes]}
             onChange={(ticketTypeId) =>
               onChange({
@@ -355,15 +508,23 @@ export function ActionEditor({
             }
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Creates a customer ticket from this conversation and links it. Already linked to a
-            ticket? Does nothing. &quot;Category default&quot; files the customer-category default
-            type.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.createsACustomerTicketFromThisConversationAndL',
+              defaultMessage:
+                'Creates a customer ticket from this conversation and links it. Already linked to a ticket? Does nothing. "Category default" files the customer-category default type.',
+            })}{' '}
           </p>
         </Field>
       )}
 
       {action.type === 'send_webhook' && (
-        <Field label="Webhook URL">
+        <Field
+          label={intl.formatMessage({
+            id: 'admin.settings.integrations.statusSync.webhookUrl',
+            defaultMessage: 'Webhook URL',
+          })}
+        >
           <Input
             type="url"
             inputMode="url"
@@ -372,7 +533,12 @@ export function ActionEditor({
             placeholder="https://example.com/hooks/quackback"
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            Sends an idempotent POST with the workflow run and conversation context.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.sendsAnIdempotentPostWithTheWorkflowRunAndConv',
+              defaultMessage:
+                'Sends an idempotent POST with the workflow run and conversation context.',
+            })}{' '}
           </p>
         </Field>
       )}
@@ -388,6 +554,7 @@ export function ActionEditor({
  * whenever the URL changes.
  */
 export function WebhookSigningSecret({ url }: { url: string }) {
+  const intl = useOptionalIntl()
   const [shown, setShown] = useState<{ url: string; secret: string } | null>(null)
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -407,16 +574,30 @@ export function WebhookSigningSecret({ url }: { url: string }) {
   }
 
   return (
-    <Field label="Signing secret">
+    <Field
+      label={intl.formatMessage({
+        id: 'admin.settings.integrations.statusSync.signingSecret',
+        defaultMessage: 'Signing secret',
+      })}
+    >
       {secret ? (
         <div className="flex items-center gap-2">
           <Input
             readOnly
             value={secret}
             className="font-mono text-xs"
-            aria-label="Signing secret"
+            aria-label={intl.formatMessage({
+              id: 'admin.settings.integrations.statusSync.signingSecret',
+              defaultMessage: 'Signing secret',
+            })}
           />
-          <CopyButton value={secret} aria-label="Copy signing secret" />
+          <CopyButton
+            value={secret}
+            aria-label={intl.formatMessage({
+              id: 'admin.automation.inspector.copySigningSecret',
+              defaultMessage: 'Copy signing secret',
+            })}
+          />
         </div>
       ) : (
         <Button
@@ -426,13 +607,24 @@ export function WebhookSigningSecret({ url }: { url: string }) {
           onClick={reveal}
           disabled={loading || !url.startsWith('https://')}
         >
-          Show secret
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.showSecret',
+            defaultMessage: 'Show secret',
+          })}{' '}
         </Button>
       )}
       <p className="mt-1 text-[11px] text-muted-foreground">
         {failed
-          ? 'Could not load the secret. Check the URL and try again.'
-          : 'Verify the X-Quackback-Signature header with it, as for outgoing webhooks.'}
+          ? intl.formatMessage({
+              id: 'admin.automation.inspector.couldNotLoadTheSecretCheckTheUrlAndTryAgain',
+              defaultMessage: 'Could not load the secret. Check the URL and try again.',
+            })
+          : intl.formatMessage({
+              id: 'admin.automation.inspector.verifyTheXQuackbackSignatureHeaderWithItAsForO',
+              defaultMessage:
+                'Verify the X-Quackback-Signature header with it, as for outgoing webhooks.',
+            })}
       </p>
     </Field>
   )

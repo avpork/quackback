@@ -1,8 +1,9 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { BuiltInToolsCard } from '@/components/admin/automation/builtin-tools-card'
 import { useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { ChevronRightIcon, LinkIcon } from '@heroicons/react/24/outline'
 import { AddConnectorDialog } from '@/components/admin/automation/connectors/add-connector-dialog'
 import { UpdateBearerDialog } from '@/components/admin/automation/connectors/update-bearer-dialog'
@@ -47,7 +48,7 @@ export const Route = createFileRoute('/admin/settings/connectors')({
 })
 
 function ConnectorsPage() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const list = useQuery(connectorQueries.list())
   const [addOpen, setAddOpen] = useState(false)
   const [tokenConnectorId, setTokenConnectorId] = useState<string | null>(null)
@@ -137,7 +138,13 @@ function ConnectorsPage() {
                         onSuccess: (result) => {
                           window.location.assign(result.authorizationUrl)
                         },
-                        onError: () => toast.error('Could not reconnect'),
+                        onError: () =>
+                          toast.error(
+                            intl.formatMessage({
+                              id: 'admin.automation.connectorsPage.couldNotReconnect',
+                              defaultMessage: 'Could not reconnect',
+                            })
+                          ),
                       })
                       return
                     }
@@ -146,7 +153,13 @@ function ConnectorsPage() {
                       return
                     }
                     refresh.mutate(connector.id, {
-                      onError: () => toast.error('Could not refresh the connection. Try again.'),
+                      onError: () =>
+                        toast.error(
+                          intl.formatMessage({
+                            id: 'admin.automation.connectorsPage.couldNotRefreshTheConnectionTryAgain',
+                            defaultMessage: 'Could not refresh the connection. Try again.',
+                          })
+                        ),
                     })
                   }}
                 >
@@ -166,8 +179,19 @@ function ConnectorsPage() {
                         })}
                 </Button>
               )}
-              {connector.assignments.agent && <Badge size="sm">Agent</Badge>}
-              {connector.assignments.copilot && <Badge size="sm">Copilot</Badge>}
+              {connector.assignments.agent && (
+                <Badge size="sm">
+                  {intl.formatMessage({
+                    id: 'automation.builtinTools.agent',
+                    defaultMessage: 'Agent',
+                  })}
+                </Badge>
+              )}
+              {connector.assignments.copilot && (
+                <Badge size="sm">
+                  {intl.formatMessage({ id: 'automation.nav.copilot', defaultMessage: 'Copilot' })}
+                </Badge>
+              )}
               <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
             </Link>
           ))}

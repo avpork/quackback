@@ -3,6 +3,7 @@
  * affected-services checklist (report/schedule dialogs + editor sidebar)
  * and the quiet template picker.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { DocumentTextIcon } from '@heroicons/react/24/outline'
@@ -57,6 +58,7 @@ export function AffectedComponentsField({
   value: AffectedRow[]
   onChange: (next: AffectedRow[]) => void
 }) {
+  const intl = useOptionalIntl()
   const { data, isLoading, isError, refetch } = useQuery(statusComponentQueries.choices())
   const components = useMemo(() => flattenComponents(data), [data])
   const byId = useMemo(() => new Map(value.map((v) => [v.componentId, v.componentStatus])), [value])
@@ -73,21 +75,41 @@ export function AffectedComponentsField({
     onChange(value.map((v) => (v.componentId === id ? { ...v, componentStatus: status } : v)))
   }
 
-  if (isLoading) return <p className="text-xs text-muted-foreground">Loading services…</p>
+  if (isLoading)
+    return (
+      <p className="text-xs text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.status.fields.loadingServices',
+          defaultMessage: 'Loading services…',
+        })}
+      </p>
+    )
   // A failed load is not an empty list: saying "No services yet" would send
   // the admin off to create services that already exist.
   if (isError) {
     return (
       <p className="text-xs text-destructive">
-        Couldn't load services.{' '}
+        {' '}
+        {intl.formatMessage({
+          id: 'admin.status.fields.couldntLoadServices',
+          defaultMessage: "Couldn't load services.",
+        })}{' '}
         <button type="button" className="underline" onClick={() => void refetch()}>
-          Try again
+          {' '}
+          {intl.formatMessage({ id: 'automation.agent.retry', defaultMessage: 'Try again' })}{' '}
         </button>
       </p>
     )
   }
   if (components.length === 0) {
-    return <p className="text-xs text-muted-foreground">No services yet. Create one first.</p>
+    return (
+      <p className="text-xs text-muted-foreground">
+        {intl.formatMessage({
+          id: 'admin.status.fields.noServicesYetCreateOneFirst',
+          defaultMessage: 'No services yet. Create one first.',
+        })}
+      </p>
+    )
   }
 
   return (

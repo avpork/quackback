@@ -6,6 +6,7 @@
  * click away, upcoming maintenance with Start now, service health, and stat
  * tiles.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
@@ -49,6 +50,7 @@ import { toastError } from '@/lib/client/error-notice'
 type OverviewIncident = StatusOverview['activeIncidents'][number]
 
 export function StatusOverviewView() {
+  const intl = useOptionalIntl()
   const { data, isLoading, isError, isFetching, refetch } = useQuery(statusOverviewQueries.get())
   const { canPublish, canManage } = useStatusAccess()
 
@@ -56,18 +58,26 @@ export function StatusOverviewView() {
     <div className="max-w-5xl w-full flex flex-col flex-1 min-h-0">
       <div className="px-3 pt-3.5">
         <PageHeader
-          title="Overview"
+          title={intl.formatMessage({
+            id: 'admin.status.nav.overview',
+            defaultMessage: 'Overview',
+          })}
           actions={
             <div className="flex items-center gap-2">
               <Button variant="ghost" size="sm" asChild>
                 <a href="/status" target="_blank" rel="noreferrer">
-                  <ArrowTopRightOnSquareIcon className="h-4 w-4" />
-                  View public page
+                  <ArrowTopRightOnSquareIcon className="h-4 w-4" />{' '}
+                  {intl.formatMessage({
+                    id: 'admin.status.overview.viewPublicPage',
+                    defaultMessage: 'View public page',
+                  })}{' '}
                 </a>
               </Button>
               {canManage && (
                 <Button variant="ghost" size="sm" asChild>
-                  <Link to="/admin/settings/status">Settings</Link>
+                  <Link to="/admin/settings/status">
+                    {intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}
+                  </Link>
                 </Button>
               )}
               {canPublish && (
@@ -87,8 +97,14 @@ export function StatusOverviewView() {
         // A failed read would otherwise leave the skeleton up for good.
         <EmptyState
           icon={ExclamationTriangleIcon}
-          title="Couldn't load the overview"
-          description="Something went wrong loading it. Check your connection and try again."
+          title={intl.formatMessage({
+            id: 'admin.status.overview.couldntLoadTheOverview',
+            defaultMessage: "Couldn't load the overview",
+          })}
+          description={intl.formatMessage({
+            id: 'admin.status.overview.somethingWentWrongLoadingItCheckYourConnection',
+            defaultMessage: 'Something went wrong loading it. Check your connection and try again.',
+          })}
           action={
             <Button
               variant="outline"
@@ -96,7 +112,12 @@ export function StatusOverviewView() {
               onClick={() => void refetch()}
               disabled={isFetching}
             >
-              {isFetching ? 'Retrying…' : 'Try again'}
+              {isFetching
+                ? intl.formatMessage({
+                    id: 'admin.status.editor.retrying',
+                    defaultMessage: 'Retrying…',
+                  })
+                : intl.formatMessage({ id: 'automation.agent.retry', defaultMessage: 'Try again' })}
             </Button>
           }
           className="flex-1"
@@ -135,13 +156,18 @@ function OverviewBody({ data }: { data: StatusOverview }) {
 }
 
 function DisabledNotice() {
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const { canManage } = useStatusAccess()
   return (
     <div className="rounded-xl border border-warning/30 bg-warning/5 px-4 py-3 flex items-center gap-3 text-sm">
       <span className="h-2 w-2 rounded-full bg-warning shrink-0" />
       <span className="text-foreground/90">
-        The status page is turned off, so visitors can't see any of this yet.
+        {' '}
+        {intl.formatMessage({
+          id: 'admin.status.overview.theStatusPageIsTurnedOffSoVisitorsCantSeeAnyOf',
+          defaultMessage: "The status page is turned off, so visitors can't see any of this yet.",
+        })}{' '}
       </span>
       {canManage && (
         <Button
@@ -150,7 +176,8 @@ function DisabledNotice() {
           className="ml-auto shrink-0"
           onClick={() => void navigate({ to: '/admin/settings/status' })}
         >
-          Settings
+          {' '}
+          {intl.formatMessage({ id: 'admin.nav.settings', defaultMessage: 'Settings' })}{' '}
         </Button>
       )}
     </div>
@@ -166,6 +193,7 @@ function PublicStateBanner({
   activeCount: number
   affectedCount: number
 }) {
+  const intl = useOptionalIntl()
   const hex = COMPONENT_STATUS_COLORS[status]
   const parts: string[] = []
   parts.push(
@@ -190,7 +218,12 @@ function PublicStateBanner({
         <span className="h-3 w-3 rounded-full" style={{ backgroundColor: hex }} />
       </span>
       <div className="flex-1 min-w-48">
-        <p className="text-[13px] text-muted-foreground">Visitors currently see</p>
+        <p className="text-[13px] text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.status.overview.visitorsCurrentlySee',
+            defaultMessage: 'Visitors currently see',
+          })}
+        </p>
         <h3 className="text-lg font-semibold leading-tight mt-0.5">
           {TOP_LEVEL_HEADLINES[status]}
         </h3>
@@ -259,19 +292,34 @@ function useGoToIncident() {
 }
 
 function ActiveIncidentsCard({ incidents }: { incidents: OverviewIncident[] }) {
+  const intl = useOptionalIntl()
   if (incidents.length === 0) {
     return (
-      <CardShell title="Open incidents">
+      <CardShell
+        title={intl.formatMessage({
+          id: 'admin.status.nav.openIncidents',
+          defaultMessage: 'Open incidents',
+        })}
+      >
         <div className="px-4 py-5 flex items-center gap-2.5 text-sm text-muted-foreground">
-          <CheckCircleIcon className="h-5 w-5 text-success" />
-          No open incidents
+          <CheckCircleIcon className="h-5 w-5 text-success" />{' '}
+          {intl.formatMessage({
+            id: 'admin.status.overview.noOpenIncidents',
+            defaultMessage: 'No open incidents',
+          })}{' '}
         </div>
       </CardShell>
     )
   }
 
   return (
-    <CardShell title="Open incidents" action={<ViewAllLink view="open" />}>
+    <CardShell
+      title={intl.formatMessage({
+        id: 'admin.status.nav.openIncidents',
+        defaultMessage: 'Open incidents',
+      })}
+      action={<ViewAllLink view="open" />}
+    >
       <div className="divide-y divide-border/40">
         {incidents.map((incident) => (
           <LiveRow
@@ -293,11 +341,18 @@ function ActiveIncidentsCard({ incidents }: { incidents: OverviewIncident[] }) {
  *  like one: when they started and the latest update, with Post update to
  *  hand. Nothing shows while none is running. */
 function LiveMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
+  const intl = useOptionalIntl()
   const formatDate = useLocalDateFormatter()
   if (windows.length === 0) return null
 
   return (
-    <CardShell title="Maintenance in progress" action={<ViewAllLink view="maintenance" />}>
+    <CardShell
+      title={intl.formatMessage({
+        id: 'admin.status.overview.maintenanceInProgress',
+        defaultMessage: 'Maintenance in progress',
+      })}
+      action={<ViewAllLink view="maintenance" />}
+    >
       <div className="divide-y divide-border/40">
         {windows.map((w) => (
           <LiveRow
@@ -306,7 +361,12 @@ function LiveMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
             meta={
               w.scheduledStartAt ? (
                 <span>
-                  Planned {formatWindow(formatDate, w.scheduledStartAt, w.scheduledEndAt)}
+                  {' '}
+                  {intl.formatMessage({
+                    id: 'onboarding.preview.planned',
+                    defaultMessage: 'Planned',
+                  })}{' '}
+                  {formatWindow(formatDate, w.scheduledStartAt, w.scheduledEndAt)}
                 </span>
               ) : null
             }
@@ -320,6 +380,7 @@ function LiveMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
 /** One live incident or running window: what it is, when it started, the
  *  latest update, and Post update. */
 function LiveRow({ item, meta }: { item: OverviewIncident; meta?: React.ReactNode }) {
+  const intl = useOptionalIntl()
   const goToIncident = useGoToIncident()
   const latest = item.updates[item.updates.length - 1]
   const lifecycle = item.status as StatusIncidentLifecycle
@@ -346,18 +407,32 @@ function LiveRow({ item, meta }: { item: OverviewIncident; meta?: React.ReactNod
             ))}
             <span className="text-muted-foreground/50">·</span>
             <span>
-              Started <TimeAgo date={item.startedAt} locale="en" />
+              {' '}
+              {intl.formatMessage({
+                id: 'admin.status.editor.started',
+                defaultMessage: 'Started',
+              })}{' '}
+              <TimeAgo date={item.startedAt} locale="en" />
             </span>
           </div>
         </div>
         <Button size="sm" onClick={() => goToIncident(item.id)}>
-          Post update
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.status.overview.postUpdate',
+            defaultMessage: 'Post update',
+          })}{' '}
         </Button>
       </div>
       {latest && (
         <p className="text-xs text-muted-foreground border-l-2 border-border pl-2.5 ml-1 line-clamp-2">
           <span className="text-foreground/80 font-medium">
-            Latest update <TimeAgo date={latest.createdAt} locale="en" />:
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.status.overview.latestUpdate',
+              defaultMessage: 'Latest update',
+            })}{' '}
+            <TimeAgo date={latest.createdAt} locale="en" />:
           </span>{' '}
           {latest.body}
         </p>
@@ -385,6 +460,7 @@ function dayOfMonth(format: LocalDateFormatter, date: Date): string {
 /** Windows still ahead. One that has started is under Maintenance in
  *  progress instead. */
 function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
+  const intl = useOptionalIntl()
   const formatDate = useLocalDateFormatter()
   const goToIncident = useGoToIncident()
   const startMutation = useStartStatusMaintenanceNow()
@@ -394,7 +470,13 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
 
   return (
     <>
-      <CardShell title="Upcoming maintenance" action={<ViewAllLink view="maintenance" />}>
+      <CardShell
+        title={intl.formatMessage({
+          id: 'admin.status.overview.upcomingMaintenance',
+          defaultMessage: 'Upcoming maintenance',
+        })}
+        action={<ViewAllLink view="maintenance" />}
+      >
         <div className="divide-y divide-border/40">
           {windows.map((w) => {
             const start = w.scheduledStartAt ? new Date(w.scheduledStartAt) : null
@@ -422,12 +504,20 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
                     <span>{formatWindow(formatDate, w.scheduledStartAt, w.scheduledEndAt)}</span>
                     {w.autoStart && (
                       <Badge variant="outline" size="sm">
-                        Auto-start
+                        {' '}
+                        {intl.formatMessage({
+                          id: 'admin.status.overview.autoStart',
+                          defaultMessage: 'Auto-start',
+                        })}{' '}
                       </Badge>
                     )}
                     {w.autoComplete && (
                       <Badge variant="outline" size="sm">
-                        Auto-complete
+                        {' '}
+                        {intl.formatMessage({
+                          id: 'admin.status.overview.autoComplete',
+                          defaultMessage: 'Auto-complete',
+                        })}{' '}
                       </Badge>
                     )}
                   </div>
@@ -439,7 +529,11 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
                     onClick={() => setStartTarget(w)}
                     disabled={startMutation.isPending}
                   >
-                    Start now
+                    {' '}
+                    {intl.formatMessage({
+                      id: 'admin.status.overview.startNow',
+                      defaultMessage: 'Start now',
+                    })}{' '}
                   </Button>
                 )}
                 <Button
@@ -459,8 +553,15 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
       <ConfirmDialog
         open={!!startTarget}
         onOpenChange={(o) => !o && setStartTarget(null)}
-        title="Start maintenance now?"
-        description="The window begins immediately: affected services switch to Under maintenance on the public page and an update is posted to the timeline. Subscribers are not emailed."
+        title={intl.formatMessage({
+          id: 'admin.status.overview.startMaintenanceNow',
+          defaultMessage: 'Start maintenance now?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.status.overview.theWindowBeginsImmediatelyAffectedServicesSwit',
+          defaultMessage:
+            'The window begins immediately: affected services switch to Under maintenance on the public page and an update is posted to the timeline. Subscribers are not emailed.',
+        })}
         confirmLabel="Start now"
         isPending={startMutation.isPending}
         onConfirm={() => {
@@ -468,9 +569,21 @@ function UpcomingMaintenanceCard({ windows }: { windows: OverviewIncident[] }) {
           startMutation.mutate(startTarget.id, {
             onSuccess: () => {
               setStartTarget(null)
-              toast.success('Maintenance started')
+              toast.success(
+                intl.formatMessage({
+                  id: 'admin.status.overview.maintenanceStarted',
+                  defaultMessage: 'Maintenance started',
+                })
+              )
             },
-            onError: (err) => toastError(err, 'Failed to start maintenance'),
+            onError: (err) =>
+              toastError(
+                err,
+                intl.formatMessage({
+                  id: 'admin.status.overview.failedToStartMaintenance',
+                  defaultMessage: 'Failed to start maintenance',
+                })
+              ),
           })
         }}
       />
@@ -486,17 +599,23 @@ function StatTiles({ data }: { data: StatusOverview }) {
         stats={[
           {
             label: '90-day uptime',
+            labelId: 'admin.status.overview.90DayUptime',
             value: data.uptime90d === null ? '-' : `${data.uptime90d.toFixed(2)}%`,
           },
           {
             label: 'Subscribers',
+            labelId: 'admin.status.nav.subscribers',
             value: formatNumber(data.subscribers.active),
             caption:
               data.subscribers.newLast7d > 0
                 ? `+${data.subscribers.newLast7d} this week`
                 : undefined,
           },
-          { label: 'Incidents, 30 days', value: String(data.incidentsLast30d) },
+          {
+            label: 'Incidents, 30 days',
+            labelId: 'admin.status.overview.incidents30Days',
+            value: String(data.incidentsLast30d),
+          },
         ]}
       />
     </div>
@@ -504,6 +623,7 @@ function StatTiles({ data }: { data: StatusOverview }) {
 }
 
 function ServiceHealthCard({ data }: { data: StatusOverview }) {
+  const intl = useOptionalIntl()
   // Services are managed on a page only status_page.manage can open.
   const { canManage } = useStatusAccess()
   // A group with no services has nothing to report, so it is not listed.
@@ -512,8 +632,21 @@ function ServiceHealthCard({ data }: { data: StatusOverview }) {
 
   return (
     <CardShell
-      title="Service health"
-      action={canManage ? <ViewAllLink view="components" label="Manage" /> : undefined}
+      title={intl.formatMessage({
+        id: 'admin.status.overview.serviceHealth',
+        defaultMessage: 'Service health',
+      })}
+      action={
+        canManage ? (
+          <ViewAllLink
+            view="components"
+            label={intl.formatMessage({
+              id: 'portal.postDetail.metadata.manage',
+              defaultMessage: 'Manage',
+            })}
+          />
+        ) : undefined
+      }
     >
       {!hasAny ? (
         <div className="space-y-3 px-4 py-5">

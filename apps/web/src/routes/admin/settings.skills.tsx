@@ -1,7 +1,8 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { toast } from 'sonner'
 import { BookOpenIcon } from '@heroicons/react/24/outline'
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
@@ -50,7 +51,7 @@ export const Route = createFileRoute('/admin/settings/skills')({
 })
 
 function SkillsPage() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const list = useQuery(skillQueries.list())
   const create = useCreateSkill()
   const update = useUpdateSkill()
@@ -104,7 +105,12 @@ function SkillsPage() {
       create.mutate(parsed.data, {
         onSuccess: () => {
           setEditor(null)
-          toast.success('Skill added')
+          toast.success(
+            intl.formatMessage({
+              id: 'admin.automation.skills.skillAdded',
+              defaultMessage: 'Skill added',
+            })
+          )
         },
         onError: (err) => setError(errorText(err, 'Could not save')),
       })
@@ -116,7 +122,12 @@ function SkillsPage() {
         {
           onSuccess: () => {
             setEditor(null)
-            toast.success('Skill saved')
+            toast.success(
+              intl.formatMessage({
+                id: 'admin.automation.skills.skillSaved',
+                defaultMessage: 'Skill saved',
+              })
+            )
           },
           onError: (err) => setError(errorText(err, 'Could not save')),
         }
@@ -180,8 +191,22 @@ function SkillsPage() {
                   htmlFor={`skill-enabled-${skill.id}`}
                   control={
                     <>
-                      {skill.assignments.agent && <Badge size="sm">Agent</Badge>}
-                      {skill.assignments.copilot && <Badge size="sm">Copilot</Badge>}
+                      {skill.assignments.agent && (
+                        <Badge size="sm">
+                          {intl.formatMessage({
+                            id: 'automation.builtinTools.agent',
+                            defaultMessage: 'Agent',
+                          })}
+                        </Badge>
+                      )}
+                      {skill.assignments.copilot && (
+                        <Badge size="sm">
+                          {intl.formatMessage({
+                            id: 'automation.nav.copilot',
+                            defaultMessage: 'Copilot',
+                          })}
+                        </Badge>
+                      )}
                       <Button
                         type="button"
                         size="sm"
@@ -233,11 +258,21 @@ function SkillsPage() {
           </DialogHeader>
           <div className="space-y-3">
             <div className="space-y-1.5">
-              <Label htmlFor="skill-name">Name</Label>
+              <Label htmlFor="skill-name">
+                {intl.formatMessage({
+                  id: 'admin.automation.builder.name',
+                  defaultMessage: 'Name',
+                })}
+              </Label>
               <Input id="skill-name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="skill-when">When to use</Label>
+              <Label htmlFor="skill-when">
+                {intl.formatMessage({
+                  id: 'admin.automation.skills.whenToUse',
+                  defaultMessage: 'When to use',
+                })}
+              </Label>
               <Input
                 id="skill-when"
                 value={whenToUse}
@@ -252,7 +287,12 @@ function SkillsPage() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="skill-body">Instructions</Label>
+              <Label htmlFor="skill-body">
+                {intl.formatMessage({
+                  id: 'admin.automation.skills.instructions',
+                  defaultMessage: 'Instructions',
+                })}
+              </Label>
               <Textarea
                 id="skill-body"
                 className="font-mono text-xs leading-relaxed"
@@ -270,7 +310,11 @@ function SkillsPage() {
             <div className="flex gap-2.5">
               <div className="flex flex-1 items-center justify-between rounded-lg border border-border px-3 py-2">
                 <span id="skill-assign-agent" className="text-[13px] font-semibold">
-                  Agent
+                  {' '}
+                  {intl.formatMessage({
+                    id: 'automation.builtinTools.agent',
+                    defaultMessage: 'Agent',
+                  })}{' '}
                 </span>
                 <Switch
                   aria-labelledby="skill-assign-agent"
@@ -280,7 +324,11 @@ function SkillsPage() {
               </div>
               <div className="flex flex-1 items-center justify-between rounded-lg border border-border px-3 py-2">
                 <span id="skill-assign-copilot" className="text-[13px] font-semibold">
-                  Copilot
+                  {' '}
+                  {intl.formatMessage({
+                    id: 'automation.nav.copilot',
+                    defaultMessage: 'Copilot',
+                  })}{' '}
                 </span>
                 <Switch
                   aria-labelledby="skill-assign-copilot"
@@ -299,14 +347,26 @@ function SkillsPage() {
                 className="me-auto"
                 onClick={() => setDeleting(editor as SkillDTO)}
               >
-                Delete skill
+                {' '}
+                {intl.formatMessage({
+                  id: 'admin.automation.skills.deleteSkill',
+                  defaultMessage: 'Delete skill',
+                })}{' '}
               </Button>
             )}
             <Button type="button" variant="outline" onClick={() => setEditor(null)}>
               {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="button" onClick={save}>
-              {editor === 'new' ? 'Create skill' : 'Save changes'}
+              {editor === 'new'
+                ? intl.formatMessage({
+                    id: 'admin.automation.skills.createSkill',
+                    defaultMessage: 'Create skill',
+                  })
+                : intl.formatMessage({
+                    id: 'admin.automation.skills.saveChanges',
+                    defaultMessage: 'Save changes',
+                  })}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -315,8 +375,14 @@ function SkillsPage() {
       <ConfirmDialog
         open={Boolean(deleting)}
         onOpenChange={(open) => !open && setDeleting(null)}
-        title="Delete skill?"
-        description="The agents will stop seeing it in the catalogue."
+        title={intl.formatMessage({
+          id: 'admin.automation.skills.deleteSkill2',
+          defaultMessage: 'Delete skill?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.automation.skills.theAgentsWillStopSeeingItInTheCatalogue',
+          defaultMessage: 'The agents will stop seeing it in the catalogue.',
+        })}
         confirmLabel="Delete skill"
         variant="destructive"
         onConfirm={() => {
@@ -326,7 +392,13 @@ function SkillsPage() {
               setDeleting(null)
               setEditor(null)
             },
-            onError: () => toast.error('Could not delete'),
+            onError: () =>
+              toast.error(
+                intl.formatMessage({
+                  id: 'admin.automation.skills.couldNotDelete',
+                  defaultMessage: 'Could not delete',
+                })
+              ),
           })
         }}
       />

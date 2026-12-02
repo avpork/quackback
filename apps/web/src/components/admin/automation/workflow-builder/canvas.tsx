@@ -10,6 +10,7 @@
  * dashed "Add step" tail on a path, both open the step palette at that
  * insertion point instead of a dropdown.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   createContext,
   memo,
@@ -130,6 +131,7 @@ const HIDDEN_HANDLE = {
 }
 
 function Chip({ chip }: { chip: ChipData }) {
+  const intl = useOptionalIntl()
   return (
     <span
       className={cn(
@@ -140,7 +142,9 @@ function Chip({ chip }: { chip: ChipData }) {
         chip.tone ? STEP_TILE : 'bg-muted text-muted-foreground'
       )}
     >
-      {chip.label}
+      {chip.labelId
+        ? intl.formatMessage({ id: chip.labelId, defaultMessage: chip.label })
+        : chip.label}
     </span>
   )
 }
@@ -170,6 +174,7 @@ function useCanvasActions(): CanvasActions {
 // ---------------------------------------------------------------------------
 
 const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, 'step'>>) {
+  const intl = useOptionalIntl()
   const actions = useCanvasActions()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const Icon = ICONS[data.icon]
@@ -196,7 +201,8 @@ const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, '
               START_TAG
             )}
           >
-            Start
+            {' '}
+            {intl.formatMessage({ id: 'automation.builder.start', defaultMessage: 'Start' })}{' '}
           </span>
         )}
         {data.warn && (
@@ -212,8 +218,16 @@ const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, '
             <Icon className="size-4" />
           </span>
           <div className="min-w-0">
-            <div className="text-[10.5px] font-bold text-muted-foreground">{data.eyebrow}</div>
-            <div className="mt-0.5 truncate text-sm font-semibold">{data.title}</div>
+            <div className="text-[10.5px] font-bold text-muted-foreground">
+              {data.eyebrowId
+                ? intl.formatMessage({ id: data.eyebrowId, defaultMessage: data.eyebrow })
+                : data.eyebrow}
+            </div>
+            <div className="mt-0.5 truncate text-sm font-semibold">
+              {data.titleId
+                ? intl.formatMessage({ id: data.titleId, defaultMessage: data.title })
+                : data.title}
+            </div>
           </div>
         </div>
         {(data.sections?.length || data.chips?.length || data.meta) && (
@@ -222,7 +236,9 @@ const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, '
               data.sections.map((section) => (
                 <div key={section.label} className="flex flex-col gap-1">
                   <span className="text-[10.5px] font-bold text-muted-foreground">
-                    {section.label}
+                    {section.labelId
+                      ? intl.formatMessage({ id: section.labelId, defaultMessage: section.label })
+                      : section.label}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {section.chips.map((chip, i) => (
@@ -236,7 +252,13 @@ const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, '
                 {data.chips?.map((chip, i) => (
                   <Chip key={i} chip={chip} />
                 ))}
-                {data.meta && <span className="text-[11.5px]">{data.meta}</span>}
+                {data.meta && (
+                  <span className="text-[11.5px]">
+                    {data.metaId
+                      ? intl.formatMessage({ id: data.metaId, defaultMessage: data.meta })
+                      : data.meta}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -264,7 +286,10 @@ const StepNode = memo(function StepNode({ data }: NodeProps<Node<StepNodeData, '
         <ConfirmDeleteDialog
           open={confirmOpen}
           onOpenChange={setConfirmOpen}
-          title="Delete this branch?"
+          title={intl.formatMessage({
+            id: 'admin.automation.builder.deleteThisBranch',
+            defaultMessage: 'Delete this branch?',
+          })}
           description={`Its paths and their ${data.nestedCount} step${data.nestedCount === 1 ? '' : 's'} will be removed.`}
           onConfirm={() => actions.onRemove(data.stepId)}
         />
@@ -315,16 +340,21 @@ const RuleNode = memo(function RuleNode({ data }: NodeProps<Node<RuleNodeData, '
 })
 
 const AddNode = memo(function AddNode({ data }: NodeProps<Node<AddNodeData, 'add'>>) {
+  const intl = useOptionalIntl()
   const actions = useCanvasActions()
   return (
     <div className="relative w-[300px]">
       <button
         type="button"
-        aria-label="Add step"
+        aria-label={intl.formatMessage({
+          id: 'automation.builder.addStep',
+          defaultMessage: 'Add step',
+        })}
         onClick={() => actions.onInsert(data.insertion.location, data.insertion.index)}
         className="flex w-full items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed border-border py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
       >
-        <PlusIcon className="size-3.5" /> Add step
+        <PlusIcon className="size-3.5" />{' '}
+        {intl.formatMessage({ id: 'automation.builder.addStep', defaultMessage: 'Add step' })}{' '}
       </button>
       <Handle type="target" position={Position.Top} style={HIDDEN_HANDLE} isConnectable={false} />
     </div>
@@ -332,10 +362,12 @@ const AddNode = memo(function AddNode({ data }: NodeProps<Node<AddNodeData, 'add
 })
 
 const EndNode = memo(function EndNode(_props: NodeProps<Node<EndNodeData, 'end'>>) {
+  const intl = useOptionalIntl()
   return (
     <div className="relative flex w-[300px] items-center justify-center">
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-        <span className="size-2 rounded-full bg-border" /> End
+        <span className="size-2 rounded-full bg-border" />{' '}
+        {intl.formatMessage({ id: 'automation.builder.end', defaultMessage: 'End' })}{' '}
       </span>
       <Handle type="target" position={Position.Top} style={HIDDEN_HANDLE} isConnectable={false} />
     </div>
@@ -358,6 +390,7 @@ const PlusEdge = memo(function PlusEdge({
   targetPosition,
   data,
 }: EdgeProps<Edge<{ insertion?: { location: StepLocation; index: number } }, 'plus'>>) {
+  const intl = useOptionalIntl()
   const actions = useCanvasActions()
   const [path, labelX, labelY] = getSmoothStepPath({
     sourceX,
@@ -377,8 +410,14 @@ const PlusEdge = memo(function PlusEdge({
         <EdgeLabelRenderer>
           <button
             type="button"
-            title="Add step"
-            aria-label="Add step"
+            title={intl.formatMessage({
+              id: 'automation.builder.addStep',
+              defaultMessage: 'Add step',
+            })}
+            aria-label={intl.formatMessage({
+              id: 'automation.builder.addStep',
+              defaultMessage: 'Add step',
+            })}
             onClick={() => actions.onInsert(insertion.location, insertion.index)}
             className="qbwf-edge-plus nodrag nopan absolute flex size-[22px] items-center justify-center rounded-full border-[1.5px] border-border bg-card text-muted-foreground shadow-xs transition-colors"
             style={{
@@ -514,6 +553,7 @@ export function WorkflowBuilderCanvas({
   onSelectInsertion: (location: StepLocation, index: number) => void
   onRemoveStep: (id: string) => void
 }) {
+  const intl = useOptionalIntl()
   const { labels } = useWorkflowEntities()
   const [showMinimap, setShowMinimap] = useState(true)
   const autoClose = useQuery(settingsQueries.workflowAbandonedAutoClose())
@@ -562,7 +602,17 @@ export function WorkflowBuilderCanvas({
       <button
         type="button"
         onClick={() => setShowMinimap((v) => !v)}
-        aria-label={showMinimap ? 'Hide minimap' : 'Show minimap'}
+        aria-label={
+          showMinimap
+            ? intl.formatMessage({
+                id: 'admin.automation.builder.hideMinimap',
+                defaultMessage: 'Hide minimap',
+              })
+            : intl.formatMessage({
+                id: 'admin.automation.builder.showMinimap',
+                defaultMessage: 'Show minimap',
+              })
+        }
         aria-pressed={showMinimap}
         className={cn(
           'absolute top-3 right-3 z-10 flex size-8 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs transition-colors hover:text-foreground',

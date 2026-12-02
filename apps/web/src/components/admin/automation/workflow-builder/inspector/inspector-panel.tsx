@@ -5,6 +5,7 @@
  * Popover the dialog-based editor used to open — this is the one place all
  * step configuration lives now.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { ComponentType } from 'react'
 import { BoltIcon, ClockIcon, FunnelIcon, PlusIcon, ShareIcon } from '@heroicons/react/24/outline'
 import { ACTION_ICONS, BLOCK_ICONS, GATE_TINT, STEP_TINT, STEP_TILE } from '../step-visuals'
@@ -24,7 +25,9 @@ import { ReplyTimeEditor } from './reply-time-editor'
 import { TriggerEditor } from './trigger-editor'
 import { WaitEditor } from './wait-editor'
 import {
+  ACTION_LABEL_IDS,
   ACTION_LABELS,
+  BLOCK_STEP_LABEL_IDS,
   BLOCK_STEP_LABELS,
   describeInsertionContext,
   findStepById,
@@ -61,6 +64,7 @@ export function InspectorPanel({
   onInsert: (kind: TreeStep['kind'], actionType?: ActionType) => void
   onUpdateStep: (updater: (step: TreeStep) => TreeStep) => void
 }) {
+  const intl = useOptionalIntl()
   if (mode === 'json') {
     return (
       <InspectorEmpty message="Editing as JSON. Switch to Visual to use the inspector panel." />
@@ -76,7 +80,10 @@ export function InspectorPanel({
         <InspectorHeader
           icon={PlusIcon}
           tint={STEP_TINT}
-          title="Add a step"
+          title={intl.formatMessage({
+            id: 'admin.automation.inspector.addAStep',
+            defaultMessage: 'Add a step',
+          })}
           subtitle={describeInsertionContext(tree, selection.location, selection.index)}
         />
         <StepPalette onInsert={onInsert} workflowClass={workflowClass} />
@@ -90,7 +97,10 @@ export function InspectorPanel({
         <InspectorHeader
           icon={BoltIcon}
           tint="bg-primary/10 text-primary"
-          title="Trigger"
+          title={intl.formatMessage({
+            id: 'admin.automation.inspector.trigger',
+            defaultMessage: 'Trigger',
+          })}
           subtitle="Starts the workflow"
         />
         <div className="p-3">
@@ -118,7 +128,10 @@ export function InspectorPanel({
         <InspectorHeader
           icon={FunnelIcon}
           tint={GATE_TINT}
-          title="Condition"
+          title={intl.formatMessage({
+            id: 'admin.automation.inspector.condition',
+            defaultMessage: 'Condition',
+          })}
           subtitle="Continue only if this matches"
         />
         <div className="p-3">
@@ -140,7 +153,10 @@ export function InspectorPanel({
         <InspectorHeader
           icon={ShareIcon}
           tint={GATE_TINT}
-          title="Branch"
+          title={intl.formatMessage({
+            id: 'admin.automation.inspector.branch',
+            defaultMessage: 'Branch',
+          })}
           subtitle="First matching path runs"
         />
         <div className="p-3">
@@ -153,7 +169,15 @@ export function InspectorPanel({
   if (step.kind === 'wait') {
     return (
       <div className="flex flex-1 flex-col overflow-y-auto">
-        <InspectorHeader icon={ClockIcon} tint={STEP_TINT} title="Wait" subtitle="Action" />
+        <InspectorHeader
+          icon={ClockIcon}
+          tint={STEP_TINT}
+          title={intl.formatMessage({
+            id: 'admin.automation.inspector.wait',
+            defaultMessage: 'Wait',
+          })}
+          subtitle="Action"
+        />
         <div className="p-3">
           <WaitEditor
             seconds={step.seconds}
@@ -170,7 +194,10 @@ export function InspectorPanel({
       <InspectorHeader
         icon={BLOCK_ICONS[step.kind]}
         tint={STEP_TILE}
-        title={BLOCK_STEP_LABELS[step.kind]}
+        title={intl.formatMessage({
+          id: BLOCK_STEP_LABEL_IDS[step.kind],
+          defaultMessage: BLOCK_STEP_LABELS[step.kind],
+        })}
         subtitle="Message"
       />
     )
@@ -188,8 +215,12 @@ export function InspectorPanel({
         {step.kind === 'show_reply_time' && <ReplyTimeEditor />}
         {step.kind === 'disable_composer' && (
           <p className="text-xs text-muted-foreground">
-            Disables the composer for the block immediately adjacent to this step (a reply-buttons
-            or ask-for-rating step). No effect on its own.
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.inspector.disablesTheComposerForTheBlockImmediatelyAdjac',
+              defaultMessage:
+                'Disables the composer for the block immediately adjacent to this step (a reply-buttons or ask-for-rating step). No effect on its own.',
+            })}{' '}
           </p>
         )}
         {step.kind === 'let_assistant_answer' && (
@@ -222,7 +253,10 @@ export function InspectorPanel({
       <InspectorHeader
         icon={ACTION_ICONS[step.action.type]}
         tint={STEP_TINT}
-        title={ACTION_LABELS[step.action.type]}
+        title={intl.formatMessage({
+          id: ACTION_LABEL_IDS[step.action.type],
+          defaultMessage: ACTION_LABELS[step.action.type],
+        })}
         subtitle="Action"
       />
       <div className="space-y-2.5 p-3">

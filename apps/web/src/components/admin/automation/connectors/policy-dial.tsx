@@ -9,9 +9,9 @@ import {
 import type { ConnectorToolPolicy } from '@/lib/shared/assistant/connectors'
 
 const OPTIONS: Array<{ value: ConnectorToolPolicy; label: string }> = [
-  { value: 'always', label: 'Allow' },
-  { value: 'approval', label: 'Ask' },
-  { value: 'never', label: 'Never' },
+  { value: 'always', label: 'Allow', labelId: 'admin.automation.connectors.allow' },
+  { value: 'approval', label: 'Ask', labelId: 'admin.automation.connectors.ask' },
+  { value: 'never', label: 'Never', labelId: 'apiKeys.never' },
 ]
 
 /** Allow / Ask / Never for one tool. Stored values are always / approval / never. */

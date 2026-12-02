@@ -2,8 +2,9 @@
  * Vertical step list for the workflow builder: a document of cards, one
  * lane visible at a fork, the rest behind tabs.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useLayoutEffect, useMemo, useState, type ComponentType } from 'react'
-import { useIntl } from 'react-intl'
+
 import { useQuery } from '@tanstack/react-query'
 import {
   BoltIcon,
@@ -54,6 +55,7 @@ const ICONS: Record<IconKey, ComponentType<{ className?: string }>> = {
 }
 
 function Chip({ chip }: { chip: ChipData }) {
+  const intl = useOptionalIntl()
   return (
     <span
       className={cn(
@@ -64,7 +66,9 @@ function Chip({ chip }: { chip: ChipData }) {
         chip.tone ? STEP_TILE : 'bg-muted text-muted-foreground'
       )}
     >
-      {chip.label}
+      {chip.labelId
+        ? intl.formatMessage({ id: chip.labelId, defaultMessage: chip.label })
+        : chip.label}
     </span>
   )
 }
@@ -127,6 +131,7 @@ function StepCard({
   onSelect: (id: string) => void
   onRemove: (id: string) => void
 }) {
+  const intl = useOptionalIntl()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const Icon = ICONS[data.icon]
 
@@ -168,8 +173,16 @@ function StepCard({
             <Icon className="size-4" />
           </span>
           <div className="min-w-0">
-            <div className={MENU_LABEL}>{data.eyebrow}</div>
-            <div className="mt-0.5 truncate text-sm font-semibold">{data.title}</div>
+            <div className={MENU_LABEL}>
+              {data.eyebrowId
+                ? intl.formatMessage({ id: data.eyebrowId, defaultMessage: data.eyebrow })
+                : data.eyebrow}
+            </div>
+            <div className="mt-0.5 truncate text-sm font-semibold">
+              {data.titleId
+                ? intl.formatMessage({ id: data.titleId, defaultMessage: data.title })
+                : data.title}
+            </div>
           </div>
         </div>
         {(data.sections?.length || data.chips?.length || data.meta) && (
@@ -177,7 +190,11 @@ function StepCard({
             {data.sections ? (
               data.sections.map((section) => (
                 <div key={section.label} className="flex flex-col gap-1">
-                  <span className={MENU_LABEL}>{section.label}</span>
+                  <span className={MENU_LABEL}>
+                    {section.labelId
+                      ? intl.formatMessage({ id: section.labelId, defaultMessage: section.label })
+                      : section.label}
+                  </span>
                   <div className="flex flex-wrap gap-1.5">
                     {section.chips.map((chip, i) => (
                       <Chip key={i} chip={chip} />
@@ -190,7 +207,13 @@ function StepCard({
                 {data.chips?.map((chip, i) => (
                   <Chip key={i} chip={chip} />
                 ))}
-                {data.meta && <span className="text-[11px]">{data.meta}</span>}
+                {data.meta && (
+                  <span className="text-[11px]">
+                    {data.metaId
+                      ? intl.formatMessage({ id: data.metaId, defaultMessage: data.meta })
+                      : data.meta}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -381,7 +404,7 @@ export function StepList({
   onSelectInsertion: (location: StepLocation, index: number) => void
   onRemoveStep: (id: string) => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const labels = useEntityLabels()
   const autoClose = useQuery(settingsQueries.workflowAbandonedAutoClose())
   const assistantEscalateMinutes = assistantWaitMinutes(autoClose.data)
@@ -459,7 +482,10 @@ export function StepList({
   return (
     <div
       role="region"
-      aria-label="Workflow steps"
+      aria-label={intl.formatMessage({
+        id: 'admin.automation.builder.workflowSteps',
+        defaultMessage: 'Workflow steps',
+      })}
       className="flex min-h-0 flex-1 justify-center overflow-y-auto bg-background"
     >
       <div className="flex w-full max-w-xl flex-col items-center px-4 pt-10 pb-16">

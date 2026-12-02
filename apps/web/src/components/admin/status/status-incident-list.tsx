@@ -1,3 +1,4 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useCallback, useMemo, useState, startTransition } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
@@ -44,6 +45,7 @@ interface StatusIncidentListProps {
 }
 
 export function StatusIncidentList({ kind, state, emptyMessage }: StatusIncidentListProps) {
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const search = Route.useSearch()
   const [sort, setSort] = useState<SortMode>('newest')
@@ -100,8 +102,8 @@ export function StatusIncidentList({ kind, state, emptyMessage }: StatusIncident
           onSearchChange={setSearchValue}
           searchPlaceholder="Search incidents…"
           sortOptions={[
-            { value: 'newest', label: 'Newest' },
-            { value: 'impact', label: 'Impact' },
+            { value: 'newest', label: 'Newest', labelId: 'admin.changelog.sort.newest' },
+            { value: 'impact', label: 'Impact', labelId: 'admin.status.editor.impact' },
           ]}
           activeSort={sort}
           onSortChange={(v) => setSort(v as SortMode)}
@@ -134,7 +136,14 @@ export function StatusIncidentList({ kind, state, emptyMessage }: StatusIncident
         ) : items.length === 0 ? (
           <EmptyState
             icon={ExclamationTriangleIcon}
-            title={searchValue ? 'No incidents match your search' : emptyMessage}
+            title={
+              searchValue
+                ? intl.formatMessage({
+                    id: 'admin.status.list.noIncidentsMatchYourSearch',
+                    defaultMessage: 'No incidents match your search',
+                  })
+                : emptyMessage
+            }
             className="h-48"
           />
         ) : (
@@ -162,8 +171,15 @@ export function StatusIncidentList({ kind, state, emptyMessage }: StatusIncident
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title="Delete incident?"
-        description="It will be removed from your status page and incident history. Any services it affects go back to the status set by your other open incidents."
+        title={intl.formatMessage({
+          id: 'admin.status.list.deleteIncident',
+          defaultMessage: 'Delete incident?',
+        })}
+        description={intl.formatMessage({
+          id: 'admin.status.list.itWillBeRemovedFromYourStatusPageAndIncidentHi',
+          defaultMessage:
+            'It will be removed from your status page and incident history. Any services it affects go back to the status set by your other open incidents.',
+        })}
         confirmLabel="Delete"
         variant="destructive"
         isPending={deleteMutation.isPending}
@@ -182,6 +198,7 @@ function StatusIncidentRow({
   onOpen: (id: string) => void
   onDelete: (incident: StatusIncidentAdmin) => void
 }) {
+  const intl = useOptionalIntl()
   const lastUpdate = incident.updates[incident.updates.length - 1]
   const preview = lastUpdate?.body ?? ''
   const lifecycle = incident.status as keyof typeof LIFECYCLE_LABELS
@@ -224,7 +241,9 @@ function StatusIncidentRow({
           {overflow > 0 && <span>+{overflow}</span>}
           <span>·</span>
           <span>
-            {incident.updates.length} update{incident.updates.length === 1 ? '' : 's'}
+            {incident.updates.length}{' '}
+            {intl.formatMessage({ id: 'admin.status.list.update', defaultMessage: 'update' })}
+            {incident.updates.length === 1 ? '' : 's'}
           </span>
           <span>·</span>
           <TimeAgo date={lastUpdate?.createdAt ?? incident.startedAt} />
@@ -246,8 +265,8 @@ function StatusIncidentRow({
               onClick={() => onDelete(incident)}
               className="text-destructive focus:text-destructive"
             >
-              <TrashIcon className="mr-2 h-4 w-4" />
-              Delete
+              <TrashIcon className="mr-2 h-4 w-4" />{' '}
+              {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}{' '}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

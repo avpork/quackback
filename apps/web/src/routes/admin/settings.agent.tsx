@@ -1,7 +1,8 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState, lazy, Suspense } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
-import { useIntl } from 'react-intl'
+
 import { z } from 'zod'
 import { AdditionalInstructionsCard } from '@/components/admin/automation/additional-instructions-card'
 import {
@@ -73,7 +74,7 @@ function AssistantAgentPage() {
 }
 
 function AssistantAgentSettings() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const settingsQuery = useQuery(assistantQueries.settings())
   const settings = useWorkspaceSettings()
   const { tab: requestedTab = 'basics' } = Route.useSearch()

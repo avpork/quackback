@@ -5,6 +5,7 @@
  * appends a fresh no-condition path; removing a path with nested steps asks
  * for confirmation first.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
@@ -27,6 +28,7 @@ export function BranchEditor({
   step: Extract<TreeStep, { kind: 'branch' }>
   onChange: (step: TreeStep) => void
 }) {
+  const intl = useOptionalIntl()
   const labels = useEntityLabels()
   const [expanded, setExpanded] = useState<number | null>(null)
 
@@ -59,7 +61,12 @@ export function BranchEditor({
 
   return (
     <div className="space-y-3">
-      <Field label="Paths">
+      <Field
+        label={intl.formatMessage({
+          id: 'admin.automation.inspector.paths',
+          defaultMessage: 'Paths',
+        })}
+      >
         <div className="space-y-2">
           {step.paths.map((path, i) => {
             const letter = PATH_LETTERS[i] ?? String(i + 1)
@@ -69,7 +76,10 @@ export function BranchEditor({
                   <div className="flex flex-col">
                     <button
                       type="button"
-                      aria-label="Move path up"
+                      aria-label={intl.formatMessage({
+                        id: 'admin.automation.inspector.movePathUp',
+                        defaultMessage: 'Move path up',
+                      })}
                       disabled={i === 0}
                       onClick={() => movePath(i, -1)}
                       className="text-muted-foreground hover:text-foreground disabled:opacity-30"
@@ -78,7 +88,10 @@ export function BranchEditor({
                     </button>
                     <button
                       type="button"
-                      aria-label="Move path down"
+                      aria-label={intl.formatMessage({
+                        id: 'admin.automation.inspector.movePathDown',
+                        defaultMessage: 'Move path down',
+                      })}
                       disabled={i === step.paths.length - 1}
                       onClick={() => movePath(i, 1)}
                       className="text-muted-foreground hover:text-foreground disabled:opacity-30"
@@ -125,7 +138,11 @@ export function BranchEditor({
                         className="h-7 px-2 text-xs text-destructive hover:text-destructive"
                         onClick={() => requestRemove(path)}
                       >
-                        Remove path
+                        {' '}
+                        {intl.formatMessage({
+                          id: 'admin.automation.inspector.removePath',
+                          defaultMessage: 'Remove path',
+                        })}{' '}
                       </Button>
                     </div>
                   </div>
@@ -141,13 +158,21 @@ export function BranchEditor({
           className="h-7 px-2 text-xs"
           onClick={addPath}
         >
-          <PlusIcon className="size-3.5" /> Add path
+          <PlusIcon className="size-3.5" />{' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.addPath',
+            defaultMessage: 'Add path',
+          })}{' '}
         </Button>
       </Field>
 
       <p className="text-xs text-muted-foreground">
-        The first matching path runs, top to bottom. Keep a no-condition path last so nothing falls
-        through.
+        {' '}
+        {intl.formatMessage({
+          id: 'admin.automation.inspector.theFirstMatchingPathRunsTopToBottomKeepANoCond',
+          defaultMessage:
+            'The first matching path runs, top to bottom. Keep a no-condition path last so nothing falls through.',
+        })}{' '}
       </p>
 
       {confirmDialog}
@@ -165,6 +190,7 @@ function PathNameField({
   siblingKeys: string[]
   onRename: (key: string) => void
 }) {
+  const intl = useOptionalIntl()
   const [text, setText] = useState(value)
   const [error, setError] = useState<string | null>(null)
 
@@ -185,7 +211,12 @@ function PathNameField({
 
   return (
     <div className="space-y-1">
-      <Label className="text-xs">Path name</Label>
+      <Label className="text-xs">
+        {intl.formatMessage({
+          id: 'admin.automation.inspector.pathName',
+          defaultMessage: 'Path name',
+        })}
+      </Label>
       <Input
         value={text}
         onChange={(e) => {

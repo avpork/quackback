@@ -9,6 +9,7 @@
  * ordinary rich text once inserted — no separate widget, the admin edits it
  * in place.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { JSONContent } from '@tiptap/react'
 import { PlusIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
@@ -28,6 +29,7 @@ export function BlockBodyField({
   onChange: (body: BlockBody) => void
   placeholder?: string
 }) {
+  const intl = useOptionalIntl()
   return (
     <Field label={label}>
       <div className="space-y-1.5">
@@ -48,14 +50,27 @@ export function BlockBodyField({
             onInsert={(key) => onChange(insertVariableToken(body, key))}
             trigger={
               <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs">
-                <PlusIcon className="size-3.5" /> Insert variable
+                <PlusIcon className="size-3.5" />{' '}
+                {intl.formatMessage({
+                  id: 'admin.automation.inspector.insertVariable',
+                  defaultMessage: 'Insert variable',
+                })}{' '}
               </Button>
             }
           />
         </div>
         <p className="text-[11px] text-muted-foreground">
-          Variables insert as <code className="font-mono">{'{token|fallback}'}</code>. Edit the
-          fallback text after the “|”. An unresolved token never reaches the customer.
+          {' '}
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.variablesInsertAs',
+            defaultMessage: 'Variables insert as',
+          })}{' '}
+          <code className="font-mono">{'{token|fallback}'}</code>
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.editTheFallbackTextAfterTheAnUnresolvedTokenNe',
+            defaultMessage:
+              '. Edit the fallback text after the “|”. An unresolved token never reaches the customer.',
+          })}{' '}
         </p>
       </div>
     </Field>

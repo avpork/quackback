@@ -10,6 +10,7 @@
  * type-only, so every catalogue here is compile-pinned to the server's: adding
  * a field or action server-side fails the typecheck until the editor knows it.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   MAX_FREQUENCY_CAP_COUNT,
   MAX_FREQUENCY_CAP_DAYS,
@@ -112,6 +113,19 @@ export const BLOCK_STEP_LABELS: Record<BlockStepKind, string> = {
   collect_data: 'Collect data',
   collect_reply: 'Collect customer reply',
   request_csat: 'Ask for a rating',
+}
+
+/** Catalog keys for {@link BLOCK_STEP_LABELS}. */
+export const BLOCK_STEP_LABEL_IDS: Record<BlockStepKind, string> = {
+  message: 'admin.automation.graph.blockMessage',
+  send_ticket_form: 'admin.automation.graph.blockSendTicketForm',
+  show_reply_time: 'admin.automation.graph.blockShowReplyTime',
+  let_assistant_answer: 'admin.automation.graph.blockLetAssistantAnswer',
+  disable_composer: 'admin.automation.graph.blockDisableComposer',
+  reply_buttons: 'admin.automation.graph.blockReplyButtons',
+  collect_data: 'admin.automation.graph.blockCollectData',
+  collect_reply: 'admin.automation.graph.blockCollectReply',
+  request_csat: 'admin.automation.graph.blockRequestCsat',
 }
 
 /** The palette's SEND group: posts a message (or nothing, for the pure
@@ -300,64 +314,118 @@ const PRIORITY_OPTIONS = PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABE
 export const CONDITION_FIELD_META: Record<ConditionField, ConditionFieldMeta> = {
   'conversation.status': {
     label: 'Conversation status',
+    labelId: 'admin.automation.graph.conversationStatus',
     kind: 'choice',
     // Mirrors CONVERSATION_STATUSES in @quackback/db/types.
     options: [
-      { value: 'open', label: 'Open' },
-      { value: 'snoozed', label: 'Snoozed' },
-      { value: 'closed', label: 'Closed' },
+      { value: 'open', label: 'Open', labelId: 'inbox.status.open' },
+      { value: 'snoozed', label: 'Snoozed', labelId: 'admin.automation.graph.snoozed' },
+      { value: 'closed', label: 'Closed', labelId: 'inbox.status.closed' },
     ],
   },
   'conversation.channel': {
     label: 'Channel',
+    labelId: 'automation.test.channel.label',
     kind: 'choice',
     options: listChannelDescriptors().map((d) => ({ value: d.id, label: d.label })),
   },
-  'conversation.priority': { label: 'Priority', kind: 'choice', options: PRIORITY_OPTIONS },
-  'conversation.waiting_minutes': { label: 'Customer waiting (minutes)', kind: 'number' },
+  'conversation.priority': {
+    label: 'Priority',
+    labelId: 'automation.agent.guidance.priorityLabel',
+    kind: 'choice',
+    options: PRIORITY_OPTIONS,
+  },
+  'conversation.waiting_minutes': {
+    label: 'Customer waiting (minutes)',
+    labelId: 'admin.automation.graph.customerWaitingMinutes',
+    kind: 'number',
+  },
   // TODO: swap the raw-id inputs for tag / segment pickers.
   'conversation.tags': {
     label: 'Conversation tags',
+    labelId: 'admin.automation.graph.conversationTags',
     kind: 'list',
     placeholder: 'Tag IDs, comma-separated',
+    placeholderId: 'admin.automation.graph.tagIdsCommaSeparated',
   },
   // No static options: the team list is live (WorkflowEntitiesProvider), so
   // resolveConditionField fills `options` in from the `teams` map it's
   // passed — the same lookup EntityLabels.teams already backs for actions.
-  'conversation.team': { label: 'Team', kind: 'choice' },
-  'message.body': { label: 'Message body', kind: 'text', placeholder: 'Text to match' },
+  'conversation.team': {
+    label: 'Team',
+    labelId: 'widget.postDetail.teamAuthorFallback',
+    kind: 'choice',
+  },
+  'message.body': {
+    label: 'Message body',
+    labelId: 'admin.automation.graph.messageBody',
+    kind: 'text',
+    placeholder: 'Text to match',
+    placeholderId: 'admin.automation.graph.textToMatch',
+  },
   'message.sender': {
     label: 'Message sender',
+    labelId: 'admin.automation.graph.messageSender',
     kind: 'choice',
     options: [
-      { value: 'visitor', label: 'Customer' },
-      { value: 'agent', label: 'Teammate' },
+      { value: 'visitor', label: 'Customer', labelId: 'inbox.nav.tickets.customer' },
+      { value: 'agent', label: 'Teammate', labelId: 'apiKeys.column.teammate' },
     ],
   },
   'person.segments': {
     label: 'User segments',
+    labelId: 'admin.automation.graph.userSegments',
     kind: 'list',
     placeholder: 'Segment IDs, comma-separated',
+    placeholderId: 'admin.automation.graph.segmentIdsCommaSeparated',
   },
   'person.email': {
     label: 'User email',
+    labelId: 'admin.automation.graph.userEmail',
     kind: 'text',
     placeholder: 'name@example.com',
   },
   // The visitor's first-class user columns (country captured from geo-aware
   // proxy headers; locale) — free text, not a fixed choice set: the workspace
   // sees whichever ISO country / BCP-47 values its traffic carries.
-  'person.country': { label: 'User country', kind: 'text', placeholder: 'DE' },
-  'person.locale': { label: 'User locale', kind: 'text', placeholder: 'de-DE' },
+  'person.country': {
+    label: 'User country',
+    labelId: 'admin.automation.graph.userCountry',
+    kind: 'text',
+    placeholder: 'DE',
+  },
+  'person.locale': {
+    label: 'User locale',
+    labelId: 'admin.automation.graph.userLocale',
+    kind: 'text',
+    placeholder: 'de-DE',
+  },
   // The plan label stored under user.metadata's `plan` key — the same source
   // segments' plan attribute reads, so both target the same vocabulary.
-  'person.plan': { label: 'User plan', kind: 'text', placeholder: 'enterprise' },
+  'person.plan': {
+    label: 'User plan',
+    labelId: 'admin.automation.graph.userPlan',
+    kind: 'text',
+    placeholder: 'enterprise',
+  },
   // The workspace's ticket-type registry is live, so — like conversation.team
   // above — resolveConditionField fills `options` in from the `ticketTypes`
   // map it's passed rather than any fixed set here.
-  'ticket.type': { label: 'Ticket type', kind: 'choice' },
-  office_hours: { label: 'Within office hours', kind: 'boolean' },
-  'csat.rating': { label: 'CSAT rating', kind: 'number' },
+  'ticket.type': {
+    label: 'Ticket type',
+    labelId: 'admin.automation.inspector.ticketType',
+    kind: 'choice',
+  },
+  office_hours: {
+    label: 'Within office hours',
+    labelId: 'admin.automation.graph.withinOfficeHours',
+    kind: 'boolean',
+  },
+  'csat.rating': {
+    label: 'CSAT rating',
+    labelId: 'admin.automation.graph.csatRating',
+    kind: 'number',
+  },
 }
 
 export const CONDITION_FIELD_LIST = Object.keys(CONDITION_FIELD_META) as StaticConditionField[]
@@ -403,14 +471,25 @@ export const CONDITION_FIELD_GROUP_ORDER = [
   'Availability',
 ] as const
 
+/** Catalog keys for `CONDITION_FIELD_GROUP_ORDER`, by the English label. */
+const CONDITION_FIELD_GROUP_IDS: Record<(typeof CONDITION_FIELD_GROUP_ORDER)[number], string> = {
+  Conversation: 'admin.automation.graph.groupConversation',
+  Message: 'admin.automation.graph.groupMessage',
+  User: 'admin.automation.graph.groupUser',
+  Ticket: 'admin.automation.graph.groupTicket',
+  Availability: 'admin.automation.graph.groupAvailability',
+}
+
 /** `STATIC_CONDITION_FIELD_GROUP` inverted into picker-ready groups, in
  *  `CONDITION_FIELD_GROUP_ORDER`. Computed once at module load — the
  *  catalogue is static, so there's nothing to recompute per render. */
 export const STATIC_CONDITION_FIELD_GROUPS: readonly {
   label: string
+  labelId: string
   fields: readonly StaticConditionField[]
 }[] = CONDITION_FIELD_GROUP_ORDER.map((label) => ({
   label,
+  labelId: CONDITION_FIELD_GROUP_IDS[label],
   fields: CONDITION_FIELD_LIST.filter((f) => STATIC_CONDITION_FIELD_GROUP[f] === label),
 }))
 
@@ -700,10 +779,12 @@ export function resolveConditionField(
     : meta.options
   return {
     label: meta.label,
+    labelId: meta.labelId,
     kind: meta.kind,
     operators: OPERATORS_BY_KIND[meta.kind],
     options,
     placeholder: meta.placeholder,
+    placeholderId: meta.placeholderId,
   }
 }
 
@@ -733,6 +814,21 @@ export const ACTION_LABELS: Record<ActionType, string> = {
   send_webhook: 'Send webhook',
 }
 export const ACTION_TYPES = Object.keys(ACTION_LABELS) as ActionType[]
+
+/** Catalog keys for {@link ACTION_LABELS}, so a render site can pass the pair
+ *  to intl.formatMessage without moving the English out of the table. */
+export const ACTION_LABEL_IDS: Record<ActionType, string> = {
+  assign_agent: 'admin.automation.graph.actionAssignAgent',
+  assign_team: 'admin.automation.graph.actionAssignTeam',
+  add_tag: 'admin.automation.graph.actionAddTag',
+  remove_tag: 'admin.automation.graph.actionRemoveTag',
+  set_priority: 'admin.automation.graph.actionSetPriority',
+  snooze: 'admin.automation.graph.actionSnooze',
+  close: 'admin.automation.graph.actionClose',
+  reopen: 'admin.automation.graph.actionReopen',
+  apply_sla: 'admin.automation.graph.actionApplySla',
+  set_attribute: 'admin.automation.graph.actionSetAttribute',
+}
 
 /** Labels for the ticket status CATEGORY axis — shared by
  *  trigger-editor.tsx's ticketStatusCategory picker (a trigger setting, not a
@@ -866,12 +962,16 @@ export const WORKFLOW_CLASSES = [
   {
     value: 'customer_facing',
     label: 'Customer-facing',
+    labelId: 'automation.workflows.customerFacing',
     description: 'Exclusive: only one customer-facing workflow runs per conversation.',
+    descriptionId: 'admin.automation.graph.workflowClassCustomerFacingDescription',
   },
   {
     value: 'background',
     label: 'Background',
+    labelId: 'automation.workflows.background',
     description: 'Parallel: runs silently alongside other workflows.',
+    descriptionId: 'admin.automation.graph.workflowClassBackgroundDescription',
   },
 ] as const
 export type WorkflowClassValue = (typeof WORKFLOW_CLASSES)[number]['value']
@@ -1257,8 +1357,18 @@ export function createStep(
         id,
         kind,
         paths: [
-          { key: LET_ASSISTANT_DEFAULT_KEY, label: 'Continues', steps: [] },
-          { key: LET_ASSISTANT_ESCALATED_KEY, label: 'If escalated to a human', steps: [] },
+          {
+            key: LET_ASSISTANT_DEFAULT_KEY,
+            label: 'Continues',
+            labelId: 'admin.automation.graph.continues',
+            steps: [],
+          },
+          {
+            key: LET_ASSISTANT_ESCALATED_KEY,
+            label: 'If escalated to a human',
+            labelId: 'admin.automation.graph.ifEscalatedToAHuman',
+            steps: [],
+          },
         ],
       }
     case 'reply_buttons':
@@ -1268,8 +1378,18 @@ export function createStep(
         body: EMPTY_BLOCK_BODY,
         allowTyping: false,
         paths: [
-          { key: 'option_1', label: 'Option 1', steps: [] },
-          { key: 'option_2', label: 'Option 2', steps: [] },
+          {
+            key: 'option_1',
+            label: 'Option 1',
+            labelId: 'admin.automation.graph.option1',
+            steps: [],
+          },
+          {
+            key: 'option_2',
+            label: 'Option 2',
+            labelId: 'admin.automation.graph.option2',
+            steps: [],
+          },
         ],
       }
     case 'request_csat':
@@ -1866,11 +1986,13 @@ export function graphToTree(graph: WorkflowGraphJson): Result<WorkflowTree> {
             {
               key: LET_ASSISTANT_DEFAULT_KEY,
               label: 'Continues',
+              labelId: 'admin.automation.graph.continues',
               steps: resolved.value.defaultSteps,
             },
             {
               key: LET_ASSISTANT_ESCALATED_KEY,
               label: 'If escalated to a human',
+              labelId: 'admin.automation.graph.ifEscalatedToAHuman',
               steps: resolved.value.labeledSteps,
             },
           ],

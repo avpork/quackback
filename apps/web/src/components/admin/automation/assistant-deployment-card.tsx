@@ -1,5 +1,6 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
-import { useIntl } from 'react-intl'
+
 import { Link, useRouter } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AUTOSAVE } from '@/lib/client/autosave'
@@ -27,7 +28,7 @@ export function useAgentStatusLine(
   available = true,
   ticketsOn = false
 ) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   if (!available) {
     return ticketsOn
       ? intl.formatMessage({
@@ -64,7 +65,7 @@ export function AgentPauseControl({
   ticketsOn?: boolean
   onChange: (deployment: WidgetAssistantDeployment) => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const canOpenGeneral = useHasPermission(PERMISSIONS.SETTINGS_MANAGE)
   const queryClient = useQueryClient()
   const router = useRouter()

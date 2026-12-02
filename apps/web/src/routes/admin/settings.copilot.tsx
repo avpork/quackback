@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { z } from 'zod'
 import {
   AssistantDirtyStateProvider,
@@ -56,7 +57,7 @@ function AssistantCopilotPage() {
 }
 
 function AssistantCopilotSettings() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const settingsQuery = useQuery(assistantQueries.settings())
   const { tab: requestedTab = 'knowledge' } = Route.useSearch()
   const navigate = Route.useNavigate()

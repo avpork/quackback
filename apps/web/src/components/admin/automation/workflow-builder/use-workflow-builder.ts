@@ -6,6 +6,7 @@
  * One hook so the top bar, outline, canvas, and inspector all read and mutate
  * the same tree/graph domain instead of threading a dozen props between siblings.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import type { WorkflowDTO } from '@/lib/server/functions/workflows'
@@ -102,6 +103,7 @@ function jsonEqual(a: unknown, b: unknown): boolean {
 }
 
 export function useWorkflowBuilder(workflow: WorkflowDTO) {
+  const intl = useOptionalIntl()
   const labels = useEntityLabels()
   const updateMutation = useUpdateWorkflow()
   const statusMutation = useSetWorkflowStatus()
@@ -271,7 +273,13 @@ export function useWorkflowBuilder(workflow: WorkflowDTO) {
       },
       {
         onSuccess: () => setDirty(false),
-        onError: () => toast.error('The workflow could not be saved. Try again.'),
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.automation.builder.theWorkflowCouldNotBeSavedTryAgain',
+              defaultMessage: 'The workflow could not be saved. Try again.',
+            })
+          ),
       }
     )
   }, [
@@ -300,14 +308,25 @@ export function useWorkflowBuilder(workflow: WorkflowDTO) {
     // live, so unsaved edits must land first or the gate is judging the wrong
     // thing (and the user would publish something other than what they see).
     if (dirty) {
-      toast.error('Save your changes before going live')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.automation.builder.saveYourChangesBeforeGoingLive',
+          defaultMessage: 'Save your changes before going live',
+        })
+      )
       return
     }
     statusMutation.mutate(
       { id: workflow.id, status: 'live' },
       {
         onSuccess: () => setLocalStatus('live'),
-        onError: () => toast.error('Could not update status'),
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.automation.builder.couldNotUpdateStatus',
+              defaultMessage: 'Could not update status',
+            })
+          ),
       }
     )
   }, [canGoLive, dirty, issues.blocking, issues.count, statusMutation, workflow.id])
@@ -317,7 +336,13 @@ export function useWorkflowBuilder(workflow: WorkflowDTO) {
       { id: workflow.id, status: 'paused' },
       {
         onSuccess: () => setLocalStatus('paused'),
-        onError: () => toast.error('Could not update status'),
+        onError: () =>
+          toast.error(
+            intl.formatMessage({
+              id: 'admin.automation.builder.couldNotUpdateStatus',
+              defaultMessage: 'Could not update status',
+            })
+          ),
       }
     )
   }, [statusMutation, workflow.id])

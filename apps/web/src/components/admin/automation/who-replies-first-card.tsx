@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { useIntl } from 'react-intl'
+
 import { useCanOpenSettingsPage, usePermission } from '@/lib/client/hooks/use-permission'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { WHO_REPLIES_FIRST } from '@/lib/shared/assistant/who-replies-first'
@@ -15,7 +16,7 @@ import { INLINE_LINK } from '@/components/admin/settings/inline-link'
  * links so a workflows-only admin is not sent to Access denied.
  */
 export function WhoRepliesFirstCard() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const canAgent = usePermission(PERMISSIONS.AI_CUSTOMER_MANAGE)
   const canWorkflows = useCanOpenSettingsPage('/admin/settings/workflows')

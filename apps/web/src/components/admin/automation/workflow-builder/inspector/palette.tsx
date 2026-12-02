@@ -3,14 +3,17 @@
  * Search filters by label. Groups are Send, Collect, Logic, and Actions;
  * each icon uses the same tone as that step's card.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState, type ComponentType } from 'react'
 import { ClockIcon, FunnelIcon, MagnifyingGlassIcon, ShareIcon } from '@heroicons/react/24/outline'
 import { MENU_LABEL, MENU_ROW } from '@/components/ui/menu'
 import { ACTION_ICONS, BLOCK_ICONS, STEP_TILE } from '../step-visuals'
 import { ACTION_TONE, type Tone } from '../step-content'
 import {
+  ACTION_LABEL_IDS,
   ACTION_LABELS,
   ACTION_TYPES,
+  BLOCK_STEP_LABEL_IDS,
   BLOCK_STEP_LABELS,
   COLLECT_BLOCK_KINDS,
   PARKING_BLOCK_KINDS,
@@ -23,6 +26,7 @@ import {
 
 interface PaletteItem {
   label: string
+  labelId?: string
   icon: ComponentType<{ className?: string }>
   tone: Tone
   onSelect: () => void
@@ -37,12 +41,14 @@ export function StepPalette({
   onInsert: (kind: TreeStep['kind'], actionType?: ActionType) => void
   workflowClass?: WorkflowClassValue
 }) {
+  const intl = useOptionalIntl()
   const [query, setQuery] = useState('')
 
   const blockItem = (kind: BlockStepKind): PaletteItem => {
     const parkingBlocked = workflowClass !== 'customer_facing' && PARKING_BLOCK_KINDS.has(kind)
     return {
       label: BLOCK_STEP_LABELS[kind],
+      labelId: BLOCK_STEP_LABEL_IDS[kind],
       icon: BLOCK_ICONS[kind],
       tone: 'pink',
       onSelect: () => {
@@ -57,17 +63,31 @@ export function StepPalette({
   const send: PaletteItem[] = SEND_BLOCK_KINDS.map(blockItem)
   const collect: PaletteItem[] = COLLECT_BLOCK_KINDS.map(blockItem)
   const logic: PaletteItem[] = [
-    { label: 'Condition', icon: FunnelIcon, tone: 'violet', onSelect: () => onInsert('condition') },
+    {
+      label: 'Condition',
+      labelId: 'admin.automation.inspector.condition',
+      icon: FunnelIcon,
+      tone: 'violet',
+      onSelect: () => onInsert('condition'),
+    },
     {
       label: 'Branch into paths',
+      labelId: 'admin.automation.inspector.branchIntoPaths',
       icon: ShareIcon,
       tone: 'violet',
       onSelect: () => onInsert('branch'),
     },
-    { label: 'Wait', icon: ClockIcon, tone: 'amber', onSelect: () => onInsert('wait') },
+    {
+      label: 'Wait',
+      labelId: 'admin.automation.inspector.wait',
+      icon: ClockIcon,
+      tone: 'amber',
+      onSelect: () => onInsert('wait'),
+    },
   ]
   const actions: PaletteItem[] = ACTION_TYPES.map((type) => ({
     label: ACTION_LABELS[type],
+    labelId: ACTION_LABEL_IDS[type],
     icon: ACTION_ICONS[type],
     tone: ACTION_TONE[type],
     onSelect: () => onInsert('action', type),
@@ -76,10 +96,14 @@ export function StepPalette({
   const q = query.trim().toLowerCase()
   const matches = (item: PaletteItem) => !q || item.label.toLowerCase().includes(q)
   const groups = [
-    { label: 'Send', items: send.filter(matches) },
-    { label: 'Collect', items: collect.filter(matches) },
-    { label: 'Logic', items: logic.filter(matches) },
-    { label: 'Actions', items: actions.filter(matches) },
+    { label: 'Send', labelId: 'automation.test.send', items: send.filter(matches) },
+    {
+      label: 'Collect',
+      labelId: 'admin.automation.inspector.collect',
+      items: collect.filter(matches),
+    },
+    { label: 'Logic', labelId: 'admin.automation.inspector.logic', items: logic.filter(matches) },
+    { label: 'Actions', labelId: 'automation.agent.tabs.actions', items: actions.filter(matches) },
   ].filter((g) => g.items.length > 0)
 
   return (
@@ -90,16 +114,36 @@ export function StepPalette({
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search steps…"
-          aria-label="Search steps"
+          placeholder={intl.formatMessage({
+            id: 'admin.automation.inspector.searchSteps',
+            defaultMessage: 'Search steps…',
+          })}
+          aria-label={intl.formatMessage({
+            id: 'admin.automation.inspector.searchSteps2',
+            defaultMessage: 'Search steps',
+          })}
           className="w-full rounded-md border border-input bg-secondary py-1.5 pr-2.5 pl-8 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         />
       </div>
       {groups.length === 0 ? (
-        <p className="px-1 text-xs text-muted-foreground">No steps match "{query}".</p>
+        <p className="px-1 text-xs text-muted-foreground">
+          {intl.formatMessage({
+            id: 'admin.automation.inspector.noStepsMatch',
+            defaultMessage: 'No steps match "',
+          })}
+          {query}".
+        </p>
       ) : (
         groups.map((group) => (
-          <PaletteGroup key={group.label} label={group.label} items={group.items} />
+          <PaletteGroup
+            key={group.label}
+            label={
+              group.labelId
+                ? intl.formatMessage({ id: group.labelId, defaultMessage: group.label })
+                : group.label
+            }
+            items={group.items}
+          />
         ))
       )}
     </div>
@@ -107,6 +151,7 @@ export function StepPalette({
 }
 
 function PaletteGroup({ label, items }: { label: string; items: PaletteItem[] }) {
+  const intl = useOptionalIntl()
   return (
     <div>
       <div className={`mb-1 px-1 ${MENU_LABEL}`}>{label}</div>
@@ -126,7 +171,9 @@ function PaletteGroup({ label, items }: { label: string; items: PaletteItem[] })
               <item.icon className="size-3.5" />
             </span>
             <span className="min-w-0 flex-1">
-              {item.label}
+              {item.labelId
+                ? intl.formatMessage({ id: item.labelId, defaultMessage: item.label })
+                : item.label}
               {item.reason && (
                 <span className="mt-0.5 block text-[11px] text-muted-foreground">
                   {item.reason}

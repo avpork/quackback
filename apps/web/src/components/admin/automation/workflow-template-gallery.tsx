@@ -2,8 +2,9 @@
  * "Create from template" gallery. Category rail + cards that show trigger,
  * class, and the dependencies the admin will hit after create.
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
-import { useIntl } from 'react-intl'
+
 import {
   Dialog,
   DialogContent,
@@ -36,7 +37,7 @@ export function WorkflowTemplateGallery({
   onOpenChange,
   onSelect,
 }: WorkflowTemplateGalleryProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [category, setCategory] = useState<WorkflowTemplateCategory>('popular')
   const templates = workflowTemplatesByCategory(category)
   const settings = useWorkspaceSettings()

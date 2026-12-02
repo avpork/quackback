@@ -11,6 +11,7 @@
  * Read-only, gated the same as the rest of the manager (routing.manage, via
  * workflowRunsFn/workflowRunTimelineFn — see functions/workflow-reporting.ts).
  */
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -32,21 +33,25 @@ import { INLINE_LINK } from '@/components/admin/settings/inline-link'
 const RUN_STATE_META: Record<string, { label: string; dotClass: string; textClass: string }> = {
   running: {
     label: 'Running',
+    labelId: 'admin.automation.runs.running',
     dotClass: 'bg-primary',
     textClass: 'text-primary',
   },
   waiting: {
     label: 'Waiting',
+    labelId: 'inbox.status.waiting',
     dotClass: 'bg-warning',
     textClass: 'text-warning',
   },
   done: {
     label: 'Done',
+    labelId: 'portal.feedback.sheet.done',
     dotClass: 'bg-success',
     textClass: 'text-success',
   },
   interrupted: {
     label: 'Interrupted',
+    labelId: 'admin.settings.integrations.syncHistory.attempt.interrupted',
     dotClass: 'bg-destructive',
     textClass: 'text-destructive',
   },
@@ -119,6 +124,7 @@ function RunRow({
   selected: boolean
   onSelect: () => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <button
       type="button"
@@ -142,7 +148,11 @@ function RunRow({
             onClick={(e) => e.stopPropagation()}
             className={`${INLINE_LINK} inline-flex w-fit items-center gap-1 text-xs`}
           >
-            Open conversation
+            {' '}
+            {intl.formatMessage({
+              id: 'admin.automation.runs.openConversation',
+              defaultMessage: 'Open conversation',
+            })}{' '}
             <ArrowTopRightOnSquareIcon className="size-3" />
           </Link>
         )}
@@ -177,6 +187,7 @@ export function WorkflowRunsSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null)
   const { data: runs, isLoading } = useQuery(workflowRunsQuery(open ? workflowId : null))
   const { data: timeline, isLoading: timelineLoading } = useQuery(
@@ -202,17 +213,31 @@ export function WorkflowRunsSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="w-full gap-0 p-0 sm:max-w-2xl">
         <SheetHeader className="border-b">
-          <SheetTitle>Run history</SheetTitle>
+          <SheetTitle>
+            {intl.formatMessage({
+              id: 'admin.automation.runs.runHistory',
+              defaultMessage: 'Run history',
+            })}
+          </SheetTitle>
           <p className="truncate text-xs text-muted-foreground">{workflowName}</p>
         </SheetHeader>
 
         {isLoading ? (
-          <div className="p-4 text-sm text-muted-foreground">Loading…</div>
+          <div className="p-4 text-sm text-muted-foreground">
+            {intl.formatMessage({ id: 'widget.loading', defaultMessage: 'Loading…' })}
+          </div>
         ) : !runs || runs.length === 0 ? (
           <EmptyState
             icon={ClockIcon}
-            title="No runs yet"
-            description="This workflow hasn't started a run. Once it dispatches, its runs and their event timelines show up here."
+            title={intl.formatMessage({
+              id: 'admin.automation.runs.noRunsYet',
+              defaultMessage: 'No runs yet',
+            })}
+            description={intl.formatMessage({
+              id: 'admin.automation.runs.thisWorkflowHasntStartedARunOnceItDispatchesIt',
+              defaultMessage:
+                "This workflow hasn't started a run. Once it dispatches, its runs and their event timelines show up here.",
+            })}
           />
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-2 divide-x">
@@ -227,11 +252,23 @@ export function WorkflowRunsSheet({
               ))}
             </div>
             <div className="min-h-0 overflow-y-auto p-3">
-              <div className={cn('mb-1 px-1', MENU_LABEL)}>Timeline</div>
+              <div className={cn('mb-1 px-1', MENU_LABEL)}>
+                {intl.formatMessage({
+                  id: 'admin.automation.runs.timeline',
+                  defaultMessage: 'Timeline',
+                })}
+              </div>
               {timelineLoading ? (
-                <div className="px-1 text-sm text-muted-foreground">Loading…</div>
+                <div className="px-1 text-sm text-muted-foreground">
+                  {intl.formatMessage({ id: 'widget.loading', defaultMessage: 'Loading…' })}
+                </div>
               ) : !timeline || timeline.length === 0 ? (
-                <div className="px-1 text-sm text-muted-foreground">No events recorded.</div>
+                <div className="px-1 text-sm text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.automation.runs.noEventsRecorded',
+                    defaultMessage: 'No events recorded.',
+                  })}
+                </div>
               ) : (
                 <div className="divide-y divide-border px-1">
                   {timeline.map((event, i) => (

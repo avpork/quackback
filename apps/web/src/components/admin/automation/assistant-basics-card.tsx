@@ -1,7 +1,8 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { Button } from '@/components/ui/button'
 import { RADIO_TILE_DOT, RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
@@ -24,35 +25,47 @@ import {
 const TONE_MESSAGES: Record<AssistantTone, { label: string; description: string }> = {
   warm: {
     label: 'Warm',
+    labelId: 'automation.agent.voice.tone.warm.label',
     description: 'Friendly, empathetic, and conversational.',
+    descriptionId: 'automation.agent.voice.tone.warm.description',
   },
   balanced: {
     label: 'Balanced',
+    labelId: 'automation.agent.voice.tone.balanced.label',
     description: 'Clear, calm, and natural. Recommended.',
+    descriptionId: 'automation.agent.voice.tone.balanced.description',
   },
   professional: {
     label: 'Professional',
+    labelId: 'automation.agent.voice.tone.professional.label',
     description: 'Polished and more formal.',
+    descriptionId: 'automation.agent.voice.tone.professional.description',
   },
 }
 
 const LENGTH_MESSAGES: Record<AssistantResponseLength, { label: string; description: string }> = {
   brief: {
     label: 'Brief',
+    labelId: 'automation.agent.voice.length.brief.label',
     description: 'Gives the answer and immediate next step.',
+    descriptionId: 'automation.agent.voice.length.brief.description',
   },
   balanced: {
     label: 'Balanced',
+    labelId: 'automation.agent.voice.tone.balanced.label',
     description: 'Adds useful context without over-explaining. Recommended.',
+    descriptionId: 'automation.agent.voice.length.balanced.description',
   },
   detailed: {
     label: 'Detailed',
+    labelId: 'automation.agent.voice.length.detailed.label',
     description: 'Uses fuller explanations or steps when helpful.',
+    descriptionId: 'automation.agent.voice.length.detailed.description',
   },
 }
 
 export function AssistantVoiceCard() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const queryClient = useQueryClient()
   const settingsQuery = useQuery(assistantQueries.settings())
   const updateVoice = useUpdateAssistantVoice()

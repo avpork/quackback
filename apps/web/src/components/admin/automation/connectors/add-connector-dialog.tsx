@@ -1,5 +1,6 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useState } from 'react'
-import { useIntl } from 'react-intl'
+
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { ChevronDownIcon } from '@heroicons/react/24/outline'
@@ -28,7 +29,7 @@ export function AddConnectorDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const navigate = useNavigate()
   const create = useCreateConnector()
   const [name, setName] = useState('')

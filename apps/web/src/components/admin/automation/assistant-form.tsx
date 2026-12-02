@@ -1,3 +1,4 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   createContext,
   type ReactNode,
@@ -8,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useIntl } from 'react-intl'
+
 import { Button } from '@/components/ui/button'
 import { isRevisionConflict } from '@/lib/client/autosave'
 import { enqueueAssistantSave } from './assistant-save-queue'
@@ -86,7 +87,7 @@ export function useUnsavedChanges(isDirty: boolean, tab?: AssistantSettingsTab) 
 }
 
 export function ManagedSettingHint() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <p className="text-xs text-muted-foreground">
       {intl.formatMessage({
@@ -99,7 +100,7 @@ export function ManagedSettingHint() {
 
 /** Shown when a save was rejected because the settings changed in another session. */
 export function AssistantConflictNotice({ onReload }: { onReload: () => void | Promise<void> }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
       <p role="alert" className="text-xs text-destructive">

@@ -1,6 +1,7 @@
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useIntl } from 'react-intl'
+
 import { SettingRow, SettingRows } from '@/components/admin/settings/setting-row'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { Badge } from '@/components/ui/badge'
@@ -110,7 +111,7 @@ interface KnowledgeRow {
 }
 
 function LiveLookupBadge() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <Badge size="sm" variant="outline">
       {intl.formatMessage({
@@ -133,7 +134,7 @@ function KnowledgeCard({
   onToggle: (source: string, next: boolean) => void
   description?: string
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <SettingsCard description={description}>
       <SettingRows>
@@ -186,7 +187,7 @@ function KnowledgeCard({
 }
 
 function KnowledgeLoading() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <SettingsCard>
       <p role="status" className="text-sm text-muted-foreground">
@@ -200,7 +201,7 @@ function KnowledgeLoading() {
 }
 
 function KnowledgeError({ onRetry }: { onRetry: () => void }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <SettingsCard>
       <div className="flex flex-col items-start gap-3">
