@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useIntl, type IntlShape } from 'react-intl'
+import type { IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   EnvelopeIcon,
   CalendarIcon,
@@ -275,7 +276,9 @@ export function UsersFilterButton({
 }) {
   const [open, setOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<FilterCategory | null>(null)
-  const intl = useIntl()
+  // Optional intl: tests mount this control with no IntlProvider, and `useIntl`
+  // throws there.
+  const intl = useOptionalIntl()
   const [activeCustomAttr, setActiveCustomAttr] = useState<{
     key: string
     label: string
@@ -667,7 +670,7 @@ export function UsersActiveFiltersBar({
   onFiltersChange,
   onClearFilters,
 }: UsersActiveFiltersBarProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const activeFilters = useMemo(
     () => computeActiveFilters(filters, onFiltersChange, intl),
     [filters, onFiltersChange, intl]

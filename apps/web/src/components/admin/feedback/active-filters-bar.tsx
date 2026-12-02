@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { useIntl, type IntlShape } from 'react-intl'
+import type { IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { toggleItem } from '@/components/shared/filter-utils'
 import {
   Squares2X2Icon,
@@ -117,7 +118,9 @@ export function AddFilterButton({
 }) {
   const [open, setOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<FilterCategory | null>(null)
-  const intl = useIntl()
+  // Optional intl: tests mount this control with no IntlProvider, and `useIntl`
+  // throws there.
+  const intl = useOptionalIntl()
 
   const closePopover = () => {
     setOpen(false)
@@ -598,7 +601,6 @@ function computeActiveFilters(
       valueId: current.toString(),
       options,
       onChange: (newValue) => onFiltersChange({ [key]: parseInt(newValue, 10) }),
-      onChange: (newValue) => onFiltersChange({ [key]: parseInt(newValue, 10) }),
       onRemove: () => onFiltersChange({ [key]: undefined }),
     })
   }
@@ -660,7 +662,7 @@ export function ActiveFiltersBar({
   members,
   segments,
 }: ActiveFiltersBarProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const activeFilters = useMemo(
     () =>
       computeActiveFilters(
