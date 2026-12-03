@@ -86,18 +86,56 @@ export function planFeatureSet(features: TierFeatureFlags, config: CloudConfig):
   return set
 }
 
-/** Where each paid feature that can pause is set up, and its name on the Plan limits page. */
-export const PLAN_FEATURE_LINKS: Partial<Record<PlanFeatureKey, { label: string; href: string }>> =
-  {
-    customDomain: { label: 'Custom domain', href: CUSTOM_DOMAINS_HREF },
-    sso: { label: 'Single sign-on', href: '/admin/settings/security/sso' },
-    webhooks: { label: 'Webhooks', href: '/admin/settings/developers' },
-    workflows: { label: 'Workflows', href: '/admin/settings/workflows' },
-    integrations: { label: 'Integrations', href: '/admin/settings/integrations' },
-    customCss: { label: 'Custom CSS', href: PORTAL_SETTINGS_PATH },
-    aiAssistant: { label: 'AI assistant', href: '/admin/settings/agent' },
-    aiArticleTranslation: {
-      label: 'AI article translation',
-      href: '/admin/settings/help-center',
-    },
-  }
+/**
+ * Where each paid feature that can pause is set up, and its name on the Plan
+ * limits page.
+ *
+ * The name is a `label`/`labelId` pair: this is a plain data module with no
+ * `intl`, so the page that renders the name formats the pair (see
+ * `plan-limits-view.tsx`). The email that lists the same features names them
+ * from `label` alone, as it has no catalog to format from.
+ */
+export const PLAN_FEATURE_LINKS: Partial<
+  Record<PlanFeatureKey, { label: string; labelId?: string; href: string }>
+> = {
+  customDomain: {
+    label: 'Custom domain',
+    labelId: 'admin.billing.feature.customDomain',
+    href: CUSTOM_DOMAINS_HREF,
+  },
+  sso: {
+    label: 'Single sign-on',
+    labelId: 'admin.billing.feature.sso',
+    href: '/admin/settings/security/sso',
+  },
+  webhooks: {
+    label: 'Webhooks',
+    labelId: 'admin.billing.feature.webhooks',
+    href: '/admin/settings/developers',
+  },
+  workflows: {
+    label: 'Workflows',
+    labelId: 'admin.billing.feature.workflows',
+    href: '/admin/settings/workflows',
+  },
+  integrations: {
+    label: 'Integrations',
+    labelId: 'admin.billing.feature.integrations',
+    href: '/admin/settings/integrations',
+  },
+  customCss: {
+    label: 'Custom CSS',
+    labelId: 'admin.billing.feature.customCss',
+    href: PORTAL_SETTINGS_PATH,
+  },
+  aiAssistant: {
+    label: 'AI assistant',
+    labelId: 'admin.billing.feature.aiAssistant',
+    href: '/admin/settings/agent',
+  },
+  aiArticleTranslation: {
+    label: 'AI article translation',
+    labelId: 'admin.billing.feature.aiArticleTranslation',
+    href: '/admin/settings/help-center',
+  },
+}

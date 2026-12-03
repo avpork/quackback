@@ -108,7 +108,13 @@ describe('planLimitsPage', () => {
   it('names each paused feature and links to where it is set up', () => {
     const page = planLimitsPage(view, candidates, [])
     expect(page.featureIssues).toEqual([
-      { key: 'webhooks', count: 2, label: 'Webhooks', href: '/admin/settings/developers' },
+      {
+        key: 'webhooks',
+        count: 2,
+        label: 'Webhooks',
+        labelId: 'admin.billing.feature.webhooks',
+        href: '/admin/settings/developers',
+      },
     ])
     expect(page).not.toHaveProperty('fromFeatures')
   })

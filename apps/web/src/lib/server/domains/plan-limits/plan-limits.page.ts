@@ -48,6 +48,8 @@ export interface PlanLimitsFeatureRow {
   key: PlanFeatureKey
   count: number
   label: string
+  /** Catalog key for {@link label}; the page formats the pair (see `plan-limits-view.tsx`). */
+  labelId?: string
   href: string | null
 }
 
@@ -129,11 +131,15 @@ export function planLimitsPage(
     sendingDomainIds: view.sendingDomainIds,
     planName: view.plan ? PLAN_CATALOGUE[view.plan].name : null,
     fromPlanName: view.fromPlan ? PLAN_CATALOGUE[view.fromPlan].name : null,
-    featureIssues: view.featureIssues.map((issue) => ({
-      ...issue,
-      label: PLAN_FEATURE_LINKS[issue.key]?.label ?? issue.key,
-      href: PLAN_FEATURE_LINKS[issue.key]?.href ?? null,
-    })),
+    featureIssues: view.featureIssues.map((issue) => {
+      const link = PLAN_FEATURE_LINKS[issue.key]
+      return {
+        ...issue,
+        label: link?.label ?? issue.key,
+        ...(link?.labelId ? { labelId: link.labelId } : {}),
+        href: link?.href ?? null,
+      }
+    }),
     choosers,
     candidates: shown,
     lockedSeatHolderIds: shown.members ? guaranteedSeatHolders(shown.members) : [],

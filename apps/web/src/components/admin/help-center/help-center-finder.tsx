@@ -236,14 +236,25 @@ function LiveHelpCenterFinder({
         <div>
           {!isLoading && articles.length > 0 && (
             <div className="flex items-center justify-end px-4 pt-3 text-xs text-muted-foreground">
-              {intl.formatMessage(
-                {
-                  id: 'admin.helpCenter.articleCount',
-                  defaultMessage: '{count, plural, one {# article} other {# articles}}',
-                },
-                { count: articles.length }
-              )}
-              {hasNextPage && filters.category ? '+' : ''}
+              {/* The "+" belongs INSIDE the plural, so it reads "20+ articles".
+                  Rendering it after the formatted count produced "20 articles+":
+                  English builds the phrase from one string there, and a translation
+                  cannot place a suffix that lives outside it. */}
+              {hasNextPage && filters.category
+                ? intl.formatMessage(
+                    {
+                      id: 'admin.helpCenter.articleCountMore',
+                      defaultMessage: '{count, plural, one {#+ article} other {#+ articles}}',
+                    },
+                    { count: articles.length }
+                  )
+                : intl.formatMessage(
+                    {
+                      id: 'admin.helpCenter.articleCount',
+                      defaultMessage: '{count, plural, one {# article} other {# articles}}',
+                    },
+                    { count: articles.length }
+                  )}
             </div>
           )}
           {isLoading ? (
@@ -440,7 +451,7 @@ function DeletedItemsView() {
                       {intl.formatMessage({
                         id: 'admin.helpCenter.deletedLabel',
                         defaultMessage: 'Deleted',
-                      })}
+                      })}{' '}
                       <TimeAgo date={cat.deletedAt as string} locale="en" />
                     </p>
                   )}
@@ -498,7 +509,7 @@ function DeletedItemsView() {
                         {intl.formatMessage({
                           id: 'admin.helpCenter.deletedLabel',
                           defaultMessage: 'Deleted',
-                        })}
+                        })}{' '}
                         <TimeAgo date={article.deletedAt} locale="en" />
                       </>
                     )}

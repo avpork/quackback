@@ -281,7 +281,14 @@ export function PlanLimitsView(props: {
               {limits.featureIssues.map((feature) => {
                 const text = (
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{feature.label}</span>
+                    <span className="block text-sm font-medium">
+                      {feature.labelId
+                        ? intl.formatMessage({
+                            id: feature.labelId,
+                            defaultMessage: feature.label,
+                          })
+                        : feature.label}
+                    </span>
                     <span className="block text-[13px] text-muted-foreground">
                       {featureConsequence(feature.key, feature.count, tense, plan)}
                     </span>
