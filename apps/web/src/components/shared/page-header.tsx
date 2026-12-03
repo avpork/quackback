@@ -6,6 +6,8 @@ import { cn } from '@/lib/shared/utils'
 /** A parent of the current page. Without `to` it is a module name with no page of its own. */
 export interface PageCrumb {
   label: string
+  /** Catalog key for `label`; the header formats it in place. */
+  labelId?: string
   to?: string
   params?: Record<string, string>
   search?: Record<string, unknown>
@@ -61,10 +63,16 @@ export function PageHeader({
                   search={crumb.search}
                   className="text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  {crumb.label}
+                  {crumb.labelId
+                    ? intl.formatMessage({ id: crumb.labelId, defaultMessage: crumb.label })
+                    : crumb.label}
                 </Link>
               ) : (
-                <span className="text-muted-foreground">{crumb.label}</span>
+                <span className="text-muted-foreground">
+                  {crumb.labelId
+                    ? intl.formatMessage({ id: crumb.labelId, defaultMessage: crumb.label })
+                    : crumb.label}
+                </span>
               )}
               <span aria-hidden="true" className="text-muted-foreground/60">
                 /

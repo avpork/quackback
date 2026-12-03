@@ -16,6 +16,7 @@ import {
   type OverviewPublishItem,
 } from '@/lib/shared/admin-overview'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { EntityIcon } from '@/components/admin/entity-icon'
 import { SettingsCard } from '@/components/admin/settings/settings-card'
 import { PageHeader } from '@/components/shared/page-header'
@@ -54,6 +55,7 @@ export function OverviewDashboard({
    */
   emptyStates?: boolean
 }) {
+  const intl = useOptionalIntl()
   const overview = useQuery(adminOverviewQueries.get())
   const [filter, setFilter] = useState<Filter>('all')
   const data = overview.data
@@ -92,7 +94,10 @@ export function OverviewDashboard({
           {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
         </div>
       ) : (
-        <PageHeader title="Home" actions={actions} />
+        <PageHeader
+          title={intl.formatMessage({ id: 'admin.nav.home', defaultMessage: 'Home' })}
+          actions={actions}
+        />
       )}
 
       {banner}
@@ -100,8 +105,13 @@ export function OverviewDashboard({
       {overview.isError ? (
         <SettingsCard flush>
           <Quiet>
-            Couldn’t load this page.{' '}
-            <RetryButton onClick={() => void overview.refetch()}>Try again</RetryButton>
+            {intl.formatMessage({
+              id: 'admin.overview.loadError',
+              defaultMessage: 'Couldn’t load this page.',
+            })}{' '}
+            <RetryButton onClick={() => void overview.refetch()}>
+              {intl.formatMessage({ id: 'admin.overview.tryAgain', defaultMessage: 'Try again' })}
+            </RetryButton>
           </Quiet>
         </SettingsCard>
       ) : data?.hasRealData === false ? (
@@ -149,7 +159,12 @@ export function OverviewDashboard({
                   {feedError && attention.length > 0 ? (
                     <p className="border-b border-border px-3 py-2.5 text-sm text-muted-foreground sm:px-4">
                       {feedError}{' '}
-                      <RetryButton onClick={() => void overview.refetch()}>Try again</RetryButton>
+                      <RetryButton onClick={() => void overview.refetch()}>
+                        {intl.formatMessage({
+                          id: 'admin.overview.tryAgain',
+                          defaultMessage: 'Try again',
+                        })}
+                      </RetryButton>
                     </p>
                   ) : null}
                   {attention.length > 0 ? (
@@ -161,10 +176,20 @@ export function OverviewDashboard({
                   ) : feedError ? (
                     <Quiet>
                       {feedError}{' '}
-                      <RetryButton onClick={() => void overview.refetch()}>Try again</RetryButton>
+                      <RetryButton onClick={() => void overview.refetch()}>
+                        {intl.formatMessage({
+                          id: 'admin.overview.tryAgain',
+                          defaultMessage: 'Try again',
+                        })}
+                      </RetryButton>
                     </Quiet>
                   ) : (
-                    <Quiet>Nothing to review</Quiet>
+                    <Quiet>
+                      {intl.formatMessage({
+                        id: 'admin.overview.nothingToReview',
+                        defaultMessage: 'Nothing to review',
+                      })}
+                    </Quiet>
                   )}
                 </>
               )}
@@ -174,11 +199,20 @@ export function OverviewDashboard({
               <Skeleton className="hidden h-40 rounded-xl lg:block" />
             ) : hasAside ? (
               <aside className="min-w-0 space-y-6">
-                <ModuleCard title="Feedback" items={momentum}>
+                <ModuleCard
+                  title={intl.formatMessage({
+                    id: 'admin.nav.feedback',
+                    defaultMessage: 'Feedback',
+                  })}
+                  items={momentum}
+                >
                   {(item) => <MomentumRow key={item.postId} item={item} />}
                 </ModuleCard>
                 <ModuleCard
-                  title="Changelog"
+                  title={intl.formatMessage({
+                    id: 'admin.nav.changelog',
+                    defaultMessage: 'Changelog',
+                  })}
                   items={changelog}
                   error={changelogError}
                   onRetry={() => void overview.refetch()}
@@ -186,7 +220,10 @@ export function OverviewDashboard({
                   {(item) => <DeskRow key={item.id} item={item} />}
                 </ModuleCard>
                 <ModuleCard
-                  title="Help center"
+                  title={intl.formatMessage({
+                    id: 'admin.nav.helpCenter',
+                    defaultMessage: 'Help center',
+                  })}
                   items={helpCenter}
                   error={helpError}
                   onRetry={() => void overview.refetch()}
@@ -443,11 +480,17 @@ function ModuleCard<T>({
   onRetry?: () => void
   children: (item: T) => ReactNode
 }) {
+  const intl = useOptionalIntl()
   if (error) {
     return (
       <SettingsCard title={title} flush>
         <Quiet>
-          {error} {onRetry ? <RetryButton onClick={onRetry}>Try again</RetryButton> : null}
+          {error}{' '}
+          {onRetry ? (
+            <RetryButton onClick={onRetry}>
+              {intl.formatMessage({ id: 'admin.overview.tryAgain', defaultMessage: 'Try again' })}
+            </RetryButton>
+          ) : null}
         </Quiet>
       </SettingsCard>
     )

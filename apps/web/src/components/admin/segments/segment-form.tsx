@@ -263,7 +263,9 @@ function RuleConditionRow({
                   </SelectLabel>
                   {fields.map((field) => (
                     <SelectItem key={field.key} value={field.key}>
-                      {field.label}
+                      {field.labelId
+                        ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+                        : field.label}
                     </SelectItem>
                   ))}
                   {group === 'attribute' && (

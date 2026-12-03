@@ -72,7 +72,11 @@ export type DomainAccessLevels = Record<AccessDomainId, DomainAccessLevel>
 export interface AccessDomain {
   domain: AccessDomainId
   label: string
+  /** Catalog key for `label`; the picker and consent screens format it in place. */
+  labelId?: string
   description: string
+  /** Catalog key for `description`. */
+  descriptionId?: string
   kind: DomainAccessKind
   readScope: ApiKeyScope | null
   writeScope: ApiKeyScope
@@ -86,7 +90,9 @@ export const ACCESS_DOMAINS: readonly AccessDomain[] = [
   {
     domain: 'feedback',
     label: 'Feedback',
+    labelId: 'apiKeys.domain.feedback.label',
     description: 'Posts, comments, boards, and roadmaps',
+    descriptionId: 'apiKeys.domain.feedback.description',
     kind: 'read_write',
     readScope: 'read:feedback',
     writeScope: 'write:feedback',
@@ -94,7 +100,9 @@ export const ACCESS_DOMAINS: readonly AccessDomain[] = [
   {
     domain: 'changelog',
     label: 'Changelog',
+    labelId: 'apiKeys.domain.changelog.label',
     description: 'Changelog entries and releases',
+    descriptionId: 'apiKeys.domain.changelog.description',
     kind: 'write_only',
     readScope: null,
     writeScope: 'write:changelog',
@@ -102,7 +110,9 @@ export const ACCESS_DOMAINS: readonly AccessDomain[] = [
   {
     domain: 'article',
     label: 'Help Center',
+    labelId: 'apiKeys.domain.helpCenter.label',
     description: 'Categories and articles',
+    descriptionId: 'apiKeys.domain.helpCenter.description',
     kind: 'read_write',
     readScope: 'read:article',
     writeScope: 'write:article',
@@ -110,7 +120,9 @@ export const ACCESS_DOMAINS: readonly AccessDomain[] = [
   {
     domain: 'chat',
     label: 'Conversations',
+    labelId: 'apiKeys.domain.conversations.label',
     description: 'Support inbox conversations and messages',
+    descriptionId: 'apiKeys.domain.conversations.description',
     kind: 'read_write',
     readScope: 'read:chat',
     writeScope: 'write:chat',
@@ -118,7 +130,9 @@ export const ACCESS_DOMAINS: readonly AccessDomain[] = [
   {
     domain: 'settings',
     label: 'Settings',
+    labelId: 'apiKeys.domain.settings.label',
     description: 'Branding, Messenger, modules, office hours, and webhooks',
+    descriptionId: 'apiKeys.domain.settings.description',
     kind: 'read_write',
     readScope: 'read:settings',
     writeScope: 'write:settings',

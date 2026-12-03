@@ -1,7 +1,9 @@
 import { defineMessages } from 'react-intl'
 
-interface SettingsPageEntry {
+export interface SettingsPageEntry {
   label: string
+  /** Catalog key for `label`; the UI formats it in place. */
+  labelId?: string
 }
 
 /**
@@ -10,49 +12,100 @@ interface SettingsPageEntry {
  * the page it opens cannot differ. Keys are the page paths. It imports no
  * icons, so a label lookup does not pull the icon set into its chunk; the nav
  * takes icons from settings-page-icons.ts.
+ *
+ * The `label` is also each page's English default message, worded by
+ * `labelId`; a page whose surface seeds the catalog formats the key, and a
+ * server-built list (Ask destinations, the MCP tool) may still use the English.
  */
 export const SETTINGS_PAGES = {
   // Modules
-  '/admin/settings/feedback': { label: 'Feedback & Roadmaps' },
-  '/admin/settings/support': { label: 'Support' },
+  '/admin/settings/feedback': {
+    label: 'Feedback & Roadmaps',
+    labelId: 'admin.settings.page.feedback',
+  },
+  '/admin/settings/support': { label: 'Support', labelId: 'admin.settings.page.support' },
   // Feedback & Roadmaps
-  '/admin/settings/boards': { label: 'Boards' },
-  '/admin/settings/statuses': { label: 'Statuses' },
-  '/admin/settings/tags': { label: 'Tags' },
-  '/admin/settings/moderation': { label: 'Moderation' },
+  '/admin/settings/boards': { label: 'Boards', labelId: 'admin.settings.page.boards' },
+  '/admin/settings/statuses': { label: 'Statuses', labelId: 'admin.settings.page.statuses' },
+  '/admin/settings/tags': { label: 'Tags', labelId: 'admin.settings.page.tags' },
+  '/admin/settings/moderation': {
+    label: 'Moderation',
+    labelId: 'admin.settings.page.moderation',
+  },
   // Support
-  '/admin/settings/channels': { label: 'Channels' },
-  '/admin/settings/channels/messenger': { label: 'Messenger' },
-  '/admin/settings/channels/email': { label: 'Email' },
+  '/admin/settings/channels': { label: 'Channels', labelId: 'admin.settings.page.channels' },
+  '/admin/settings/channels/messenger': {
+    label: 'Messenger',
+    labelId: 'admin.settings.page.messenger',
+  },
+  '/admin/settings/channels/email': {
+    label: 'Email',
+    labelId: 'admin.settings.page.channelsEmail',
+  },
+  // "GitHub" is a brand name: it reads the same in every locale, so it carries
+  // no catalog key.
   '/admin/settings/channels/github': { label: 'GitHub' },
-  '/admin/settings/macros': { label: 'Macros' },
-  '/admin/settings/office-hours': { label: 'Office hours' },
-  '/admin/settings/sla': { label: 'SLA policies' },
-  '/admin/settings/ticket-types': { label: 'Ticket types' },
-  '/admin/settings/ticket-statuses': { label: 'Ticket statuses' },
+  '/admin/settings/macros': { label: 'Macros', labelId: 'admin.settings.page.macros' },
+  '/admin/settings/office-hours': {
+    label: 'Office hours',
+    labelId: 'admin.settings.page.officeHours',
+  },
+  '/admin/settings/sla': { label: 'SLA policies', labelId: 'admin.settings.page.sla' },
+  '/admin/settings/ticket-types': {
+    label: 'Ticket types',
+    labelId: 'admin.settings.page.ticketTypes',
+  },
+  '/admin/settings/ticket-statuses': {
+    label: 'Ticket statuses',
+    labelId: 'admin.settings.page.ticketStatuses',
+  },
   // Other product modules
-  '/admin/settings/help-center': { label: 'Help Center' },
-  '/admin/settings/changelog': { label: 'Changelog' },
-  '/admin/settings/status': { label: 'Status' },
+  '/admin/settings/help-center': {
+    label: 'Help Center',
+    labelId: 'admin.settings.page.helpCenter',
+  },
+  '/admin/settings/changelog': { label: 'Changelog', labelId: 'admin.settings.page.changelog' },
+  '/admin/settings/status': { label: 'Status', labelId: 'admin.settings.page.status' },
   // Workspace
-  '/admin/settings/general': { label: 'General' },
-  '/admin/settings/domains': { label: 'Domains' },
-  '/admin/settings/email': { label: 'Email' },
-  '/admin/settings/notifications': { label: 'Notifications' },
-  '/admin/settings/portal': { label: 'Portal' },
-  '/admin/settings/widget': { label: 'Widget' },
-  '/admin/settings/widget/install': { label: 'Install' },
-  '/admin/settings/members': { label: 'Members & Teams' },
-  '/admin/settings/security/authentication': { label: 'Access & Security' },
-  '/admin/settings/developers': { label: 'Developers' },
-  '/admin/settings/labs': { label: 'Labs' },
-  '/admin/settings/integrations': { label: 'Integrations' },
-  '/admin/settings/billing': { label: 'Plan & billing' },
+  '/admin/settings/general': { label: 'General', labelId: 'admin.settings.page.general' },
+  '/admin/settings/domains': { label: 'Domains', labelId: 'admin.settings.page.domains' },
+  '/admin/settings/email': { label: 'Email', labelId: 'admin.settings.page.email' },
+  '/admin/settings/notifications': {
+    label: 'Notifications',
+    labelId: 'admin.settings.page.notifications',
+  },
+  '/admin/settings/portal': { label: 'Portal', labelId: 'admin.settings.page.portal' },
+  '/admin/settings/widget': { label: 'Widget', labelId: 'admin.settings.page.widget' },
+  '/admin/settings/widget/install': {
+    label: 'Install',
+    labelId: 'admin.settings.page.widgetInstall',
+  },
+  '/admin/settings/members': {
+    label: 'Members & Teams',
+    labelId: 'admin.settings.page.members',
+  },
+  '/admin/settings/security/authentication': {
+    label: 'Access & Security',
+    labelId: 'admin.settings.page.security',
+  },
+  '/admin/settings/developers': {
+    label: 'Developers',
+    labelId: 'admin.settings.page.developers',
+  },
+  '/admin/settings/labs': { label: 'Labs', labelId: 'admin.settings.page.labs' },
+  '/admin/settings/integrations': {
+    label: 'Integrations',
+    labelId: 'admin.settings.page.integrations',
+  },
+  '/admin/settings/billing': { label: 'Plan & billing', labelId: 'admin.settings.page.billing' },
   // Data
-  '/admin/settings/people': { label: 'Users' },
-  '/admin/settings/companies': { label: 'Companies' },
-  '/admin/settings/conversation-data': { label: 'Conversations' },
-  '/admin/settings/imports': { label: 'Imports & exports' },
+  '/admin/settings/people': { label: 'Users', labelId: 'admin.settings.page.people' },
+  '/admin/settings/companies': { label: 'Companies', labelId: 'admin.settings.page.companies' },
+  '/admin/settings/conversation-data': {
+    label: 'Conversations',
+    labelId: 'admin.settings.page.conversationData',
+  },
+  '/admin/settings/imports': { label: 'Imports & exports', labelId: 'admin.settings.page.imports' },
 } as const satisfies Record<string, SettingsPageEntry>
 
 export type SettingsPagePath = keyof typeof SETTINGS_PAGES

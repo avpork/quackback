@@ -109,7 +109,9 @@ export function DomainAccessPicker({
             <p className="flex items-center gap-2 text-sm font-medium">
               {group.domain === 'settings'
                 ? intl.formatMessage({ id: 'apiKeys.scopes.settings', defaultMessage: 'Settings' })
-                : group.label}
+                : group.labelId
+                  ? intl.formatMessage({ id: group.labelId, defaultMessage: group.label })
+                  : group.label}
               {flagHighImpact &&
                 group.domain === 'settings' &&
                 levels.settings === 'read_write' && (
@@ -127,7 +129,12 @@ export function DomainAccessPicker({
                     id: 'apiKeys.scopes.settingsDescription',
                     defaultMessage: 'Branding, Messenger, modules, office hours, and webhooks',
                   })
-                : group.description}
+                : group.descriptionId
+                  ? intl.formatMessage({
+                      id: group.descriptionId,
+                      defaultMessage: group.description,
+                    })
+                  : group.description}
             </p>
           </div>
           <div className="flex gap-1.5 shrink-0 ml-4">

@@ -558,9 +558,10 @@ function SeatsBlock(props: {
 /** Seats live on the current-plan card; Quinn tokens are the usage meter. */
 const USAGE_CARD_SKIP = new Set(['maxTeamSeats', 'aiTokensPerMonth'])
 
-function usageMeterLabel(intl: IntlShape, line: { key: string; label: string }): string {
+function usageMeterLabel(intl: IntlShape, line: { key: string; label: string; labelId?: string }): string {
   const known = USAGE_METER_LABEL_IDS[line.key]
   if (known) return intl.formatMessage(known)
+  if (line.labelId) return intl.formatMessage({ id: line.labelId, defaultMessage: line.label })
   return line.label.charAt(0).toUpperCase() + line.label.slice(1)
 }
 

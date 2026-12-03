@@ -1,6 +1,7 @@
 import { memo, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { NAV_ICON_CLASS, NAV_ITEM_CLASS } from '@/components/shared/nav-tokens'
 import { FilterSection } from '@/components/shared/filter-section'
 import { AUTOMATION_PAGE_ICONS, SETTINGS_PAGE_ICONS } from './settings-page-icons'
@@ -108,7 +109,11 @@ function rowContent(label: string, iconPath: string) {
  */
 const NavLink = memo(
   function NavLink({ item }: { item: NavItem }) {
-    const content = useMemo(() => rowContent(item.label, item.to), [item.label, item.to])
+    const intl = useOptionalIntl()
+    const label = item.labelId
+      ? intl.formatMessage({ id: item.labelId, defaultMessage: item.label })
+      : item.label
+    const content = useMemo(() => rowContent(label, item.to), [label, item.to])
     return (
       <Link
         to={item.to}
@@ -122,6 +127,7 @@ const NavLink = memo(
   (prev, next) =>
     prev.item.to === next.item.to &&
     prev.item.label === next.item.label &&
+    prev.item.labelId === next.item.labelId &&
     prev.item.exact === next.item.exact
 )
 
@@ -131,10 +137,14 @@ const NavLink = memo(
  * when the location moves into or out of the module.
  */
 const ModuleNavLink = memo(function ModuleNavLink({ module }: { module: NavModule }) {
+  const intl = useOptionalIntl()
   const active = useRouterState({
     select: (s) => module.pages.some((page) => pathIsUnder(s.location.pathname, page.to)),
   })
-  const content = useMemo(() => rowContent(module.label, module.id), [module.label, module.id])
+  const label = module.labelId
+    ? intl.formatMessage({ id: module.labelId, defaultMessage: module.label })
+    : module.label
+  const content = useMemo(() => rowContent(label, module.id), [label, module.id])
   return (
     <Link
       to={module.pages[0]!.to}

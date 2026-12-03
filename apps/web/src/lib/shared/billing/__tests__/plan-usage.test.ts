@@ -17,9 +17,27 @@ describe('planUsageLines', () => {
       maxStatusSubscribers: 37,
     })
     expect(lines.filter((line) => NEW_KEYS.includes(line.key))).toEqual([
-      { key: 'maxInboundEmailAddresses', label: 'inbound email addresses', used: 1, limit: 1 },
-      { key: 'maxHelpCenterLocales', label: 'help center languages', used: 2, limit: null },
-      { key: 'maxStatusSubscribers', label: 'status subscribers', used: 37, limit: 100 },
+      {
+        key: 'maxInboundEmailAddresses',
+        label: 'inbound email addresses',
+        labelId: 'admin.settings.billing.usage.quota.inboundEmailAddresses',
+        used: 1,
+        limit: 1,
+      },
+      {
+        key: 'maxHelpCenterLocales',
+        label: 'help center languages',
+        labelId: 'admin.settings.billing.usage.quota.helpCenterLanguages',
+        used: 2,
+        limit: null,
+      },
+      {
+        key: 'maxStatusSubscribers',
+        label: 'status subscribers',
+        labelId: 'admin.settings.billing.usage.quota.statusSubscribers',
+        used: 37,
+        limit: 100,
+      },
     ])
   })
 
@@ -36,6 +54,7 @@ describe('planUsageLines', () => {
     expect(subscribers).toEqual({
       key: 'maxStatusSubscribers',
       label: 'status subscribers',
+      labelId: 'admin.settings.billing.usage.quota.statusSubscribers',
       used: 0,
       limit: null,
     })

@@ -442,8 +442,18 @@ function MatrixRow({
   const inAppChecked = matrix?.[meta.type]?.inApp ?? true
   const emailChecked = matrix?.[meta.type]?.email ?? true
   const translated = TYPE_LABELS[meta.type]
-  const label = translated ? intl.formatMessage(translated.label) : meta.label
-  const description = translated ? intl.formatMessage(translated.description) : meta.description
+  // Portal rows carry their own copy; an admin-only row formats the catalog's
+  // key beside the English, so it translates wherever the admin surface seeds it.
+  const label = translated
+    ? intl.formatMessage(translated.label)
+    : meta.labelId
+      ? intl.formatMessage({ id: meta.labelId, defaultMessage: meta.label })
+      : meta.label
+  const description = translated
+    ? intl.formatMessage(translated.description)
+    : meta.descriptionId
+      ? intl.formatMessage({ id: meta.descriptionId, defaultMessage: meta.description ?? '' })
+      : meta.description
 
   return (
     <div className={`grid ${MATRIX_GRID_COLS} items-center gap-3 py-3`}>

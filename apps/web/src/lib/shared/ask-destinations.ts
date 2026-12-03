@@ -23,51 +23,69 @@ export interface AskDestinationOptions {
 interface ProductDestination {
   href: string
   label: string
+  /** Catalog key for `label`; the palette formats it in place. */
+  labelId?: string
   product?: ProductId
   permissions?: readonly PermissionKey[]
 }
 
 const PRODUCTS: ProductDestination[] = [
-  { href: '/admin', label: 'Home' },
+  { href: '/admin', label: 'Home', labelId: 'ask.destination.home' },
   {
     href: '/admin/feedback',
     label: 'Feedback',
+    labelId: 'ask.destination.feedback',
     product: 'feedback',
     permissions: [PERMISSIONS.POST_VIEW_PRIVATE],
   },
   {
     href: '/admin/roadmap',
     label: 'Roadmap',
+    labelId: 'ask.destination.roadmap',
     product: 'feedback',
     permissions: [PERMISSIONS.ROADMAP_MANAGE],
   },
   {
     href: '/admin/changelog',
     label: 'Changelog',
+    labelId: 'ask.destination.changelog',
     product: 'changelog',
     permissions: [PERMISSIONS.CHANGELOG_VIEW_DRAFT, PERMISSIONS.CHANGELOG_MANAGE],
   },
   {
     href: '/admin/inbox',
     label: 'Support',
+    labelId: 'ask.destination.inbox',
     product: 'support',
     permissions: [PERMISSIONS.CONVERSATION_VIEW, PERMISSIONS.TICKET_VIEW],
   },
   {
     href: '/admin/help-center',
     label: 'Help center',
+    labelId: 'ask.destination.help-center',
     product: 'helpCenter',
     permissions: [PERMISSIONS.HELP_CENTER_MANAGE],
   },
   {
     href: '/admin/status',
     label: 'Status',
+    labelId: 'ask.destination.status',
     product: 'status',
     permissions: [PERMISSIONS.STATUS_PAGE_MANAGE, PERMISSIONS.STATUS_PAGE_PUBLISH],
   },
-  { href: '/admin/analytics', label: 'Analytics', permissions: [PERMISSIONS.ANALYTICS_VIEW] },
-  { href: '/admin/users', label: 'Users', permissions: [PERMISSIONS.PEOPLE_VIEW] },
-  { href: '/admin/getting-started', label: 'Launch plan' },
+  {
+    href: '/admin/analytics',
+    label: 'Analytics',
+    labelId: 'ask.destination.analytics',
+    permissions: [PERMISSIONS.ANALYTICS_VIEW],
+  },
+  {
+    href: '/admin/users',
+    label: 'Users',
+    labelId: 'ask.destination.users',
+    permissions: [PERMISSIONS.PEOPLE_VIEW],
+  },
+  { href: '/admin/getting-started', label: 'Launch plan', labelId: 'ask.destination.getting-started' },
 ]
 
 const KEYWORDS: Record<string, string[]> = {

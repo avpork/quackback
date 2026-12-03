@@ -23,6 +23,8 @@ import {
 
 export interface NavItem {
   label: string
+  /** Catalog key for `label`; the nav formats it in place. */
+  labelId?: string
   to: string
   /** Highlight only on this path, not nested child pages. */
   exact?: boolean
@@ -46,6 +48,8 @@ export interface NavItem {
  */
 export interface NavModule {
   label: string
+  /** Catalog key for `label`; the nav formats it in place. */
+  labelId?: string
   id: SettingsPagePath
   pages: NavItem[]
 }
@@ -59,6 +63,8 @@ export interface NavSection {
 
 export interface SettingsModuleRowPage {
   label: string
+  /** Catalog key for `label`; the module list formats it in place. */
+  labelId?: string
   to: SettingsPagePath
   /** Who the page's route opens to; the nav and module landing offer it only to them. */
   gate: PageGate
@@ -67,6 +73,8 @@ export interface SettingsModuleRowPage {
 export interface SettingsModuleRow {
   id: string
   label: string
+  /** Catalog key for `label`; the module list formats it in place. */
+  labelId?: string
   /** The module's own page path; its icon is keyed by it. */
   to: SettingsPagePath
   pages: SettingsModuleRowPage[]
@@ -76,13 +84,13 @@ type ModulePagePath = SettingsPagePath & GatedSettingsPage
 
 /** A module page whose label comes from the page registry. */
 function modulePage(to: ModulePagePath): SettingsModuleRowPage {
-  const { label } = SETTINGS_PAGES[to]
-  return { label, to, gate: SETTINGS_PAGE_ACCESS[to] }
+  const { label, labelId } = SETTINGS_PAGES[to]
+  return { label, labelId, to, gate: SETTINGS_PAGE_ACCESS[to] }
 }
 
 function moduleHead(to: SettingsPagePath) {
-  const { label } = SETTINGS_PAGES[to]
-  return { label, to }
+  const { label, labelId } = SETTINGS_PAGES[to]
+  return { label, labelId, to }
 }
 
 /**
@@ -167,12 +175,19 @@ export function buildSettingsModuleRows(flags?: Partial<FeatureFlags>): Settings
 
 /** A nav row for a workspace or data page; its label comes from the page registry. */
 function navPage(to: SettingsPagePath & GatedSettingsPage): NavItem {
-  return { label: SETTINGS_PAGES[to].label, to, gate: SETTINGS_PAGE_ACCESS[to] }
+  const { label, labelId } = SETTINGS_PAGES[to]
+  return { label, labelId, to, gate: SETTINGS_PAGE_ACCESS[to] }
 }
 
 /** A nav row for an AI & Automation page; its label is the message's default text. */
 function navAutomationPage(to: AutomationPagePath): NavItem {
-  return { label: AUTOMATION_PAGES[to].defaultMessage, to, gate: SETTINGS_PAGE_ACCESS[to] }
+  const message = AUTOMATION_PAGES[to]
+  return {
+    label: message.defaultMessage,
+    labelId: message.id,
+    to,
+    gate: SETTINGS_PAGE_ACCESS[to],
+  }
 }
 
 export function isNavModule(entry: NavEntry): entry is NavModule {
@@ -197,12 +212,13 @@ export function buildNavSections(
   const products: NavEntry[] = buildSettingsModuleRows(flags).map((module): NavEntry => {
     const [only, ...rest] = module.pages
     if (only && rest.length === 0) {
-      return { label: only.label, to: only.to, gate: only.gate }
+      return { label: only.label, labelId: only.labelId, to: only.to, gate: only.gate }
     }
     return {
       label: module.label,
+      labelId: module.labelId,
       id: module.to,
-      pages: module.pages.map(({ label, to, gate }) => ({ label, to, gate })),
+      pages: module.pages.map(({ label, labelId, to, gate }) => ({ label, labelId, to, gate })),
     }
   })
 
@@ -230,6 +246,7 @@ export function buildNavSections(
         navPage('/admin/settings/email'),
         {
           label: SETTINGS_PAGES['/admin/settings/notifications'].label,
+          labelId: SETTINGS_PAGES['/admin/settings/notifications'].labelId,
           to: '/admin/settings/notifications',
         },
         // Its Design tab opens to settings.branding, its Custom domains tab to settings.custom_domain.

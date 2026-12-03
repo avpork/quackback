@@ -10,6 +10,7 @@ import {
   AUTOMATION_PAGES,
   SETTINGS_PAGES,
   type AutomationPagePath,
+  type SettingsPageEntry,
   type SettingsPagePath,
 } from './settings-pages'
 
@@ -79,9 +80,20 @@ export function SettingsPage({
     if (page in AUTOMATION_PAGES) {
       resolvedTitle = intl.formatMessage(AUTOMATION_PAGES[page as AutomationPagePath])
     } else {
-      resolvedTitle = SETTINGS_PAGES[page as SettingsPagePath].label
+      // Widen past the literal `as const` truth so an entry that is a brand
+      // name (no `labelId`) still reads its `label`.
+      const entry: SettingsPageEntry = SETTINGS_PAGES[page as SettingsPagePath]
+      resolvedTitle = entry.labelId
+        ? intl.formatMessage({ id: entry.labelId, defaultMessage: entry.label })
+        : entry.label
     }
   }
+
+  const moduleLabel = module
+    ? module.labelId
+      ? intl.formatMessage({ id: module.labelId, defaultMessage: module.label })
+      : module.label
+    : undefined
 
   const shownCrumbs = module ? undefined : crumbs
   // A linked crumb is itself the way back.
@@ -96,7 +108,7 @@ export function SettingsPage({
         </div>
       )}
       <PageHeader
-        title={module ? module.label : resolvedTitle!}
+        title={module ? moduleLabel! : resolvedTitle!}
         description={module ? undefined : description}
         badge={badge}
         crumbs={shownCrumbs}
@@ -122,6 +134,7 @@ export function SettingsPage({
  * starting with the current tab in view.
  */
 function ModuleTabs({ module, current }: { module: NavModule; current: string }) {
+  const intl = useOptionalIntl()
   const barRef = useRef<HTMLElement>(null)
   useEffect(() => {
     const bar = barRef.current
@@ -132,10 +145,14 @@ function ModuleTabs({ module, current }: { module: NavModule; current: string })
     else if (tab.offsetLeft < bar.scrollLeft) bar.scrollLeft = tab.offsetLeft
   }, [current])
 
+  const moduleLabel = module.labelId
+    ? intl.formatMessage({ id: module.labelId, defaultMessage: module.label })
+    : module.label
+
   return (
     <nav
       ref={barRef}
-      aria-label={module.label}
+      aria-label={moduleLabel}
       data-slot="tabs-list"
       data-variant="line"
       className="scrollbar-none relative flex items-center overflow-x-auto"
@@ -150,7 +167,9 @@ function ModuleTabs({ module, current }: { module: NavModule; current: string })
           aria-current={tab.to === current ? 'page' : undefined}
           className="inline-flex shrink-0 items-center text-sm whitespace-nowrap transition-colors"
         >
-          {tab.label}
+          {tab.labelId
+            ? intl.formatMessage({ id: tab.labelId, defaultMessage: tab.label })
+            : tab.label}
         </Link>
       ))}
     </nav>

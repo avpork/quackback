@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 import { useRoadmaps } from '@/lib/client/hooks/use-roadmaps-query'
 import { useCreateRoadmap, useUpdateRoadmap, useDeleteRoadmap } from '@/lib/client/mutations'
@@ -56,6 +57,7 @@ export function RoadmapSidebar({
   createOpen,
   onCreateOpenChange,
 }: RoadmapSidebarProps) {
+  const intl = useOptionalIntl()
   const [ownCreateOpen, setOwnCreateOpen] = useState(false)
   const isCreateDialogOpen = createOpen ?? ownCreateOpen
   const setIsCreateDialogOpen = onCreateOpenChange ?? setOwnCreateOpen
@@ -137,7 +139,10 @@ export function RoadmapSidebar({
       className="w-64 xl:w-72 shrink-0 flex flex-col border-e border-chrome-hairline bg-background overflow-hidden"
     >
       <div className="shrink-0 px-5 py-3.5">
-        <PageHeader as="h2" title="Roadmap" />
+        <PageHeader
+          as="h2"
+          title={intl.formatMessage({ id: 'admin.nav.roadmap', defaultMessage: 'Roadmap' })}
+        />
       </div>
 
       {/* Selector + list — the "Roadmaps" subheading routes through the shared
@@ -146,9 +151,18 @@ export function RoadmapSidebar({
       <ScrollArea className="flex-1">
         <div className="px-2.5 pb-5">
           <FilterSection
-            title="Roadmaps"
+            title={intl.formatMessage({
+              id: 'admin.roadmap.sidebar.roadmaps',
+              defaultMessage: 'Roadmaps',
+            })}
             action={
-              <PaneAddButton label="New roadmap" onClick={() => setIsCreateDialogOpen(true)} />
+              <PaneAddButton
+                label={intl.formatMessage({
+                  id: 'admin.roadmap.sidebar.newRoadmap',
+                  defaultMessage: 'New roadmap',
+                })}
+                onClick={() => setIsCreateDialogOpen(true)}
+              />
             }
           >
             {isLoading ? (
@@ -194,7 +208,7 @@ export function RoadmapSidebar({
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openEditDialog(roadmap)}>
                           <PencilIcon className="h-4 w-4 mr-2" />
-                          Edit
+                          {intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' })}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -202,7 +216,7 @@ export function RoadmapSidebar({
                           onClick={() => openDeleteDialog(roadmap)}
                         >
                           <TrashIcon className="h-4 w-4 mr-2" />
-                          Delete
+                          {intl.formatMessage({ id: 'common.delete', defaultMessage: 'Delete' })}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -218,9 +232,18 @@ export function RoadmapSidebar({
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Create roadmap</DialogTitle>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.roadmap.dialog.create.title',
+                defaultMessage: 'Create roadmap',
+              })}
+            </DialogTitle>
             <DialogDescription>
-              Define a saved view over posts using statuses or ETA periods.
+              {intl.formatMessage({
+                id: 'admin.roadmap.dialog.create.description',
+                defaultMessage:
+                  'Define a saved view over posts using statuses or ETA periods.',
+              })}
             </DialogDescription>
           </DialogHeader>
           <RoadmapBuilderForm
@@ -229,7 +252,10 @@ export function RoadmapSidebar({
             tags={tags}
             segments={segments}
             isPending={createRoadmap.isPending}
-            submitLabel="Create roadmap"
+            submitLabel={intl.formatMessage({
+              id: 'admin.roadmap.dialog.create.submit',
+              defaultMessage: 'Create roadmap',
+            })}
             onCancel={() => setIsCreateDialogOpen(false)}
             onSubmit={handleCreateSubmit}
           />
@@ -240,8 +266,18 @@ export function RoadmapSidebar({
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>Edit roadmap</DialogTitle>
-            <DialogDescription>Update your roadmap settings.</DialogDescription>
+            <DialogTitle>
+              {intl.formatMessage({
+                id: 'admin.roadmap.dialog.edit.title',
+                defaultMessage: 'Edit roadmap',
+              })}
+            </DialogTitle>
+            <DialogDescription>
+              {intl.formatMessage({
+                id: 'admin.roadmap.dialog.edit.description',
+                defaultMessage: 'Update your roadmap settings.',
+              })}
+            </DialogDescription>
           </DialogHeader>
           {editingRoadmap && (
             <RoadmapBuilderForm
@@ -252,7 +288,10 @@ export function RoadmapSidebar({
               tags={tags}
               segments={segments}
               isPending={updateRoadmap.isPending}
-              submitLabel="Save changes"
+              submitLabel={intl.formatMessage({
+                id: 'admin.roadmap.dialog.edit.submit',
+                defaultMessage: 'Save changes',
+              })}
               onCancel={() => setIsEditDialogOpen(false)}
               onSubmit={handleEditSubmit}
             />
@@ -264,9 +303,22 @@ export function RoadmapSidebar({
       <ConfirmDialog
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
-        title="Delete roadmap?"
-        description={`Are you sure you want to delete "${deletingRoadmap?.name}"? Posts are not changed because roadmap placement is derived from their fields.`}
-        confirmLabel="Delete roadmap"
+        title={intl.formatMessage({
+          id: 'admin.roadmap.dialog.delete.title',
+          defaultMessage: 'Delete roadmap?',
+        })}
+        description={intl.formatMessage(
+          {
+            id: 'admin.roadmap.dialog.delete.description',
+            defaultMessage:
+              'Are you sure you want to delete "{name}"? Posts are not changed because roadmap placement is derived from their fields.',
+          },
+          { name: deletingRoadmap?.name ?? '' }
+        )}
+        confirmLabel={intl.formatMessage({
+          id: 'admin.roadmap.dialog.delete.confirm',
+          defaultMessage: 'Delete roadmap',
+        })}
         variant="destructive"
         isPending={deleteRoadmap.isPending}
         onConfirm={handleDelete}

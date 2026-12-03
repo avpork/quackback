@@ -43,6 +43,7 @@ import { signOut } from '@/lib/client/auth-client'
 import { isSafeCallbackUrl } from '@/lib/shared/routing'
 import { navigateAfterAuth } from '@/lib/client/post-auth-navigation'
 import { PortalIntlProvider } from '@/components/portal-intl-provider'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { DEFAULT_LOCALE } from '@/lib/shared/i18n'
 import type { PortalAccessGateError } from '@/lib/shared/types/portal-gate-error'
 
@@ -59,63 +60,88 @@ export type { PortalAccessGateError } from '@/lib/shared/types/portal-gate-error
 // privacy wall can't leak the portal it's guarding. The strings are generic,
 // obviously-synthetic feature requests; behind the blur they only need to read
 // as "a real feedback board lives here".
-const MOCK_NAV = ['Feedback', 'Roadmap', 'Changelog']
+const MOCK_NAV = [
+  { label: 'Feedback', labelId: 'portal.accessGate.mock.nav.feedback' },
+  { label: 'Roadmap', labelId: 'portal.accessGate.mock.nav.roadmap' },
+  { label: 'Changelog', labelId: 'portal.accessGate.mock.nav.changelog' },
+]
 
 const MOCK_SORTS = [
-  { label: 'Trending', Icon: FireIcon },
-  { label: 'Top', Icon: ArrowTrendingUpIcon },
-  { label: 'New', Icon: ClockIcon },
+  { label: 'Trending', labelId: 'portal.accessGate.mock.sort.trending', Icon: FireIcon },
+  { label: 'Top', labelId: 'portal.accessGate.mock.sort.top', Icon: ArrowTrendingUpIcon },
+  { label: 'New', labelId: 'portal.accessGate.mock.sort.new', Icon: ClockIcon },
 ]
 
 const MOCK_BOARDS = [
-  { name: 'All posts', count: 412 },
-  { name: 'Feature Requests', count: 286 },
-  { name: 'Bug Reports', count: 84 },
-  { name: 'Integrations', count: 42 },
+  { name: 'All posts', nameId: 'portal.accessGate.mock.board.allPosts', count: 412 },
+  {
+    name: 'Feature Requests',
+    nameId: 'portal.accessGate.mock.board.featureRequests',
+    count: 286,
+  },
+  { name: 'Bug Reports', nameId: 'portal.accessGate.mock.board.bugReports', count: 84 },
+  { name: 'Integrations', nameId: 'portal.accessGate.mock.board.integrations', count: 42 },
 ]
 
 const MOCK_POSTS: Array<{
   title: string
+  titleId: string
   excerpt: string
   votes: number
   comments: number
   author: string
   when: string
   tags: string[]
-  status?: { label: string; color: string }
+  status?: { label: string; labelId: string; color: string }
 }> = [
   {
     title: 'Dark mode for the dashboard',
+    titleId: 'portal.accessGate.mock.post.darkMode',
     excerpt: 'A proper dark theme would make late-night sessions far easier on the eyes.',
     votes: 142,
     comments: 18,
     author: 'Alex M.',
     when: '2d',
     tags: ['ui', 'accessibility'],
-    status: { label: 'Planned', color: '#f59e0b' },
+    status: {
+      label: 'Planned',
+      labelId: 'portal.accessGate.mock.status.planned',
+      color: '#f59e0b',
+    },
   },
   {
     title: 'Bulk export to CSV',
+    titleId: 'portal.accessGate.mock.post.csvExport',
     excerpt: 'Let admins export filtered results to a spreadsheet in one click.',
     votes: 97,
     comments: 11,
     author: 'Jordan P.',
     when: '4d',
     tags: ['export'],
-    status: { label: 'In Progress', color: '#3b82f6' },
+    status: {
+      label: 'In Progress',
+      labelId: 'portal.accessGate.mock.status.inProgress',
+      color: '#3b82f6',
+    },
   },
   {
     title: 'Slack notifications for new replies',
+    titleId: 'portal.accessGate.mock.post.slackNotifications',
     excerpt: 'Ping a channel whenever a teammate responds so nothing slips through.',
     votes: 73,
     comments: 6,
     author: 'Sam R.',
     when: '1w',
     tags: ['integrations'],
-    status: { label: 'Under Review', color: '#8b5cf6' },
+    status: {
+      label: 'Under Review',
+      labelId: 'portal.accessGate.mock.status.underReview',
+      color: '#8b5cf6',
+    },
   },
   {
     title: 'Keyboard shortcuts for navigation',
+    titleId: 'portal.accessGate.mock.post.keyboardShortcuts',
     excerpt: 'Power users want to move between views without reaching for the mouse.',
     votes: 51,
     comments: 4,
@@ -125,16 +151,22 @@ const MOCK_POSTS: Array<{
   },
   {
     title: 'Custom domains for portals',
+    titleId: 'portal.accessGate.mock.post.customDomains',
     excerpt: 'Host the feedback portal on our own subdomain for a seamless brand.',
     votes: 44,
     comments: 9,
     author: 'Casey T.',
     when: '2w',
     tags: ['branding'],
-    status: { label: 'Planned', color: '#f59e0b' },
+    status: {
+      label: 'Planned',
+      labelId: 'portal.accessGate.mock.status.planned',
+      color: '#f59e0b',
+    },
   },
   {
     title: 'Mobile apps for iOS and Android',
+    titleId: 'portal.accessGate.mock.post.mobileApps',
     excerpt: 'Triage and reply to feedback on the go from a native app.',
     votes: 38,
     comments: 5,
@@ -160,6 +192,7 @@ function DecorativeBackdrop({
   wideLogoUrl: string | null
   wideLogoDarkUrl: string | null
 }) {
+  const intl = useOptionalIntl()
   return (
     <div className="min-h-screen bg-background select-none pointer-events-none">
       {/* Header */}
@@ -194,14 +227,14 @@ function DecorativeBackdrop({
           </div>
           {/* Nav tabs */}
           <div className="mt-2 flex items-center gap-1">
-            {MOCK_NAV.map((label, i) => (
+            {MOCK_NAV.map((item, i) => (
               <div
-                key={label}
+                key={item.label}
                 className={`rounded-md px-3 py-2 text-sm font-medium ${
                   i === 0 ? 'bg-muted text-foreground' : 'text-muted-foreground'
                 }`}
               >
-                {label}
+                {intl.formatMessage({ id: item.labelId, defaultMessage: item.label })}
               </div>
             ))}
           </div>
@@ -216,14 +249,17 @@ function DecorativeBackdrop({
             {/* Faux submission box */}
             <div className="rounded-lg border border-border/40 bg-card p-4">
               <div className="flex h-9 items-center rounded-md border border-border/50 bg-muted/30 px-3 text-sm text-muted-foreground/50">
-                Suggest a feature or report a bug…
+                {intl.formatMessage({
+                  id: 'portal.accessGate.mock.suggestPlaceholder',
+                  defaultMessage: 'Suggest a feature or report a bug…',
+                })}
               </div>
             </div>
 
             {/* Toolbar */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-1">
-                {MOCK_SORTS.map(({ label, Icon }, i) => (
+                {MOCK_SORTS.map(({ label, labelId, Icon }, i) => (
                   <div
                     key={label}
                     className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${
@@ -231,18 +267,28 @@ function DecorativeBackdrop({
                     }`}
                   >
                     <Icon className={`h-4 w-4 ${i === 0 ? 'text-primary' : ''}`} />
-                    {label}
+                    {intl.formatMessage({ id: labelId, defaultMessage: label })}
                   </div>
                 ))}
               </div>
               <div className="flex items-center gap-2">
                 <div className="inline-flex items-center gap-1.5 rounded-md border border-border/50 px-3 py-1.5 text-sm text-muted-foreground">
                   <MagnifyingGlassIcon className="h-4 w-4" />
-                  <span className="hidden sm:inline">Search</span>
+                  <span className="hidden sm:inline">
+                    {intl.formatMessage({
+                      id: 'portal.accessGate.mock.search',
+                      defaultMessage: 'Search',
+                    })}
+                  </span>
                 </div>
                 <div className="inline-flex items-center gap-1.5 rounded-md border border-border/50 px-3 py-1.5 text-sm text-muted-foreground">
                   <FunnelIcon className="h-4 w-4" />
-                  <span className="hidden sm:inline">Filter</span>
+                  <span className="hidden sm:inline">
+                    {intl.formatMessage({
+                      id: 'portal.accessGate.mock.filter',
+                      defaultMessage: 'Filter',
+                    })}
+                  </span>
                 </div>
               </div>
             </div>
@@ -270,11 +316,17 @@ function DecorativeBackdrop({
                           className="size-1.5 shrink-0 rounded-full"
                           style={{ backgroundColor: post.status.color }}
                         />
-                        {post.status.label}
+                        {intl.formatMessage({
+                          id: post.status.labelId,
+                          defaultMessage: post.status.label,
+                        })}
                       </div>
                     )}
                     <div className="line-clamp-1 text-base font-semibold text-foreground">
-                      {post.title}
+                      {intl.formatMessage({
+                        id: post.titleId,
+                        defaultMessage: post.title,
+                      })}
                     </div>
                     <div className="mt-1 line-clamp-1 text-sm text-muted-foreground/60">
                       {post.excerpt}
@@ -309,7 +361,10 @@ function DecorativeBackdrop({
           <div className="hidden w-64 shrink-0 lg:block">
             <div className="overflow-hidden rounded-lg border border-border/50 bg-card shadow-sm">
               <div className="px-4 pb-3 pt-4 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Boards
+                {intl.formatMessage({
+                  id: 'portal.accessGate.mock.boards',
+                  defaultMessage: 'Boards',
+                })}
               </div>
               <div className="space-y-1 px-4 pb-4">
                 {MOCK_BOARDS.map((board, i) => (
@@ -324,7 +379,9 @@ function DecorativeBackdrop({
                     ) : (
                       <ChatBubbleLeftIcon className="h-4 w-4" />
                     )}
-                    <span className="truncate">{board.name}</span>
+                    <span className="truncate">
+                      {intl.formatMessage({ id: board.nameId, defaultMessage: board.name })}
+                    </span>
                     <span className="ms-auto text-xs font-semibold tabular-nums">
                       {board.count}
                     </span>

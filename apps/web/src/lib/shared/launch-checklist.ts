@@ -162,12 +162,35 @@ export const OUTCOME_TAB_LABEL: Record<OnboardingOutcome, string> = {
   status_page: 'Status page',
 }
 
-export const OUTCOME_HOME: Record<OnboardingOutcome, { label: string; href: LaunchTaskHref }> = {
-  product_feedback: { label: 'Open feedback', href: '/admin/feedback' },
-  customer_support: { label: 'Open support', href: '/admin/inbox' },
-  help_center: { label: 'Open Help Center', href: '/admin/help-center' },
-  internal: { label: 'Open feedback', href: '/admin/feedback' },
-  status_page: { label: 'Open status', href: '/admin/status' },
+export const OUTCOME_HOME: Record<
+  OnboardingOutcome,
+  { label: string; labelId?: string; href: LaunchTaskHref }
+> = {
+  product_feedback: {
+    label: 'Open feedback',
+    labelId: 'onboarding.home.openFeedback',
+    href: '/admin/feedback',
+  },
+  customer_support: {
+    label: 'Open support',
+    labelId: 'onboarding.home.openSupport',
+    href: '/admin/inbox',
+  },
+  help_center: {
+    label: 'Open Help Center',
+    labelId: 'onboarding.home.openHelpCenter',
+    href: '/admin/help-center',
+  },
+  internal: {
+    label: 'Open feedback',
+    labelId: 'onboarding.home.openFeedback',
+    href: '/admin/feedback',
+  },
+  status_page: {
+    label: 'Open status',
+    labelId: 'onboarding.home.openStatus',
+    href: '/admin/status',
+  },
 }
 
 export const FIRST_WIN_NOUN: Record<OnboardingOutcome, string> = {
@@ -179,12 +202,35 @@ export const FIRST_WIN_NOUN: Record<OnboardingOutcome, string> = {
 }
 
 /** The first win names what it is for the primary goal. */
-const FIRST_WIN_WORDING: Record<OnboardingOutcome, { variant: string; title: string }> = {
-  product_feedback: { variant: 'feedback', title: 'A customer creates a post' },
-  internal: { variant: 'private', title: 'A teammate creates a post' },
-  customer_support: { variant: 'support', title: 'A customer starts a conversation' },
-  help_center: { variant: 'helpCenter', title: 'A customer finds it helpful' },
-  status_page: { variant: 'status', title: 'A customer subscribes' },
+const FIRST_WIN_WORDING: Record<
+  OnboardingOutcome,
+  { variant: string; title: string; titleId: string }
+> = {
+  product_feedback: {
+    variant: 'feedback',
+    title: 'A customer creates a post',
+    titleId: 'onboarding.task.first-win.feedback',
+  },
+  internal: {
+    variant: 'private',
+    title: 'A teammate creates a post',
+    titleId: 'onboarding.task.first-win.private',
+  },
+  customer_support: {
+    variant: 'support',
+    title: 'A customer starts a conversation',
+    titleId: 'onboarding.task.first-win.support',
+  },
+  help_center: {
+    variant: 'helpCenter',
+    title: 'A customer finds it helpful',
+    titleId: 'onboarding.task.first-win.helpCenter',
+  },
+  status_page: {
+    variant: 'status',
+    title: 'A customer subscribes',
+    titleId: 'onboarding.task.first-win.status',
+  },
 }
 
 const ALLOW_ALL: LaunchPermissions = {
