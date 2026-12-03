@@ -36,10 +36,10 @@ import {
 import { getWidgetAuthHeaders } from '@/lib/client/widget-auth'
 import { cn } from '@/lib/shared/utils'
 import {
-  TITLE_MAX_LENGTH,
-  TitleCharCounter,
-  titleMaxLength,
-} from '@/components/shared/auto-grow-textarea'
+  WIDGET_TITLE_MAX_LENGTH,
+  WidgetTitleCounter,
+  widgetTitleMaxLength,
+} from './widget-title-limit'
 import { useWidgetAuth } from './widget-auth-provider'
 import { sendToHost } from '@/lib/client/widget-bridge'
 import type { PostId } from '@quackback/ids'
@@ -386,7 +386,7 @@ function TitleInput({
         type="text"
         // Raised to the current length: a restored or programmatically set title can
         // exceed the limit, and a plain maxLength={80} would make it delete-only.
-        maxLength={titleMaxLength(value.length)}
+        maxLength={widgetTitleMaxLength(value.length)}
         placeholder={intl.formatMessage({
           id: 'widget.home.input.placeholder',
           defaultMessage: "What's on your mind?",
@@ -409,7 +409,7 @@ function TitleInput({
         }}
         transition={{ duration: 0.2 }}
       />
-      <TitleCharCounter length={value.length} limit={TITLE_MAX_LENGTH} />
+      <WidgetTitleCounter length={value.length} limit={WIDGET_TITLE_MAX_LENGTH} />
     </div>
   )
 }

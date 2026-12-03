@@ -282,7 +282,11 @@ test(
     }).toPass({ timeout: 40_000 })
     await titleBox.fill(title)
     await expect(dialog.getByText('Similar posts')).toBeVisible({ timeout: 15_000 })
-    await expect(dialog.getByText(title, { exact: true })).toBeVisible()
+    // Scoped to the similar-post card, not the whole dialog: Playwright's getByText
+    // matches a <textarea>'s value as its text, and the title field is now a textarea. An
+    // <input> is not matched that way, so before the change this query found only the
+    // card; now it finds the field too and fails strict mode.
+    await expect(dialog.locator('p.line-clamp-1', { hasText: title })).toBeVisible()
   }
 )
 

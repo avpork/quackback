@@ -30,7 +30,11 @@ vi.mock('@/components/shared/author-selector', () => ({ AuthorSelector: () => nu
 
 import { CreatePostDialog } from '../create-post-dialog'
 
-const TITLE = "What's the feedback about?"
+const TITLE_PLACEHOLDER = "What's the feedback about?"
+// The field now carries a visible label, and a label is what gives it its accessible
+// name — so it is found by that, not by the placeholder. The placeholder is still what
+// tells the author what to write, so it is asserted separately.
+const TITLE_LABEL = 'Short suggestion name'
 // The form is a lazy chunk; its first import can be slow on a busy test run.
 const LAZY = { timeout: 10_000 }
 
@@ -59,7 +63,7 @@ describe('CreatePostDialog', () => {
     )
 
     // The form loads on first open.
-    fireEvent.change(await screen.findByLabelText(TITLE, undefined, LAZY), {
+    fireEvent.change(await screen.findByLabelText(TITLE_LABEL, undefined, LAZY), {
       target: { value: 'Dark mode' },
     })
     fireEvent.click(screen.getByRole('button', { name: /create post/i }))
@@ -86,17 +90,19 @@ describe('CreatePostDialog', () => {
     )
     const button = screen.getByRole('button', { name: 'New post' })
     expect(button.getAttribute('aria-haspopup')).toBe('dialog')
-    expect(screen.queryByLabelText(TITLE)).toBeNull()
+    expect(screen.queryByLabelText(TITLE_LABEL)).toBeNull()
 
     await act(async () => fireEvent.click(button))
-    const title = await screen.findByLabelText(TITLE, undefined, LAZY)
+    const title = await screen.findByLabelText(TITLE_LABEL, undefined, LAZY)
+    // The field is named by its label, and still invites input with its placeholder.
+    expect(title).toHaveAttribute('placeholder', TITLE_PLACEHOLDER)
     fireEvent.change(title, { target: { value: 'Dark mode' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /cancel/i })))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     await act(async () => fireEvent.click(button))
-    expect(((await screen.findByLabelText(TITLE, undefined, LAZY)) as HTMLInputElement).value).toBe(
-      ''
-    )
+    expect(
+      ((await screen.findByLabelText(TITLE_LABEL, undefined, LAZY)) as HTMLTextAreaElement).value
+    ).toBe('')
   })
 })

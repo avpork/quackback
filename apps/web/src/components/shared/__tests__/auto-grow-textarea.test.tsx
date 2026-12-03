@@ -88,6 +88,17 @@ describe('AutoGrowTextarea', () => {
     )
     expect(screen.getByText('2 / 80')).toBeTruthy()
   })
+
+  it('does not collapse when the DOM reports no measurable height', () => {
+    // happy-dom has no layout, so `scrollHeight` is 0. Writing `height: 0px` from that
+    // would collapse the field in every unit test and fail assertions for a reason that
+    // does not exist in a browser. The height is only written when there is something to
+    // measure.
+    render(wrap(<AutoGrowTextarea value="a title" onChange={() => {}} aria-label="Title" />))
+    const field = screen.getByLabelText('Title') as HTMLTextAreaElement
+    expect(field.style.height === '' || field.style.height === 'auto').toBe(true)
+    expect(field).toBeVisible()
+  })
 })
 
 describe('TitleCharCounter', () => {

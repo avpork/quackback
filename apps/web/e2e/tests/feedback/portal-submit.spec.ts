@@ -216,8 +216,10 @@ test.describe('portal submit', () => {
       await expect(page.getByText('Keep the details under 10,000 characters.')).toBeVisible()
       expect(creates).toEqual([])
       expect(await postByTitle(board, `${marker} too long`)).toBeNull()
-      // The title box caps input at 200 characters.
-      await expect(titleBox(page)).toHaveAttribute('maxlength', '200')
+      // The title box caps NEW input at the shared limit (80). The server still accepts
+      // 200, which is what keeps a title written before the limit editable; the two
+      // numbers are deliberately different.
+      await expect(titleBox(page)).toHaveAttribute('maxlength', '80')
     }
   )
 

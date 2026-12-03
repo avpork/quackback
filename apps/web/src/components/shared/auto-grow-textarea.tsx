@@ -109,7 +109,12 @@ export function AutoGrowTextarea({
     if (!el) return
     // Collapse first, so the measurement also shrinks when text is deleted.
     el.style.height = 'auto'
-    el.style.height = `${el.scrollHeight}px`
+    const measured = el.scrollHeight
+    // A DOM implementation without layout (`happy-dom` in the unit tests) reports 0.
+    // Setting `height: 0px` there would collapse the field and make anything asserting
+    // its visibility fail for a reason that has nothing to do with the real browser. When
+    // there is nothing to measure, the element keeps its natural `rows={1}` height.
+    if (measured > 0) el.style.height = `${measured}px`
   }, [value])
 
   const text = typeof value === 'string' ? value : ''
