@@ -2605,6 +2605,7 @@
   "widget.blocked": "You can't post, vote or comment here.",
   "common.edit": "Edit",
   "common.delete": "Delete",
+  "admin.inbox.status.snoozedLower": "snoozed",
   "admin.helpCenter.articleCountMore": "{count, plural, one {#+ article} other {#+ articles}}",
   "admin.billing.feature.customDomain": "Custom domain",
   "admin.billing.feature.sso": "Single sign-on",

@@ -2605,6 +2605,7 @@
   "widget.blocked": "Вы не можете публиковать, голосовать или комментировать здесь.",
   "common.edit": "Изменить",
   "common.delete": "Удалить",
+  "admin.inbox.status.snoozedLower": "отложено",
   "admin.helpCenter.articleCountMore": "{count, plural, one {#+ статья} few {#+ статьи} many {#+ статей} other {#+ статьи}}",
   "admin.billing.feature.customDomain": "Свой домен",
   "admin.billing.feature.sso": "Единый вход",

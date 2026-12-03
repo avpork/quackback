@@ -107,10 +107,18 @@ export const StatusControl = memo(function StatusControl({
   const isSpam = endReason === 'spam'
   const wakeLabel =
     status === 'snoozed' && snoozedUntil ? formatDate(snoozedUntil, WAKE_FORMAT) : null
+  // Lower-case on purpose, exactly like the menu items below: the trigger wraps this
+  // in CSS `capitalize`, so the accessible name stays the raw status ('snoozed') while
+  // the screen reads 'Snoozed'. That is what it did before translation (the bare enum
+  // was rendered), and the admin inbox e2e matches the accessible name with
+  // `{ name: 'snoozed', exact: true }`.
   const statusLabels: Record<ConversationStatus, string> = {
-    open: intl.formatMessage({ id: 'inbox.status.open', defaultMessage: 'Open' }),
-    snoozed: intl.formatMessage({ id: 'admin.automation.graph.snoozed', defaultMessage: 'Snoozed' }),
-    closed: intl.formatMessage({ id: 'inbox.status.closed', defaultMessage: 'Closed' }),
+    open: intl.formatMessage({ id: 'admin.inbox.status.openLower', defaultMessage: 'open' }),
+    snoozed: intl.formatMessage({
+      id: 'admin.inbox.status.snoozedLower',
+      defaultMessage: 'snoozed',
+    }),
+    closed: intl.formatMessage({ id: 'admin.inbox.status.closedLower', defaultMessage: 'closed' }),
   }
 
   return (
@@ -123,7 +131,10 @@ export const StatusControl = memo(function StatusControl({
             title={
               wakeLabel
                 ? intl.formatMessage(
-                    { id: 'admin.inbox.status.snoozedUntil', defaultMessage: 'Snoozed until {time}' },
+                    {
+                      id: 'admin.inbox.status.snoozedUntil',
+                      defaultMessage: 'Snoozed until {time}',
+                    },
                     { time: wakeLabel }
                   )
                 : undefined
