@@ -206,17 +206,17 @@ const WEBHOOK_EVENTS = [
   { id: 'post.created', labelId: 'admin.feedback.postForm.newPost', label: 'New post' },
   {
     id: 'post.status_changed',
-    labelId: 'portal.settings.notifications.type.statusChanged.label',
+    labelId: 'admin.settings.webhooks.eventStatusChanged',
     label: 'Status changed',
   },
   {
     id: 'comment.created',
-    labelId: 'portal.settings.notifications.type.newComment.label',
+    labelId: 'admin.settings.webhooks.eventNewComment',
     label: 'New comment',
   },
   {
     id: 'changelog.published',
-    labelId: 'portal.settings.notifications.type.changelogPublished.label',
+    labelId: 'admin.settings.webhooks.eventChangelogPublished',
     label: 'Changelog published',
   },
 ] as const

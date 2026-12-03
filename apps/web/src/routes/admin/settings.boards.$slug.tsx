@@ -162,7 +162,7 @@ function BoardSettingsPage() {
         <TabsContent value="data" className="space-y-6">
           <SettingsCard
             title={intl.formatMessage({
-              id: 'onboarding.branding.import',
+              id: 'admin.settings.imports.importTitle',
               defaultMessage: 'Import',
             })}
           >

@@ -23,6 +23,7 @@ describe('ASSISTANT_SURFACES', () => {
     expect(ASSISTANT_SURFACE_LABELS.copilot).toEqual({
       label: 'Copilot',
       description: 'The agent-facing assistant in the inbox.',
+      descriptionId: 'admin.assistant.surface.copilot.description',
     })
   })
 })

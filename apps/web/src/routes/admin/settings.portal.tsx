@@ -224,7 +224,7 @@ function DesignSummary() {
               trailing={
                 <span className="text-[13px] text-muted-foreground">
                   {intl.formatMessage({
-                    id: 'portal.hc.breadcrumbs.root',
+                    id: 'admin.settings.helpCenter.breadcrumbRoot',
                     defaultMessage: 'Help Center',
                   })}
                 </span>

@@ -397,7 +397,7 @@ export function ImportSection({
           <Input
             ref={field}
             aria-label={intl.formatMessage({
-              id: 'onboarding.branding.website',
+              id: 'admin.settings.portalCustomise.websiteLabel',
               defaultMessage: 'Your website',
             })}
             placeholder={intl.formatMessage({
@@ -410,7 +410,7 @@ export function ImportSection({
             className="h-8 flex-1"
           />
           <Button type="submit" size="sm" disabled={reading || !value.trim()}>
-            {intl.formatMessage({ id: 'onboarding.branding.import', defaultMessage: 'Import' })}
+            {intl.formatMessage({ id: 'admin.settings.imports.importTitle', defaultMessage: 'Import' })}
           </Button>
         </form>
       ) : null}

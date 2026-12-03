@@ -167,7 +167,7 @@ function HelpCenterSettingsPage() {
                   value={homepageDescription}
                   onChange={(e) => handleDescriptionChange(e.target.value)}
                   placeholder={intl.formatMessage({
-                    id: 'portal.hc.home.localeDescription',
+                    id: 'admin.settings.helpCenter.homepageDescriptionPlaceholder',
                     defaultMessage: 'Search our knowledge base or browse by category',
                   })}
                 />

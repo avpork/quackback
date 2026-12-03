@@ -12,7 +12,7 @@ export function ImportsHubPage() {
     <SettingsPage page="/admin/settings/imports" width="wide">
       <SettingsCard
         title={intl.formatMessage({
-          id: 'onboarding.branding.import',
+          id: 'admin.settings.imports.importTitle',
           defaultMessage: 'Import',
         })}
         description="Import posts from a CSV exported from any tool."

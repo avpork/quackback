@@ -39,8 +39,8 @@ describe('zendeskContext', () => {
       url: 'https://acme.zendesk.com/agent/users/5',
     })
     expect(card!.fields).toEqual([
-      { label: 'Role', value: 'end-user' },
-      { label: 'Tags', value: 'vip, beta' },
+      { label: 'Role', labelId: 'admin.feedback.customerContext.field.role', value: 'end-user' },
+      { label: 'Tags', labelId: 'admin.feedback.customerContext.field.tags', value: 'vip, beta' },
     ])
   })
 
@@ -73,9 +73,9 @@ describe('hubspotContext', () => {
     expect(card).toMatchObject({ provider: 'hubspot', name: 'Ada Lovelace', company: 'Acme' })
     expect(card!.url).toBe('https://app.hubspot.com/contacts/contact/99')
     expect(card!.fields).toEqual([
-      { label: 'Lifecycle', value: 'customer' },
-      { label: 'Deal value', value: '$12,000' },
-      { label: 'Open deals', value: '1' },
+      { label: 'Lifecycle', labelId: 'admin.feedback.customerContext.field.lifecycle', value: 'customer' },
+      { label: 'Deal value', labelId: 'admin.feedback.customerContext.field.dealValue', value: '$12,000' },
+      { label: 'Open deals', labelId: 'admin.feedback.customerContext.field.openDeals', value: '1' },
     ])
   })
 })
@@ -93,8 +93,8 @@ describe('intercomContext', () => {
     const card = await intercomContext({ accessToken: 't', config: {}, email: 'ada@acme.co' })
     expect(card).toMatchObject({ provider: 'intercom', name: 'Ada', company: 'Acme' })
     expect(card!.fields).toEqual([
-      { label: 'Plan', value: 'Pro' },
-      { label: 'Tags', value: 'trial' },
+      { label: 'Plan', labelId: 'admin.feedback.customerContext.field.plan', value: 'Pro' },
+      { label: 'Tags', labelId: 'admin.feedback.customerContext.field.tags', value: 'trial' },
     ])
   })
 })

@@ -244,17 +244,17 @@ describe('<CopilotPanel> ask -> stream -> answer', () => {
     vi.unstubAllGlobals()
   })
 
-  it('swaps the placeholder from "Ask a question..." to "Ask a follow-up question..." after a turn', async () => {
+  it('swaps the placeholder from "Ask a question…" to "Ask a follow-up question…" after a turn', async () => {
     const frames = aguiRun({ result: { text: 'Answer.', citations: [], internalSourced: false } })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockStreamingResponse(frames)))
 
     renderPanel()
-    expect(screen.getByPlaceholderText('Ask a question...')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Ask a question…')).toBeInTheDocument()
 
     await ask('First question?')
     await screen.findByText('Answer.')
 
-    expect(screen.getByPlaceholderText('Ask a follow-up question...')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Ask a follow-up question…')).toBeInTheDocument()
     vi.unstubAllGlobals()
   })
 

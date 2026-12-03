@@ -266,6 +266,7 @@ describe('buildFlowNodes / buildFlowEdges — no branch', () => {
     )
     expect(grouped.find((n) => n.id === tree.triggerId)?.data.sections).toContainEqual({
       label: 'Audience',
+      labelId: 'admin.automation.builder.audience',
       chips: [{ label: 'Any of 2 groups matched' }],
     })
   })

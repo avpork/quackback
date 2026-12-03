@@ -153,7 +153,7 @@ export function ChangelogListItem({
                 {intl.formatMessage({
                   id: 'admin.changelog.listItem.showingAs',
                   defaultMessage: 'Showing as',
-                })}
+                })}{' '}
                 <LocalDate
                   date={portalDisplayDate}
                   options={{ month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }}

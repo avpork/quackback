@@ -235,6 +235,7 @@ describe('walkStepList — no fork', () => {
     )
     expect(grouped.trigger.sections).toContainEqual({
       label: 'Audience',
+      labelId: 'admin.automation.builder.audience',
       chips: [{ label: 'Any of 2 groups matched' }],
     })
   })
