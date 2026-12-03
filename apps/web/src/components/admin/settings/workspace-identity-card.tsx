@@ -15,7 +15,7 @@ export function WorkspaceIdentityCard(props: {
   const intl = useOptionalIntl()
   return (
     <SettingsCard
-      title={intl.formatMessage({ id: 'onboarding.steps.workspace', defaultMessage: 'Workspace' })}
+      title={intl.formatMessage({ id: 'admin.settings.workspace.identityTitle', defaultMessage: 'Workspace' })}
       description={intl.formatMessage({
         id: 'admin.settings.workspace.identityDescription',
         defaultMessage: 'Your icon and name, shown across the portal, widget and emails.',
@@ -26,7 +26,7 @@ export function WorkspaceIdentityCard(props: {
         <div className="min-w-0 flex-1 space-y-1.5">
           <Label htmlFor="workspace-name" className="text-xs text-muted-foreground">
             {intl.formatMessage({
-              id: 'onboarding.workspace.name',
+              id: 'admin.settings.workspace.nameTitle',
               defaultMessage: 'Workspace name',
             })}
           </Label>

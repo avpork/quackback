@@ -200,7 +200,7 @@ function DesignSummary() {
         <SettingsList>
           <SettingsListRow
             title={intl.formatMessage({
-              id: 'onboarding.workspace.name',
+              id: 'admin.settings.portal.workspaceName',
               defaultMessage: 'Workspace name',
             })}
             meta={settings?.name}

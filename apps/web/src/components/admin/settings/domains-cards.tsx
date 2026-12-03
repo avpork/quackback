@@ -32,7 +32,7 @@ export function QuackbackUrlCard(props: {
   return (
     <SettingsCard
       title={intl.formatMessage({
-        id: 'onboarding.workspace.cloud.urlLabel',
+        id: 'admin.settings.domains.workspaceUrlTitle',
         defaultMessage: 'Workspace URL',
       })}
       description={intl.formatMessage({
@@ -50,7 +50,7 @@ export function QuackbackUrlCard(props: {
         <div className="space-y-1.5">
           <Label htmlFor="platform-label" className="text-xs text-muted-foreground">
             {intl.formatMessage({
-              id: 'onboarding.workspace.cloud.urlLabel',
+              id: 'admin.settings.domains.workspaceUrlTitle',
               defaultMessage: 'Workspace URL',
             })}
           </Label>

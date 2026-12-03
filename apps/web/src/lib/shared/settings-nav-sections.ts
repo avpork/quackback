@@ -91,8 +91,12 @@ function modulePage(to: ModulePagePath): SettingsModuleRowPage {
 }
 
 function moduleHead(to: SettingsPagePath) {
-  const { label, labelId } = SETTINGS_PAGES[to]
-  return { label, labelId, to }
+  // Deliberately label-only: this is a breadcrumb entry, and `PageCrumb` has no
+  // `labelId` — the nav formats module labels from `buildSettingsModuleRows`, whose
+  // rows carry the key. Returning the key here leaked an extra property into the
+  // crumb (settings-nav.test.ts compares the object exactly).
+  const { label } = SETTINGS_PAGES[to]
+  return { label, to }
 }
 
 /**

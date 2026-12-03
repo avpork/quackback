@@ -648,7 +648,7 @@ function SectionDomainForm({
       description:
         readySet.has(option.hostname) && !option.domain
           ? intl.formatMessage({
-              id: 'onboarding.steps.ready',
+              id: 'admin.settings.domains.readyBadge',
               defaultMessage: 'Ready',
             })
           : undefined,
