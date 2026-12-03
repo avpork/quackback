@@ -1,4 +1,4 @@
-import { useState, useCallback, lazy, Suspense } from 'react'
+import { useState, useCallback, lazy, Suspense, useRef } from 'react'
 import { useKeyboardSubmit } from '@/lib/client/hooks/use-keyboard-submit'
 import { ModalFooter } from '@/components/shared/modal-footer'
 import { useForm, Controller } from 'react-hook-form'
@@ -28,11 +28,13 @@ import { Badge } from '@/components/ui/badge'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormError } from '@/components/shared/form-error'
 import { TitleInput } from '@/components/shared/title-input'
+import { AttachFileButton } from '@/components/shared/attach-file-button'
+import { toastError } from '@/lib/client/error-notice'
 import { AuthorSelector, type NewAuthor } from '@/components/shared/author-selector'
 import { useCreatePortalUser, useUpdatePortalUser } from '@/lib/client/mutations'
 import { cn } from '@/lib/shared/utils'
 import type { JSONContent } from '@tiptap/react'
-import type { EditorDocument } from '@/components/ui/rich-text-editor'
+import type { EditorDocument, RichTextEditorHandle } from '@/components/ui/rich-text-editor'
 import type { Board, PostTag, PostStatusEntity } from '@/lib/shared/db-types'
 import type { CurrentUser } from '@/lib/shared/types/inbox'
 import { Form } from '@/components/ui/form'
@@ -67,6 +69,8 @@ export function CreatePostDialogContent({
   const [contentJson, setContentJson] = useState<JSONContent | null>(null)
 
   const { upload: uploadMedia } = usePostMediaUpload()
+  // The live editor, so the paperclip row can insert into the same document.
+  const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const [authorPrincipalId, setAuthorPrincipalId] = useState(currentUser.principalId)
   const createPostMutation = useCreatePost()
   const createUserMutation = useCreatePortalUser()
@@ -165,7 +169,14 @@ export function CreatePostDialogContent({
       className="w-[95vw] max-w-5xl p-0 gap-0 overflow-hidden"
       onKeyDown={handleKeyDown}
     >
-      <DialogTitle className="sr-only">{createTitle}</DialogTitle>
+      {/*
+        A VISIBLE title with a rule under it, which is what the task's mock shows.
+        It was `sr-only` before, so the dialog opened with no heading at all and the
+        form began immediately — the difference the reviewer reported.
+      */}
+      <div className="border-b border-border/60 px-4 sm:px-6 py-3">
+        <DialogTitle className="text-base font-semibold">{createTitle}</DialogTitle>
+      </div>
 
       <Form {...form}>
         <form onSubmit={handleSubmit}>
@@ -192,6 +203,13 @@ export function CreatePostDialogContent({
                   })}
                   autoFocus
                 />
+
+                {/*
+                  The rule between the title and the description, per the task's mock.
+                  It is what visually separates "name the suggestion" from "describe it",
+                  which the two labels alone did not do.
+                */}
+                <div className="border-t border-border/60 !mt-4 pt-4" />
 
                 <FormField
                   control={form.control}
@@ -221,8 +239,9 @@ export function CreatePostDialogContent({
                             value={contentJson || ''}
                             onDocumentChange={handleContentChange}
                             placeholder={intl.formatMessage({
-                              id: 'admin.feedback.postForm.detailsPlaceholder',
-                              defaultMessage: 'Add more details… Type / for commands',
+                              id: 'admin.feedback.postForm.detailsPlaceholderHint',
+                              defaultMessage:
+                                'Describe what exactly you propose to change and why. Attach files if needed.',
                             })}
                             minHeight="200px"
                             borderless
@@ -243,9 +262,32 @@ export function CreatePostDialogContent({
                             }}
                             onImageUpload={uploadMedia}
                             onVideoUpload={uploadMedia}
+                            editorRef={contentEditorRef}
                           />
                         </Suspense>
                       </FormControl>
+                      {/*
+                        The paperclip row the task's mock shows under the description.
+                        It inserts into the SAME document the editor holds, through the
+                        editor's own media path, so an attached file behaves exactly like
+                        one added from the toolbar or dropped on the surface.
+                      */}
+                      <AttachFileButton
+                        className="mt-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                        onFile={(file) => {
+                          void contentEditorRef.current?.insertMedia(file).then((inserted) => {
+                            if (!inserted) {
+                              toastError(
+                                new Error('unsupported'),
+                                intl.formatMessage({
+                                  id: 'admin.feedback.postForm.attachUnsupported',
+                                  defaultMessage: 'This file type cannot be added here',
+                                })
+                              )
+                            }
+                          })
+                        }}
+                      />
                       <FormMessage />
                     </FormItem>
                   )}

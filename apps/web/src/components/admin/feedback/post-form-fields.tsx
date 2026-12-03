@@ -1,4 +1,5 @@
 import { Controller, type UseFormReturn } from 'react-hook-form'
+import { useRef } from 'react'
 import {
   Select,
   SelectContent,
@@ -7,10 +8,16 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { RichTextEditor, type EditorDocument } from '@/components/ui/rich-text-editor'
-import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
+import {
+  RichTextEditor,
+  type EditorDocument,
+  type RichTextEditorHandle,
+} from '@/components/ui/rich-text-editor'
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormError } from '@/components/shared/form-error'
 import { TitleInput } from '@/components/shared/title-input'
+import { AttachFileButton } from '@/components/shared/attach-file-button'
+import { toastError } from '@/lib/client/error-notice'
 import { usePostMediaUpload } from '@/lib/client/hooks/use-image-upload'
 import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { JSONContent } from '@tiptap/react'
@@ -41,6 +48,8 @@ export function PostFormFields({
   videoEmbedsEnabled = true,
 }: PostFormFieldsProps) {
   const intl = useOptionalIntl()
+  // The live editor, so the paperclip row can insert into the same document.
+  const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const selectedBoard = boards.find((b) => b.id === form.watch('boardId'))
   const selectedStatus = statuses.find((s) => s.id === form.watch('statusId'))
   const { upload: uploadMedia } = usePostMediaUpload()
@@ -154,18 +163,32 @@ export function PostFormFields({
           autoFocus
         />
 
+        {/*
+          The rule between the title and the description, per the task's mock. The edit
+          dialog shows the same two fields as the create dialog, so it carries the same
+          separation; a divider in one and not the other would read as two designs.
+        */}
+        <div className="border-t border-border/60 !mt-4 pt-4" />
+
         <FormField
           control={form.control}
           name="content"
           render={() => (
             <FormItem>
+              <FormLabel className="text-sm font-medium">
+                {intl.formatMessage({
+                  id: 'admin.feedback.postForm.detailsLabel',
+                  defaultMessage: 'Detailed description',
+                })}
+              </FormLabel>
               <FormControl>
                 <RichTextEditor
                   value={contentJson || ''}
                   onDocumentChange={onContentChange}
                   placeholder={intl.formatMessage({
-                    id: 'admin.feedback.postForm.detailsPlaceholder',
-                    defaultMessage: 'Add more details… Type / for commands',
+                    id: 'admin.feedback.postForm.detailsPlaceholderHint',
+                    defaultMessage:
+                      'Describe what exactly you propose to change and why. Attach files if needed.',
                   })}
                   minHeight="200px"
                   borderless
@@ -186,8 +209,27 @@ export function PostFormFields({
                   }}
                   onImageUpload={richMediaEnabled ? uploadMedia : undefined}
                   onVideoUpload={richMediaEnabled ? uploadMedia : undefined}
+                  editorRef={contentEditorRef}
                 />
               </FormControl>
+              {richMediaEnabled && (
+                <AttachFileButton
+                  className="mt-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                  onFile={(file) => {
+                    void contentEditorRef.current?.insertMedia(file).then((inserted) => {
+                      if (!inserted) {
+                        toastError(
+                          new Error('unsupported'),
+                          intl.formatMessage({
+                            id: 'admin.feedback.postForm.attachUnsupported',
+                            defaultMessage: 'This file type cannot be added here',
+                          })
+                        )
+                      }
+                    })
+                  }}
+                />
+              )}
               <FormMessage />
             </FormItem>
           )}

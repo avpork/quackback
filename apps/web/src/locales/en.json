@@ -227,6 +227,7 @@
   "portal.feedback.header.selectBoard": "Select a board",
   "portal.feedback.header.titlePlaceholder": "What's on your mind?",
   "portal.feedback.header.detailsPlaceholder": "Add more details... Type / for commands",
+  "portal.feedback.header.detailsPlaceholderHint": "Describe what exactly you propose to change and why. Attach files if needed.",
   "portal.feedback.header.postingAs": "Posting as",
   "portal.feedback.header.signOut": "sign out",
   "portal.feedback.header.postingAnonymously": "Posting anonymously",
@@ -5351,6 +5352,9 @@
   "admin.feedback.postForm.titlePlaceholder": "What's the feedback about?",
   "admin.feedback.postForm.titleLabel": "Short suggestion name",
   "admin.feedback.postForm.detailsLabel": "Detailed description",
+  "admin.feedback.postForm.detailsPlaceholderHint": "Describe what exactly you propose to change and why. Attach files if needed.",
+  "common.attachFile": "Attach file",
+  "admin.feedback.postForm.attachUnsupported": "This file type cannot be added here",
   "admin.feedback.postForm.detailsPlaceholder": "Add more details… Type / for commands",
   "admin.feedback.postModal.saveChanges": "Save changes",
   "admin.feedback.postModal.deleteDescription": "This will delete “{title}” from the portal. You can restore it within 30 days, after which it will be permanently deleted.",
@@ -7712,4 +7716,3 @@
   "shared.state.error": "Error",
   "files.upload.error.tooLargeForServer": "This file is too large to upload. Send a link to it instead."
 }
-

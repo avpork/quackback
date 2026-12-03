@@ -1407,6 +1407,19 @@ export interface RichTextEditorHandle {
   /** Empty the document in place. Unlike a key-remount clear, the ProseMirror
    * node survives, so focus never leaves the editing surface. */
   clear: () => void
+  /**
+   * Upload one file and insert it at the cursor, using the same rules and the same
+   * code path as the toolbar's image/video buttons and as a drop on the surface.
+   *
+   * WHY AN IMPERATIVE METHOD: a surface that shows its own "attach" affordance outside
+   * the editor (the suggestion form's paperclip row) needs to put the result into the
+   * document, and only the editor holds the live ProseMirror instance. Reaching for the
+   * DOM node instead would depend on class names that are an editor internal.
+   *
+   * Resolves to `false` when the file's kind is not one this editor can hold, so the
+   * caller can tell a genuine refusal from a silent no-op.
+   */
+  insertMedia: (file: File) => Promise<boolean>
 }
 
 interface RichTextEditorProps {
@@ -1632,7 +1645,7 @@ function RichTextEditorBase({
     editorProps,
   })
 
-  // The imperative focus seam. `withLiveEditor` guards the window where the
+  // The imperative seam. `withLiveEditor` guards the window where the
   // editor is still null or already torn down, so a stale host reference can
   // never chain off a destroyed editor.
   useImperativeHandle(
@@ -1641,8 +1654,33 @@ function RichTextEditorBase({
       focus: (position: 'start' | 'end' | number = 'end') =>
         withLiveEditor(editor, (live) => live.commands.focus(position)),
       clear: () => withLiveEditor(editor, (live) => live.commands.clearContent()),
+      insertMedia: async (file: File) => {
+        // Same decision the toolbar buttons and the drop handler make, so a file that
+        // one accepts is accepted by all three and refused identically.
+        const kind = resolveEditorMediaKind(file, !!onImageUpload, !!onVideoUpload)
+        if (!kind) return false
+        const upload = kind === 'video' ? onVideoUpload : onImageUpload
+        if (!upload) return false
+        // `withLiveEditor` returns void and survives a torn-down editor, so the guard is
+        // repeated here: without it a call landing after unmount would resolve `true`
+        // while nothing was inserted.
+        const live = editor && !editor.isDestroyed ? editor : null
+        if (!live) return false
+        const src = await upload(file)
+        // The editor can be destroyed WHILE the upload is in flight (StrictMode remount,
+        // a closed dialog), so liveness is checked again before touching commands.
+        if (live.isDestroyed) return false
+        if (kind === 'video') {
+          const mimeType = resolveVideoMimeType(file.type, file.name) ?? file.type
+          return live.commands.insertContent({
+            type: 'video',
+            attrs: { src, mimeType, title: file.name },
+          })
+        }
+        return live.commands.setResizableImage(await resizableImageInsertAttrs(src, file))
+      },
     }),
-    [editor]
+    [editor, onImageUpload, onVideoUpload]
   )
 
   // The editor instance the value-sync below last ran for.

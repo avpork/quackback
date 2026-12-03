@@ -30,7 +30,8 @@ import { SIGN_OUT_FAILED, signOutChecked } from '@/lib/client/sign-out-checked'
 import { removeViewerScopedPortalQueries } from '@/lib/client/queries/portal'
 import { resolveSubmitState } from '@/components/public/feedback/submit-permission'
 import { PUBLIC_FEEDBACK_EDITOR_FEATURES } from '@/components/public/feedback/feedback-editor-features'
-import type { EditorDocument } from '@/components/ui/rich-text-editor'
+import type { EditorDocument, RichTextEditorHandle } from '@/components/ui/rich-text-editor'
+import { AttachFileButton } from '@/components/shared/attach-file-button'
 import { useSessionContext } from '@/lib/client/hooks/use-root-context'
 import { shownName } from '@/lib/shared/greeting-name'
 import {
@@ -216,6 +217,8 @@ export function FeedbackHeaderAnimated({
   // editor writes them: a closing one is still on screen while it animates
   // out, and the next one opens empty.
   const detailsRef = useRef<EditorDocument | null>(null)
+  // The live editor, so the paperclip row can insert into the same document.
+  const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const expandedRef = useRef(expanded)
   expandedRef.current = expanded
   const handleContentChange = useCallback((document: EditorDocument) => {
@@ -484,6 +487,12 @@ export function FeedbackHeaderAnimated({
               )}
             </AnimatePresence>
 
+            {/*
+              The rule between the title and the description, per the task's mock: it is
+              what separates "name it" from "describe it" now that both are visible.
+            */}
+            <div className="mx-4 sm:mx-5 border-t border-border/60" />
+
             {/* Rich text editor */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -496,8 +505,9 @@ export function FeedbackHeaderAnimated({
                   value=""
                   onDocumentChange={handleContentChange}
                   placeholder={intl.formatMessage({
-                    id: 'portal.feedback.header.detailsPlaceholder',
-                    defaultMessage: 'Add more details... Type / for commands',
+                    id: 'portal.feedback.header.detailsPlaceholderHint',
+                    defaultMessage:
+                      'Describe what exactly you propose to change and why. Attach files if needed.',
                   })}
                   minHeight="150px"
                   borderless
@@ -509,8 +519,23 @@ export function FeedbackHeaderAnimated({
                   }}
                   onImageUpload={canUploadMedia ? uploadMediaWithSession : undefined}
                   onVideoUpload={canUploadMedia ? uploadMediaWithSession : undefined}
+                  editorRef={contentEditorRef}
                 />
               </Suspense>
+              {/*
+                The paperclip row from the mock. It inserts into the SAME document the
+                editor holds, so an attached file behaves like one added from the toolbar,
+                and it is hidden when the visitor may not upload at all.
+              */}
+              {canUploadMedia && (
+                <AttachFileButton
+                  className="mt-1 inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+                  disabled={createPost.isPending}
+                  onFile={(file) => {
+                    void contentEditorRef.current?.insertMedia(file)
+                  }}
+                />
+              )}
             </motion.div>
 
             {/* Board-configured custom intake fields */}
