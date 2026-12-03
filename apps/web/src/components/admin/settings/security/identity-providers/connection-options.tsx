@@ -269,7 +269,7 @@ export function ConnectionOptions({
             <SelectContent>
               {PROMPT_CHOICES.map((c) => (
                 <SelectItem key={c.value} value={c.value} data-testid={`prompt-choice-${c.value}`}>
-                  {c.label}
+                  {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -324,7 +324,7 @@ export function ConnectionOptions({
             <SelectContent>
               {TOKEN_AUTH_CHOICES.map((c) => (
                 <SelectItem key={c.value} value={c.value}>
-                  {c.label}
+                  {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -358,7 +358,7 @@ export function ConnectionOptions({
             <SelectContent>
               {ID_TOKEN_NONCE_CHOICES.map((c) => (
                 <SelectItem key={c.value} value={c.value}>
-                  {c.label}
+                  {intl.formatMessage({ id: c.labelId, defaultMessage: c.label })}
                 </SelectItem>
               ))}
             </SelectContent>

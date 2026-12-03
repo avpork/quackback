@@ -65,26 +65,54 @@ export function portalSummary(live: {
         : 'Name'
 
   return [
-    { label: 'Header', value: header },
-    { label: 'Light and dark', value: MODE_NAMES[themeMode] },
-    { label: 'Main colour', value: primary, swatch: primary },
+    {
+      label: 'Header',
+      labelId: 'admin.settings.portalCustomise.summary.header',
+      value: header,
+    },
+    {
+      label: 'Light and dark',
+      labelId: 'admin.settings.portalCustomise.summary.lightAndDark',
+      value: MODE_NAMES[themeMode],
+    },
+    {
+      label: 'Main colour',
+      labelId: 'admin.settings.portalCustomise.summary.mainColour',
+      value: primary,
+      swatch: primary,
+    },
     {
       label: 'Background',
+      labelId: 'admin.settings.portalCustomise.summary.background',
       value: backgroundAuto ? 'Auto' : background,
       swatch: background,
     },
     {
       label: 'Font',
+      labelId: 'admin.settings.portalCustomise.summary.font',
       // An uploaded family, when the theme writes it; else the font in use.
       value: customFontStack(live.theme.customFont)
         ? live.theme.customFont!.family
         : fontName(fontOf(cssText, themeMode)),
     },
-    { label: 'Corners', value: `${cornersName(radiusOf(cssText, themeMode))}, ${buttons}` },
-    { label: 'Navigation', value: tabs === 1 ? '1 tab' : `${tabs} tabs` },
-    { label: 'Welcome message', value: welcome && !isEmptyTiptapDoc(welcome) ? 'Shown' : 'Off' },
+    {
+      label: 'Corners',
+      labelId: 'admin.settings.portalCustomise.summary.corners',
+      value: `${cornersName(radiusOf(cssText, themeMode))}, ${buttons}`,
+    },
+    {
+      label: 'Navigation',
+      labelId: 'admin.settings.portalCustomise.summary.navigation',
+      value: tabs === 1 ? '1 tab' : `${tabs} tabs`,
+    },
+    {
+      label: 'Welcome message',
+      labelId: 'admin.settings.portalCustomise.summary.welcomeMessage',
+      value: welcome && !isEmptyTiptapDoc(welcome) ? 'Shown' : 'Off',
+    },
     {
       label: 'Advanced CSS',
+      labelId: 'admin.settings.portalCustomise.summary.advancedCss',
       value: advancedCssRemainder(live.customCss).trim() ? 'Own rules' : 'Theme only',
     },
   ]

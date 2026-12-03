@@ -133,8 +133,8 @@ export function FieldsEditor({ category, fields, onChange }: FieldsEditorProps) 
         </Button>
       </div>
 
-      <FixedFieldRow label={intl.formatMessage({ id: 'widget.tickets.new.subject' })} typeLabel="Text" />
-      <FixedFieldRow label={intl.formatMessage({ id: 'widget.tickets.new.details' })} typeLabel="Long text" />
+      <FixedFieldRow label={intl.formatMessage({ id: 'widget.tickets.new.subject', defaultMessage: 'Subject' })} typeLabel="Text" />
+      <FixedFieldRow label={intl.formatMessage({ id: 'widget.tickets.new.details', defaultMessage: 'Details' })} typeLabel="Long text" />
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <SortableContext items={fields.map((f) => f.key)} strategy={verticalListSortingStrategy}>
@@ -257,7 +257,7 @@ function FieldRow({ field, internal, onToggleVisible, onEdit, onDelete }: FieldR
       <Badge variant="outline">{FIELD_TYPE_LABEL[field.type]}</Badge>
       {field.required && (
         <Badge variant="subtle">
-          {intl.formatMessage({ id: 'widget.home.form.fieldRequired' })}
+          {intl.formatMessage({ id: 'widget.home.form.fieldRequired', defaultMessage: 'Required' })}
         </Badge>
       )}
 
@@ -433,7 +433,7 @@ function FieldDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>{intl.formatMessage({ id: 'inbox.filter.type' })}</Label>
+            <Label>{intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}</Label>
             <Select value={fieldType} onValueChange={(v) => setFieldType(v as TicketFormFieldType)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -475,7 +475,7 @@ function FieldDialog({
               onCheckedChange={(v) => setRequired(v === true)}
               data-in-label
             />
-            {intl.formatMessage({ id: 'widget.home.form.fieldRequired' })}
+            {intl.formatMessage({ id: 'widget.home.form.fieldRequired', defaultMessage: 'Required' })}
           </label>
 
           {!internal && (
@@ -496,7 +496,7 @@ function FieldDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {intl.formatMessage({ id: 'common.cancel' })}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!label.trim()}>
               {field

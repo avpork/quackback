@@ -50,9 +50,15 @@ export function planLimitsBannerShows(
  */
 export function planLimitsLink(
   limits: Pick<PlanLimitsBannerLimits, 'canViewPage' | 'canManageBilling'>
-): { label: string; href: string } | null {
-  if (limits.canViewPage !== false) return { label: 'Review issues', href: PLAN_LIMITS_PATH }
+): { label: string; labelId: string; href: string } | null {
+  if (limits.canViewPage !== false) {
+    return {
+      label: 'Review issues',
+      labelId: 'admin.planLimits.reviewIssues',
+      href: PLAN_LIMITS_PATH,
+    }
+  }
   return limits.canManageBilling
-    ? { label: 'Compare plans', href: '/admin/settings/billing' }
+    ? { label: 'Compare plans', labelId: 'admin.planLimits.comparePlans', href: '/admin/settings/billing' }
     : null
 }

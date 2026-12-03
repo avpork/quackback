@@ -371,13 +371,13 @@ function StatusRow({
         }
         actions={[
           {
-            label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }),
+            label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit', defaultMessage: 'Edit' }),
             onSelect: onEdit,
           },
           ...(canDelete
             ? [
                 {
-                  label: intl.formatMessage({ id: 'portal.postDetail.postActions.delete' }),
+                  label: intl.formatMessage({ id: 'portal.postDetail.postActions.delete', defaultMessage: 'Delete' }),
                   destructive: true,
                   onSelect: onDelete,
                   disabled: lastInCategory,
@@ -471,7 +471,7 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="ticket-status-name">
-              {intl.formatMessage({ id: 'files.archive.columnName' })}
+              {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
             </Label>
             <Input
               id="ticket-status-name"
@@ -499,7 +499,7 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>{intl.formatMessage({ id: 'admin.helpCenter.performance.column.category' })}</Label>
+              <Label>{intl.formatMessage({ id: 'admin.helpCenter.performance.column.category', defaultMessage: 'Category' })}</Label>
               <Select
                 value={category}
                 onValueChange={(v) => setCategory(v as TicketStatusCategory)}
@@ -552,7 +552,7 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {intl.formatMessage({ id: 'common.cancel' })}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={submitting || !name.trim()}>
               {submitting ? 'Saving…' : status ? 'Save changes' : 'Create status'}

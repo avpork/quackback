@@ -175,7 +175,7 @@ function TagDialog({ open, onOpenChange, tag, onSaved }: TagDialogProps) {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="tag-name">
-                {intl.formatMessage({ id: 'files.archive.columnName' })}
+                {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
               </Label>
               <div className="flex items-center gap-2">
                 <ColorPickerPopover
@@ -227,7 +227,7 @@ function TagDialog({ open, onOpenChange, tag, onSaved }: TagDialogProps) {
               >
                 <VisibilityCard
                   value="portal"
-                  label={intl.formatMessage({ id: 'widget.shell.goToPortal' })}
+                  label={intl.formatMessage({ id: 'widget.shell.goToPortal', defaultMessage: 'Portal' })}
                   description={intl.formatMessage({
                     id: 'admin.settings.tags.portalDescription',
                     defaultMessage: 'Shown on the public portal',
@@ -237,7 +237,7 @@ function TagDialog({ open, onOpenChange, tag, onSaved }: TagDialogProps) {
                 <VisibilityCard
                   value="internal"
                   label={intl.formatMessage({
-                    id: 'widget.messenger.assistant.citationInternal',
+                    id: 'widget.messenger.assistant.citationInternal', defaultMessage: 'Internal',
                   })}
                   description={intl.formatMessage({
                     id: 'admin.settings.tags.internalDescription',
@@ -250,9 +250,9 @@ function TagDialog({ open, onOpenChange, tag, onSaved }: TagDialogProps) {
 
             <div className="space-y-2">
               <Label htmlFor="tag-desc">
-                {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription' })}{' '}
+                {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription', defaultMessage: 'Description' })}{' '}
                 <span className="text-muted-foreground font-normal">
-                  {intl.formatMessage({ id: 'admin.people.new.emailOptional' })}
+                  {intl.formatMessage({ id: 'admin.people.new.emailOptional', defaultMessage: '(optional)' })}
                 </span>
               </Label>
               <Textarea
@@ -278,7 +278,7 @@ function TagDialog({ open, onOpenChange, tag, onSaved }: TagDialogProps) {
               onClick={() => onOpenChange(false)}
               disabled={isSaving}
             >
-              {intl.formatMessage({ id: 'common.cancel' })}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={isSaving || !name.trim()}>
               {isSaving ? 'Saving…' : isEdit ? 'Save changes' : 'Create tag'}
@@ -433,18 +433,18 @@ export function TagsSettingsPage({ initialTags, boards }: TagsSettingsPageProps)
                 badges={
                   !tag.isPublic ? (
                     <Badge size="sm" variant="secondary">
-                      {intl.formatMessage({ id: 'widget.messenger.assistant.citationInternal' })}
+                      {intl.formatMessage({ id: 'widget.messenger.assistant.citationInternal', defaultMessage: 'Internal' })}
                     </Badge>
                   ) : undefined
                 }
                 meta={tag.description || undefined}
                 actions={[
                   {
-                    label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }),
+                    label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit', defaultMessage: 'Edit' }),
                     onSelect: () => openEdit(tag),
                   },
                   {
-                    label: intl.formatMessage({ id: 'portal.postDetail.postActions.delete' }),
+                    label: intl.formatMessage({ id: 'portal.postDetail.postActions.delete', defaultMessage: 'Delete' }),
                     onSelect: () => setDeletingTag(tag),
                     destructive: true,
                   },

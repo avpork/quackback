@@ -19,6 +19,7 @@ import {
   CommandEmpty,
   CommandItem,
 } from '@/components/ui/command'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export const MacroPicker = memo(function MacroPicker({
   conversationId,
@@ -38,6 +39,7 @@ export const MacroPicker = memo(function MacroPicker({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
+  const intl = useOptionalIntl()
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
   const open = controlledOpen ?? uncontrolledOpen
   const setOpen = (next: boolean) => {
@@ -61,7 +63,12 @@ export const MacroPicker = memo(function MacroPicker({
         onApplied?.()
       }
     } catch {
-      toast.error('Failed to apply macro')
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.conversation.macros.applyFailed',
+          defaultMessage: 'Failed to apply macro',
+        })
+      )
     } finally {
       setApplying(false)
     }
@@ -74,16 +81,29 @@ export const MacroPicker = memo(function MacroPicker({
           type="button"
           disabled={disabled || applying}
           className="flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
-          aria-label="Macros"
+          aria-label={intl.formatMessage({
+            id: 'admin.conversation.macros.aria',
+            defaultMessage: 'Macros',
+          })}
         >
           <ChatBubbleBottomCenterTextIcon className="h-4 w-4" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-0">
         <Command>
-          <CommandInput placeholder="Search macros…" />
+          <CommandInput
+            placeholder={intl.formatMessage({
+              id: 'admin.conversation.macros.searchPlaceholder',
+              defaultMessage: 'Search macros…',
+            })}
+          />
           <CommandList>
-            <CommandEmpty>No macros found.</CommandEmpty>
+            <CommandEmpty>
+              {intl.formatMessage({
+                id: 'admin.conversation.macros.empty',
+                defaultMessage: 'No macros found.',
+              })}
+            </CommandEmpty>
             {macros.map((m) => (
               <CommandItem
                 key={m.id}

@@ -34,7 +34,7 @@ function BoardAccessBadge({ access }: { access: BoardAccess }) {
       {teamOnly ? (
         <>
           <LockClosedIcon />
-          {intl.formatMessage({ id: 'portal.profile.teamStrip.label' })}
+          {intl.formatMessage({ id: 'portal.profile.teamStrip.label', defaultMessage: 'Team only' })}
         </>
       ) : (
         'Segments'
@@ -63,7 +63,7 @@ function BoardOpenBadge({
   if (!readOnly && planReadOnly === undefined) {
     return (
       <Badge size="sm" variant="success">
-        {intl.formatMessage({ id: 'inbox.status.open' })}
+        {intl.formatMessage({ id: 'inbox.status.open', defaultMessage: 'Open' })}
       </Badge>
     )
   }

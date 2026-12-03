@@ -284,7 +284,7 @@ export function TicketPriorityControl({
           <PriorityDot priority={ticket.priority} />
           {ticket.priority === 'none'
             ? intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })
-            : meta.label}
+            : intl.formatMessage({ id: meta.labelId, defaultMessage: meta.label })}
           <ChevronDownIcon className="size-3.5 shrink-0" />
         </button>
       </DropdownMenuTrigger>

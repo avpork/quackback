@@ -94,7 +94,10 @@ export function IntegrationList({ catalog, integrations }: IntegrationListProps)
           },
           ...populatedCategories.map((cat) => ({
             id: cat,
-            label: INTEGRATION_CATEGORIES[cat].label,
+            label: intl.formatMessage({
+              id: INTEGRATION_CATEGORIES[cat].labelId,
+              defaultMessage: INTEGRATION_CATEGORIES[cat].label,
+            }),
             count: categoryCounts.get(cat) ?? 0,
           })),
         ].map((chip) => (

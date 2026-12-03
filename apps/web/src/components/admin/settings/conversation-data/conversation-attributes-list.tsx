@@ -343,7 +343,7 @@ function AttributeFormDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="conv-attr-key">{intl.formatMessage({ id: 'apiKeys.column.key' })}</Label>
+            <Label htmlFor="conv-attr-key">{intl.formatMessage({ id: 'apiKeys.column.key', defaultMessage: 'Key' })}</Label>
             <Input
               id="conv-attr-key"
               value={key}
@@ -381,7 +381,7 @@ function AttributeFormDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label>{intl.formatMessage({ id: 'inbox.filter.type' })}</Label>
+            <Label>{intl.formatMessage({ id: 'inbox.filter.type', defaultMessage: 'Type' })}</Label>
             <Select
               value={fieldType}
               onValueChange={(v) => setFieldType(v as FieldType)}
@@ -410,9 +410,9 @@ function AttributeFormDialog({
 
           <div className="space-y-1.5">
             <Label htmlFor="conv-attr-desc">
-              {intl.formatMessage({ id: 'admin.segments.description' })}{' '}
+              {intl.formatMessage({ id: 'admin.segments.description', defaultMessage: 'Description' })}{' '}
               <span className="text-muted-foreground font-normal">
-                {intl.formatMessage({ id: 'common.optional' })}
+                {intl.formatMessage({ id: 'common.optional', defaultMessage: '(optional)' })}
               </span>
             </Label>
             <Textarea
@@ -495,7 +495,7 @@ function AttributeFormDialog({
                       className="h-6 px-2 text-[11px]"
                       onClick={() => setPendingDraft(null)}
                     >
-                      {intl.formatMessage({ id: 'common.cancel' })}
+                      {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
                     </Button>
                   </div>
                 </div>
@@ -718,7 +718,7 @@ function AttributeFormDialog({
                 defaultMessage: 'Usually set by',
               })}{' '}
               <span className="text-muted-foreground font-normal">
-                {intl.formatMessage({ id: 'common.optional' })}
+                {intl.formatMessage({ id: 'common.optional', defaultMessage: '(optional)' })}
               </span>
             </Label>
             <Select value={sourceHint} onValueChange={setSourceHint}>
@@ -748,7 +748,7 @@ function AttributeFormDialog({
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              {intl.formatMessage({ id: 'common.cancel' })}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={!canSubmit || isPending}>
               {isPending
@@ -757,7 +757,7 @@ function AttributeFormDialog({
                     defaultMessage: 'Saving…',
                   })
                 : isEditing
-                  ? intl.formatMessage({ id: 'admin.segments.saveChanges' })
+                  ? intl.formatMessage({ id: 'admin.segments.saveChanges', defaultMessage: 'Save changes' })
                   : intl.formatMessage({
                       id: 'admin.settings.conversationData.create',
                       defaultMessage: 'Create attribute',
@@ -913,7 +913,7 @@ export function ConversationAttributesList() {
                       }
               )}
             >
-              {intl.formatMessage({ id: 'automation.test.aiLabel' })}
+              {intl.formatMessage({ id: 'automation.test.aiLabel', defaultMessage: 'AI' })}
             </Badge>
           )}
           {attr.requiredToClose && (
@@ -937,13 +937,13 @@ export function ConversationAttributesList() {
       actions: isArchived
         ? [
             {
-              label: intl.formatMessage({ id: 'admin.helpCenter.restore' }),
+              label: intl.formatMessage({ id: 'admin.helpCenter.restore', defaultMessage: 'Restore' }),
               onSelect: () => restoreAttr.mutate(attr.id),
             },
           ]
         : [
             {
-              label: intl.formatMessage({ id: 'common.edit' }),
+              label: intl.formatMessage({ id: 'common.edit', defaultMessage: 'Edit' }),
               onSelect: () => setEditTarget(attr),
             },
             {

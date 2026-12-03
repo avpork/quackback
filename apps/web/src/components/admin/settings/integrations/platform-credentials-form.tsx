@@ -108,7 +108,11 @@ export function PlatformCredentialsForm({
           <div className="space-y-3">
             {fields.map((field) => (
               <div key={field.key}>
-                <Label className="text-sm font-medium text-muted-foreground">{field.label}</Label>
+                <Label className="text-sm font-medium text-muted-foreground">
+                  {field.labelId
+                    ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+                    : field.label}
+                </Label>
                 <div className="mt-1 rounded-md border border-border/50 bg-muted/30 px-3 py-2 text-sm font-mono text-muted-foreground">
                   {maskedFields?.[field.key] ?? notSetLabel}
                 </div>
@@ -134,7 +138,11 @@ export function PlatformCredentialsForm({
         <div className="space-y-3">
           {fields.map((field) => (
             <div key={field.key}>
-              <Label className="text-sm font-medium text-muted-foreground">{field.label}</Label>
+              <Label className="text-sm font-medium text-muted-foreground">
+                {field.labelId
+                  ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+                  : field.label}
+              </Label>
               <div className="mt-1 rounded-md border border-border/50 bg-muted/30 px-3 py-2 text-sm font-mono text-muted-foreground">
                 {maskedFields?.[field.key] ?? notSetLabel}
               </div>
@@ -178,7 +186,9 @@ export function PlatformCredentialsForm({
         {fields.map((field) => (
           <div key={field.key}>
             <Label htmlFor={`cred-${field.key}`} className="text-sm font-medium">
-              {field.label}
+              {field.labelId
+                ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+                : field.label}
               {field.required === false ? (
                 <span className="ml-1 font-normal text-muted-foreground">
                   {intl.formatMessage({
@@ -191,7 +201,14 @@ export function PlatformCredentialsForm({
             <Input
               id={`cred-${field.key}`}
               type={field.sensitive ? 'password' : field.url ? 'url' : 'text'}
-              placeholder={field.placeholder ?? ''}
+              placeholder={
+                field.placeholderId
+                  ? intl.formatMessage({
+                      id: field.placeholderId,
+                      defaultMessage: field.placeholder ?? '',
+                    })
+                  : (field.placeholder ?? '')
+              }
               value={values[field.key] ?? ''}
               onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
               className="mt-1"

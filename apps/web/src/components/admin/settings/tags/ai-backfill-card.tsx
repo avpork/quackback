@@ -74,7 +74,7 @@ export function AiBackfillCard({ tags, boards }: AiBackfillCardProps) {
           <SelectTrigger
             size="sm"
             className="w-56"
-            aria-label={intl.formatMessage({ id: 'portal.postDetail.metadata.board' })}
+            aria-label={intl.formatMessage({ id: 'portal.postDetail.metadata.board', defaultMessage: 'Board' })}
           >
             <SelectValue
               placeholder={intl.formatMessage({

@@ -58,6 +58,8 @@ export type NavEntry = NavItem | NavModule
 
 export interface NavSection {
   label: string
+  /** Catalog key for `label`; the nav formats it in place. */
+  labelId?: string
   items: NavEntry[]
 }
 
@@ -223,9 +225,14 @@ export function buildNavSections(
   })
 
   return [
-    { label: 'Modules', items: products },
+    {
+      label: 'Modules',
+      labelId: 'admin.settings.navSection.modules',
+      items: products,
+    },
     {
       label: 'AI & Automation',
+      labelId: 'admin.settings.navSection.aiAndAutomation',
       items: [
         navAutomationPage('/admin/settings/agent'),
         navAutomationPage('/admin/settings/copilot'),
@@ -236,6 +243,7 @@ export function buildNavSections(
     },
     {
       label: 'Workspace',
+      labelId: 'admin.settings.navSection.workspace',
       items: [
         navPage('/admin/settings/general'),
         {
@@ -262,6 +270,7 @@ export function buildNavSections(
     },
     {
       label: 'Data',
+      labelId: 'admin.settings.navSection.data',
       items: [
         navPage('/admin/settings/people'),
         navPage('/admin/settings/companies'),

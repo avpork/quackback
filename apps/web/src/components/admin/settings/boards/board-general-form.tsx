@@ -81,7 +81,7 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{intl.formatMessage({ id: 'files.archive.columnName' })}</FormLabel>
+              <FormLabel>{intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>
@@ -96,7 +96,7 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription' })}
+                {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription', defaultMessage: 'Description' })}
               </FormLabel>
               <FormControl>
                 <Textarea rows={3} {...field} />

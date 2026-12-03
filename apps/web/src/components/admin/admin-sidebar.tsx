@@ -586,7 +586,13 @@ export function AdminSidebar({
                         rel="noopener noreferrer"
                         className="text-xs text-primary hover:underline"
                       >
-                        Update available · v{latestVersion.version}
+                        {intl.formatMessage(
+                          {
+                            id: 'admin.updateBanner.updateAvailable',
+                            defaultMessage: 'Update available · v{version}',
+                          },
+                          { version: latestVersion.version }
+                        )}
                       </a>
                     )}
                   </div>
@@ -815,7 +821,13 @@ export function AdminSidebar({
                     rel="noopener noreferrer"
                     className="text-xs text-primary hover:underline"
                   >
-                    Update available · v{latestVersion.version}
+                    {intl.formatMessage(
+                      {
+                        id: 'admin.updateBanner.updateAvailable',
+                        defaultMessage: 'Update available · v{version}',
+                      },
+                      { version: latestVersion.version }
+                    )}
                   </a>
                 )}
               </div>

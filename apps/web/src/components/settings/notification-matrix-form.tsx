@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useIntl, type IntlShape } from 'react-intl'
+import { type IntlShape } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { ArrowPathIcon } from '@heroicons/react/24/solid'
 import { Switch } from '@/components/ui/switch'
 import { useMutation } from '@tanstack/react-query'
@@ -169,7 +170,7 @@ export function NotificationMatrixForm({
   surface: 'admin' | 'portal'
   initialPreferences?: NotificationPreferences | null
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [preferences, setPreferences] = useState<NotificationPreferences | null>(
     initialPreferences ?? null
   )
@@ -345,11 +346,20 @@ export function NotificationMatrixForm({
         />
         {showTips ? (
           <SettingRow
-            label="Setup tips"
-            description="Emails with the next step while you set up this workspace."
+            label={intl.formatMessage({
+              id: 'portal.settings.notifications.setupTips.label',
+              defaultMessage: 'Setup tips',
+            })}
+            description={intl.formatMessage({
+              id: 'portal.settings.notifications.setupTips.description',
+              defaultMessage: 'Emails with the next step while you set up this workspace.',
+            })}
             control={
               <Switch
-                aria-label="Setup tips by email"
+                aria-label={intl.formatMessage({
+                  id: 'portal.settings.notifications.setupTips.ariaLabel',
+                  defaultMessage: 'Setup tips by email',
+                })}
                 checked={!tipsOff}
                 onCheckedChange={(checked) => setCell(ONBOARDING_TIPS_KEY, 'email', checked)}
                 disabled={busy}
@@ -413,7 +423,7 @@ function Panel({
 const MATRIX_GRID_COLS = 'grid-cols-[1fr_64px_64px]'
 
 function MatrixHeaderRow() {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   return (
     <div className={`grid ${MATRIX_GRID_COLS} items-center gap-3 pb-2`}>
       <span />
@@ -438,7 +448,7 @@ function MatrixRow({
   busy: boolean
   onToggle: (type: string, channel: NotificationChannel, checked: boolean) => void
 }) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const inAppChecked = matrix?.[meta.type]?.inApp ?? true
   const emailChecked = matrix?.[meta.type]?.email ?? true
   const translated = TYPE_LABELS[meta.type]

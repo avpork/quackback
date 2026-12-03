@@ -30,14 +30,18 @@ function baseCredentials(providerName: string, helpUrl?: string): PlatformCreden
     {
       key: 'clientId',
       label: 'Client ID',
+      labelId: 'admin.auth.clientId',
       placeholder: 'Enter your Client ID',
+      placeholderId: 'admin.auth.clientId.placeholder',
       sensitive: false,
       helpUrl,
     },
     {
       key: 'clientSecret',
       label: 'Client Secret',
+      labelId: 'admin.auth.clientSecret',
       placeholder: 'Enter your Client Secret',
+      placeholderId: 'admin.auth.clientSecret.placeholder',
       sensitive: true,
     },
   ]
@@ -54,6 +58,7 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'appBundleIdentifier',
         label: 'App Bundle Identifier',
+        labelId: 'admin.auth.appBundleIdentifier',
         placeholder: 'com.example.app (optional)',
         sensitive: false,
         helpText: 'Required only for native app sign-in',
@@ -91,7 +96,9 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'issuer',
         label: 'Issuer URL',
+        labelId: 'admin.auth.issuerUrl',
         placeholder: 'https://gitlab.example.com (optional)',
+        placeholderId: 'admin.auth.issuerUrl.placeholder',
         sensitive: false,
         helpText: 'For self-hosted GitLab instances',
       },
@@ -127,7 +134,9 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'tenantId',
         label: 'Tenant ID',
+        labelId: 'admin.auth.tenantId',
         placeholder: 'common (optional)',
+        placeholderId: 'admin.auth.tenantId.placeholder',
         sensitive: false,
         helpText:
           'Directory (tenant) ID from Microsoft Entra, or "common", "organizations" or "consumers". Defaults to "common".',
@@ -161,25 +170,32 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'displayName',
         label: 'Display Name',
+        labelId: 'admin.auth.displayName',
         placeholder: 'e.g. Okta, Auth0, Keycloak',
+        placeholderId: 'admin.auth.displayName.placeholder',
         sensitive: false,
         helpText: 'Name shown on the sign-in button',
       },
       {
         key: 'clientId',
         label: 'Client ID',
+        labelId: 'admin.auth.clientId',
         placeholder: 'Enter your Client ID',
+        placeholderId: 'admin.auth.clientId.placeholder',
         sensitive: false,
       },
       {
         key: 'clientSecret',
         label: 'Client Secret',
+        labelId: 'admin.auth.clientSecret',
         placeholder: 'Enter your Client Secret',
+        placeholderId: 'admin.auth.clientSecret.placeholder',
         sensitive: true,
       },
       {
         key: 'discoveryUrl',
         label: 'Discovery URL',
+        labelId: 'admin.auth.discoveryUrl',
         placeholder: 'https://example.com/.well-known/openid-configuration',
         sensitive: false,
         url: true,
@@ -188,6 +204,7 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'authorizationUrl',
         label: 'Authorization URL',
+        labelId: 'admin.auth.authorizationUrl',
         placeholder: 'https://example.com/oauth/authorize',
         sensitive: false,
         url: true,
@@ -196,6 +213,7 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'tokenUrl',
         label: 'Token URL',
+        labelId: 'admin.auth.tokenUrl',
         placeholder: 'https://example.com/oauth/token',
         sensitive: false,
         url: true,
@@ -204,6 +222,7 @@ export const AUTH_PROVIDERS: AuthProviderDefinition[] = [
       {
         key: 'scopes',
         label: 'Scopes',
+        labelId: 'admin.auth.scopes',
         placeholder: 'openid email profile',
         sensitive: false,
         helpText: 'Space-separated list of scopes (defaults to "openid email profile")',

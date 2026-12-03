@@ -237,21 +237,21 @@ function ModerationRuleRow({ rule, value, workspaceDefault, onChange }: Moderati
           state:
             workspaceDefault === 'on'
               ? intl.formatMessage({
-                  id: 'admin.settings.security.identityProviders.detail.on',
+                  id: 'admin.settings.security.identityProviders.detail.on', defaultMessage: 'On',
                 })
               : intl.formatMessage({
-                  id: 'admin.settings.security.identityProviders.detail.off',
+                  id: 'admin.settings.security.identityProviders.detail.off', defaultMessage: 'Off',
                 }),
         }
       ),
     },
     {
       value: 'on',
-      label: intl.formatMessage({ id: 'admin.settings.security.identityProviders.detail.on' }),
+      label: intl.formatMessage({ id: 'admin.settings.security.identityProviders.detail.on', defaultMessage: 'On' }),
     },
     {
       value: 'off',
-      label: intl.formatMessage({ id: 'admin.settings.security.identityProviders.detail.off' }),
+      label: intl.formatMessage({ id: 'admin.settings.security.identityProviders.detail.off', defaultMessage: 'Off' }),
     },
   ]
   const ruleLabel = intl.formatMessage({ id: rule.labelId, defaultMessage: rule.label })

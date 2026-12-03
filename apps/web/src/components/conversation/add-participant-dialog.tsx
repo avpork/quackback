@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import {
   addConversationParticipantFn,
   removeConversationParticipantFn,
@@ -38,6 +39,7 @@ export const AddParticipantDialog = memo(function AddParticipantDialog({
   onOpenChange: (open: boolean) => void
   conversationId: ConversationId
 }) {
+  const intl = useOptionalIntl()
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [removingId, setRemovingId] = useState<string | null>(null)
@@ -54,7 +56,12 @@ export const AddParticipantDialog = memo(function AddParticipantDialog({
     setPending(true)
     try {
       await addConversationParticipantFn({ data: { conversationId, email: trimmed } })
-      toast.success('Customer added — they will receive future replies by email')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.conversation.participants.added',
+          defaultMessage: 'Customer added, they will receive future replies by email',
+        })
+      )
       setEmail('')
       void participantsQuery.refetch()
     } catch (err) {
@@ -69,7 +76,12 @@ export const AddParticipantDialog = memo(function AddParticipantDialog({
     setRemovingId(principalId)
     try {
       await removeConversationParticipantFn({ data: { conversationId, principalId } })
-      toast.success('Customer removed — they no longer receive replies')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.conversation.participants.removed',
+          defaultMessage: 'Customer removed, they no longer receive replies',
+        })
+      )
       void participantsQuery.refetch()
     } catch (err) {
       toastError(err, 'Failed to remove customer')
@@ -82,10 +94,18 @@ export const AddParticipantDialog = memo(function AddParticipantDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Conversation customers</DialogTitle>
+          <DialogTitle>
+            {intl.formatMessage({
+              id: 'admin.conversation.participants.title',
+              defaultMessage: 'Conversation customers',
+            })}
+          </DialogTitle>
           <DialogDescription>
-            Add another customer to this conversation. They receive every future reply by email
-            until removed.
+            {intl.formatMessage({
+              id: 'admin.conversation.participants.description',
+              defaultMessage:
+                'Add another customer to this conversation. They receive every future reply by email until removed.',
+            })}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -101,7 +121,10 @@ export const AddParticipantDialog = memo(function AddParticipantDialog({
             placeholder="customer@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            aria-label="Customer email"
+            aria-label={intl.formatMessage({
+              id: 'admin.conversation.participants.emailAria',
+              defaultMessage: 'Customer email',
+            })}
           />
           {participants.length > 0 && (
             <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -114,7 +137,10 @@ export const AddParticipantDialog = memo(function AddParticipantDialog({
                   <button
                     type="button"
                     aria-label={`Remove ${p.email ?? p.displayName ?? 'customer'}`}
-                    title="Remove from conversation"
+                    title={intl.formatMessage({
+                      id: 'admin.conversation.participants.removeTitle',
+                      defaultMessage: 'Remove from conversation',
+                    })}
                     disabled={removingId === p.principalId}
                     onClick={() => void remove(p.principalId)}
                     className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"

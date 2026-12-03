@@ -30,9 +30,10 @@ import { roadmapPostsKeys } from '@/lib/client/hooks/use-roadmap-posts-query'
 import { Route } from '@/routes/admin/roadmap'
 import type { RoadmapViewPost, RoadmapPostsListResult } from '@/lib/shared/types'
 import { Link } from '@tanstack/react-router'
-import { FormattedMessage, useIntl } from 'react-intl'
+import { FormattedMessage } from 'react-intl'
 import { Button } from '@/components/ui/button'
 import { NewButton } from '@/components/shared/new-button'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { PostStatusId, PostId, RoadmapId } from '@quackback/ids'
 
 /**
@@ -47,6 +48,7 @@ function BodyPortal({ children }: { children: ReactNode }) {
 }
 
 export function RoadmapAdmin() {
+  const intl = useOptionalIntl()
   const navigate = useNavigate({ from: Route.fullPath })
   const search = Route.useSearch()
 
@@ -164,7 +166,12 @@ export function RoadmapAdmin() {
             // Restore the two column caches we hand-moved above.
             if (previousSource) queryClient.setQueryData(sourceKey, previousSource)
             if (previousTarget) queryClient.setQueryData(targetKey, previousTarget)
-            toast.error('Could not move the post. Try again.')
+            toast.error(
+              intl.formatMessage({
+                id: 'admin.roadmap.moveFailed',
+                defaultMessage: 'Could not move the post. Try again.',
+              })
+            )
           },
         }
       )
@@ -174,13 +181,20 @@ export function RoadmapAdmin() {
       if (bucket && (bucket.targetMonth ?? null) !== currentEta) {
         setEta.mutate(
           { postId: active.id as PostId, eta: bucket.targetMonth },
-          { onError: () => toast.error('Could not update the ETA. Try again.') }
+          {
+            onError: () =>
+              toast.error(
+                intl.formatMessage({
+                  id: 'admin.roadmap.etaUpdateFailed',
+                  defaultMessage: 'Could not update the ETA. Try again.',
+                })
+              ),
+          }
         )
       }
     }
   }
 
-  const intl = useIntl()
   const [createOpen, setCreateOpen] = useState(false)
   // Ideas reach the roadmap from Feedback, by their status or ETA.
   const moveIdeaAction = (
@@ -303,7 +317,13 @@ export function RoadmapAdmin() {
                 }
               />
             ) : (
-              <EmptyState icon={MapIcon} title="No roadmap selected" />
+              <EmptyState
+                icon={MapIcon}
+                title={intl.formatMessage({
+                  id: 'admin.roadmap.noneSelected',
+                  defaultMessage: 'No roadmap selected',
+                })}
+              />
             )}
           </div>
         )}

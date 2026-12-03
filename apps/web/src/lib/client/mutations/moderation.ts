@@ -12,6 +12,7 @@ import { adminQueries } from '@/lib/client/queries/admin'
 import { portalDetailQueries } from '@/lib/client/queries/portal-detail'
 import type { PostId } from '@quackback/ids'
 import { toastError } from '@/lib/client/error-notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const pendingPostsKey = ['portal', 'moderation', 'pending', 'posts'] as const
 
@@ -41,10 +42,16 @@ function invalidateModerationSurfaces(
 
 export function useApprovePost(postId?: PostId) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   return useMutation({
     mutationFn: (id: string) => approvePostFn({ data: { postId: id } }),
     onSuccess: (_data, id) => {
-      toast.success('Post approved')
+      toast.success(
+        intl.formatMessage({
+          id: 'portal.moderation.approve.success',
+          defaultMessage: 'Post approved',
+        })
+      )
       invalidateModerationSurfaces(queryClient, (postId ?? id) as PostId)
     },
     onError: (error, id) => {
@@ -56,11 +63,17 @@ export function useApprovePost(postId?: PostId) {
 
 export function useRejectPost(postId?: PostId) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   return useMutation({
     mutationFn: (vars: { postId: string; reason?: string }) =>
       rejectPostFn({ data: { postId: vars.postId, reason: vars.reason } }),
     onSuccess: (_data, vars) => {
-      toast.success('Post rejected')
+      toast.success(
+        intl.formatMessage({
+          id: 'portal.moderation.reject.success',
+          defaultMessage: 'Post rejected',
+        })
+      )
       invalidateModerationSurfaces(queryClient, (postId ?? vars.postId) as PostId)
     },
     onError: (error, vars) => {
@@ -72,10 +85,16 @@ export function useRejectPost(postId?: PostId) {
 
 export function useApproveComment(postId?: PostId) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   return useMutation({
     mutationFn: (commentId: string) => approveCommentFn({ data: { commentId } }),
     onSuccess: () => {
-      toast.success('Comment approved')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.moderation.commentApproved',
+          defaultMessage: 'Comment approved',
+        })
+      )
       invalidateModerationSurfaces(queryClient, postId)
     },
     onError: (error) => {
@@ -87,11 +106,17 @@ export function useApproveComment(postId?: PostId) {
 
 export function useRejectComment(postId?: PostId) {
   const queryClient = useQueryClient()
+  const intl = useOptionalIntl()
   return useMutation({
     mutationFn: (vars: { commentId: string; reason?: string }) =>
       rejectCommentFn({ data: { commentId: vars.commentId, reason: vars.reason } }),
     onSuccess: () => {
-      toast.success('Comment rejected')
+      toast.success(
+        intl.formatMessage({
+          id: 'admin.moderation.commentRejected',
+          defaultMessage: 'Comment rejected',
+        })
+      )
       invalidateModerationSurfaces(queryClient, postId)
     },
     onError: (error) => {

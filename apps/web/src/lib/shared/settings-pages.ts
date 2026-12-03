@@ -42,9 +42,14 @@ export const SETTINGS_PAGES = {
     label: 'Email',
     labelId: 'admin.settings.page.channelsEmail',
   },
-  // "GitHub" is a brand name: it reads the same in every locale, so it carries
-  // no catalog key.
-  '/admin/settings/channels/github': { label: 'GitHub' },
+  // "GitHub" reads the same in every locale, and the parity gate's allowlist
+  // carries it for that reason. It still gets a key: the entry type is a union of
+  // object literals, and an entry with no `labelId` narrows the whole union so that
+  // `SETTINGS_PAGES[path].labelId` stops existing for every consumer.
+  '/admin/settings/channels/github': {
+    label: 'GitHub',
+    labelId: 'admin.settings.page.github',
+  },
   '/admin/settings/macros': { label: 'Macros', labelId: 'admin.settings.page.macros' },
   '/admin/settings/office-hours': {
     label: 'Office hours',

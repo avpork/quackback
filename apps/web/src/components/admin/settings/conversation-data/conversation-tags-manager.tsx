@@ -70,7 +70,7 @@ function EditTagDialog({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="tag-name">
-              {intl.formatMessage({ id: 'files.archive.columnName' })}
+              {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
             </Label>
             <Input
               id="tag-name"
@@ -97,7 +97,7 @@ function EditTagDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
-            {intl.formatMessage({ id: 'common.cancel' })}
+            {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
           </Button>
           <Button
             type="button"
@@ -158,7 +158,7 @@ export function ConversationTagsManager() {
 
   return (
     <SettingsCard
-      title={intl.formatMessage({ id: 'portal.postDetail.metadata.tags' })}
+      title={intl.formatMessage({ id: 'portal.postDetail.metadata.tags', defaultMessage: 'Tags' })}
       description={intl.formatMessage({
         id: 'admin.settings.conversationData.tagsDescription',
         defaultMessage: 'Agents create tags inline from the inbox.',
@@ -218,7 +218,7 @@ export function ConversationTagsManager() {
                     tag.archived
                       ? [
                           {
-                            label: intl.formatMessage({ id: 'portal.commentThread.restore' }),
+                            label: intl.formatMessage({ id: 'portal.commentThread.restore', defaultMessage: 'Restore' }),
                             onSelect: () => restoreTag.mutate(tag.id),
                           },
                           {
@@ -232,11 +232,11 @@ export function ConversationTagsManager() {
                         ]
                       : [
                           {
-                            label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }),
+                            label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit', defaultMessage: 'Edit' }),
                             onSelect: () => setEditTarget(tag),
                           },
                           {
-                            label: intl.formatMessage({ id: 'files.family.archive' }),
+                            label: intl.formatMessage({ id: 'files.family.archive', defaultMessage: 'Archive' }),
                             onSelect: () => setArchiveTarget(tag),
                           },
                         ]
@@ -275,7 +275,7 @@ export function ConversationTagsManager() {
           defaultMessage:
             'The tag disappears from pickers and filters. Conversation history keeps it and the name stays reserved; you can restore it at any time. Tags used by live workflows or macros cannot be archived.',
         })}
-        confirmLabel={intl.formatMessage({ id: 'files.family.archive' })}
+        confirmLabel={intl.formatMessage({ id: 'files.family.archive', defaultMessage: 'Archive' })}
         isPending={archiveTag.isPending}
         onConfirm={async () => {
           if (!archiveTarget) return

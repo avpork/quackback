@@ -595,6 +595,9 @@ export const ConversationRow = memo(function ConversationRow({
   onPrefetch?: (id: string) => void
   onPrefetchCancel?: () => void
 }) {
+  // `assigneeColumn` needs an intl to word the assignee, and this row is where it
+  // is rendered. Without it the row threw on render.
+  const intl = useOptionalIntl()
   const c = item.conversation
   return (
     <RowShell selected={selected}>

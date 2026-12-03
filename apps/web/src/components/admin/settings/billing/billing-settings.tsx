@@ -100,7 +100,13 @@ function statusLabelFor(intl: IntlShape, status: string): string {
 }
 
 export function BillingPlansView(props: {
-  intl: IntlShape
+  /**
+   * Optional, and normally omitted: the component takes the surrounding intl
+   * itself through `useOptionalIntl`, so a caller inside an IntlProvider (the app,
+   * and the tests, which wrap in one) does not have to thread it down. It stays
+   * accepted for callers that already hold one.
+   */
+  intl?: IntlShape
   overview: BillingProjectionOverview
   catalogue: BillingCatalogue | null
   catalogueError: string | null
@@ -110,7 +116,8 @@ export function BillingPlansView(props: {
   /** The plan limits state; rows over a cap link to the Plan limits page. */
   limits?: PlanLimitsPage | null
 }) {
-  const { intl } = props
+  const inheritedIntl = useOptionalIntl()
+  const intl = props.intl ?? inheritedIntl
   const [period, setPeriod] = useState<'monthly' | 'annual'>('annual')
   const [subscribePlanId, setSubscribePlanId] = useState<PaidPlanId | null>(null)
   const { overview, catalogue } = props
@@ -322,7 +329,8 @@ function CurrentPlanCard(props: {
           : intl.formatMessage(
               {
                 id: 'admin.settings.billing.renewal.trialEndsIn',
-                defaultMessage: 'Trial ends {date} ({days, plural, one {# day} other {# days}} left)',
+                defaultMessage:
+                  'Trial ends {date} ({days, plural, one {# day} other {# days}} left)',
               },
               { date: date(overview.trialExpiresAt), days: daysLeft }
             )
@@ -333,8 +341,7 @@ function CurrentPlanCard(props: {
         ? intl.formatMessage(
             {
               id: 'admin.settings.billing.renewal.trialEndedPlan',
-              defaultMessage:
-                'Your {plan} trial ended {date}. Everything you built is still here.',
+              defaultMessage: 'Your {plan} trial ended {date}. Everything you built is still here.',
             },
             { plan: trialPlanName, date: date(overview.trialExpiresAt) }
           )
@@ -558,7 +565,10 @@ function SeatsBlock(props: {
 /** Seats live on the current-plan card; Quinn tokens are the usage meter. */
 const USAGE_CARD_SKIP = new Set(['maxTeamSeats', 'aiTokensPerMonth'])
 
-function usageMeterLabel(intl: IntlShape, line: { key: string; label: string; labelId?: string }): string {
+function usageMeterLabel(
+  intl: IntlShape,
+  line: { key: string; label: string; labelId?: string }
+): string {
   const known = USAGE_METER_LABEL_IDS[line.key]
   if (known) return intl.formatMessage(known)
   if (line.labelId) return intl.formatMessage({ id: line.labelId, defaultMessage: line.label })
@@ -665,7 +675,10 @@ function UsageCard(props: {
     <section data-settings-card="" className="overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center justify-between border-b border-border/50 px-6 py-4">
         <h2 className="text-base font-semibold">
-          {intl.formatMessage({ id: 'admin.settings.billing.usage.title', defaultMessage: 'Usage' })}
+          {intl.formatMessage({
+            id: 'admin.settings.billing.usage.title',
+            defaultMessage: 'Usage',
+          })}
         </h2>
         {hasMonthly ? (
           <div className="text-[12px] text-muted-foreground">

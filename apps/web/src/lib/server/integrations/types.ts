@@ -27,8 +27,15 @@ export interface PlatformCredentialField {
   key: string
   /** User-facing label (e.g. 'Client ID') */
   label: string
+  /**
+   * Message id for {@link label}. Providers are plain data modules that cannot
+   * call a hook, so the form that renders the field formats the pair.
+   */
+  labelId?: string
   /** Placeholder text for the input */
   placeholder?: string
+  /** Message id for {@link placeholder}; same contract as {@link labelId}. */
+  placeholderId?: string
   /** true → password input, masked on display */
   sensitive: boolean
   /** Help text shown below the field */
@@ -82,23 +89,33 @@ export interface IntegrationOAuthConfig {
 export const INTEGRATION_CATEGORIES = {
   notifications: {
     label: 'Notifications',
+    labelId: 'admin.settings.integrations.category.notifications',
     description: 'Get notified when things happen',
+    descriptionId: 'admin.settings.integrations.category.notifications.description',
   },
   issue_tracking: {
     label: 'Issue tracking',
+    labelId: 'admin.settings.integrations.category.issueTracking',
     description: 'Push feedback into your workflow',
+    descriptionId: 'admin.settings.integrations.category.issueTracking.description',
   },
   support_crm: {
     label: 'Support & CRM',
+    labelId: 'admin.settings.integrations.category.supportCrm',
     description: 'Enrich feedback with customer data',
+    descriptionId: 'admin.settings.integrations.category.supportCrm.description',
   },
   user_data: {
     label: 'User data',
+    labelId: 'admin.settings.integrations.category.userData',
     description: 'Sync user attributes and segment membership',
+    descriptionId: 'admin.settings.integrations.category.userData.description',
   },
   automation: {
     label: 'Automation',
+    labelId: 'admin.settings.integrations.category.automation',
     description: 'Connect to anything',
+    descriptionId: 'admin.settings.integrations.category.automation.description',
   },
 } as const
 

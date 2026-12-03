@@ -20,6 +20,7 @@ import {
   type UpgradeDescription,
 } from '@/lib/shared/describe-upgrade'
 import { cn } from '@/lib/shared/utils'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { BillingCatalogue } from '@/lib/server/control-plane/client'
 import type { UpgradeContext } from '@/lib/server/domains/settings/cloud/upgrade-context'
 import { useBillingEnabled } from '@/lib/client/hooks/use-root-context'
@@ -95,6 +96,7 @@ type OfferFrameProps = UpgradeOfferProps & {
 }
 
 function OfferFrame(props: OfferFrameProps) {
+  const intl = useOptionalIntl()
   const { description, catalogue, context } = props
   const plan = cataloguePlanFor(catalogue, description.requiredPlan)
   const [period, setPeriod] = useState<BillingPeriod>('annual')
@@ -144,7 +146,13 @@ function OfferFrame(props: OfferFrameProps) {
       {unlocked.included.map((group) => (
         <p key={group.planName} className="mt-3 text-[12px] leading-snug text-muted-foreground">
           <span className="font-medium text-foreground/80">
-            Plus everything in {group.planName}:
+            {intl.formatMessage(
+              {
+                id: 'admin.upgrade.includedIn',
+                defaultMessage: 'Plus everything in {planName}:',
+              },
+              { planName: group.planName }
+            )}
           </span>{' '}
           {group.highlights.join(' · ')}
         </p>
@@ -167,11 +175,19 @@ function OfferFrame(props: OfferFrameProps) {
                 href={PLANS_PATH}
                 className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
               >
-                Compare all plans
+                {intl.formatMessage({
+                  id: 'admin.upgrade.compareAllPlans',
+                  defaultMessage: 'Compare all plans',
+                })}
                 <ArrowTopRightOnSquareIcon className="size-3.5" />
               </a>
             ) : props.billingEnabled && !props.canCheckout ? (
-              <span>Only workspace owners can change the plan.</span>
+              <span>
+                {intl.formatMessage({
+                  id: 'admin.upgrade.ownersOnly',
+                  defaultMessage: 'Only workspace owners can change the plan.',
+                })}
+              </span>
             ) : null}
           </div>
           <div className="flex items-center gap-2">
@@ -195,7 +211,12 @@ function OfferFrame(props: OfferFrameProps) {
               )
             ) : canManage ? (
               <Button asChild size="sm">
-                <a href={PLANS_PATH}>View & compare plans</a>
+                <a href={PLANS_PATH}>
+                  {intl.formatMessage({
+                    id: 'admin.upgrade.viewComparePlans',
+                    defaultMessage: 'View & compare plans',
+                  })}
+                </a>
               </Button>
             ) : null}
           </div>
@@ -226,6 +247,7 @@ function PriceRow(props: {
   onPeriodChange: (next: BillingPeriod) => void
   trialDays: number | null
 }) {
+  const intl = useOptionalIntl()
   const isAnnual = props.period === 'annual'
   const monthlyCents = isAnnual
     ? Math.round(props.plan.priceYearlyCents / 12)
@@ -254,8 +276,14 @@ function PriceRow(props: {
       </div>
       {props.trialDays ? (
         <p className="mt-2 text-[12px] leading-snug text-muted-foreground">
-          Free for {props.trialDays} days, then the price above. Each paid plan can be tried once;
-          when the trial ends you continue on Free with everything you have built.
+          {intl.formatMessage(
+            {
+              id: 'admin.upgrade.freeForDays',
+              defaultMessage:
+                'Free for {days} days, then the price above. Each paid plan can be tried once; when the trial ends you continue on Free with everything you have built.',
+            },
+            { days: props.trialDays }
+          )}
         </p>
       ) : null}
     </div>
@@ -267,10 +295,14 @@ function PeriodToggle(props: {
   savingsLabel: string | null
   onChange: (next: BillingPeriod) => void
 }) {
+  const intl = useOptionalIntl()
   return (
     <div
       role="radiogroup"
-      aria-label="Billing period"
+      aria-label={intl.formatMessage({
+        id: 'admin.upgrade.billingPeriod',
+        defaultMessage: 'Billing period',
+      })}
       className="inline-flex items-center rounded-full border border-border/50 bg-background p-0.5"
     >
       {(['annual', 'monthly'] as const).map((option) => (

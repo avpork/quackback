@@ -34,11 +34,19 @@ import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 const TRIAGE_FACETS: readonly InboxTriageFacet[] = ['open', 'waiting', 'closed']
 
-/** Catalog ids for the triage facets, so the trigger and the menu agree. */
+/**
+ * Catalog ids for the triage facets, so the trigger and the menu agree.
+ *
+ * The map is `Record<InboxTriageFacet, string>` and that type includes 'all'
+ * (INBOX_TRIAGE_FACETS = open | waiting | closed | all), so every member needs an
+ * entry. The 'all' key was missing, which is a compile error here and would have
+ * rendered the raw key in the menu.
+ */
 const FACET_LABEL_IDS: Record<InboxTriageFacet, string> = {
   open: 'inbox.status.open',
   waiting: 'inbox.status.waiting',
   closed: 'inbox.status.closed',
+  all: 'inbox.status.all',
 }
 
 export interface CompanyFilter {
@@ -246,8 +254,14 @@ export function ConversationListToolbar({
           {priorityFilter !== 'all' && (
             <FilterChip
               icon={FlagIcon}
-              label={intl.formatMessage({ id: 'inbox.filter.priority', defaultMessage: 'Priority' })}
-              value={priorityMeta(priorityFilter).label}
+              label={intl.formatMessage({
+                id: 'inbox.filter.priority',
+                defaultMessage: 'Priority',
+              })}
+              value={intl.formatMessage({
+                id: priorityMeta(priorityFilter).labelId,
+                defaultMessage: priorityMeta(priorityFilter).label,
+              })}
               valueId={priorityFilter}
               onRemove={() => onPriorityFilter('all')}
             />

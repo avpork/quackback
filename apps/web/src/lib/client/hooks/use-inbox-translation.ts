@@ -120,13 +120,25 @@ export function useInboxTranslation({
     mutationFn: (next: boolean) =>
       setInboxTranslationEnabledFn({ data: { conversationId, enabled: next } }),
     onSuccess: onChanged,
-    onError: () => toast.error('Failed to update translation'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.inbox.translation.updateFailed',
+          defaultMessage: 'Failed to update translation',
+        })
+      ),
   })
 
   const dismissMutation = useMutation({
     mutationFn: () => dismissInboxTranslationSuggestionFn({ data: { conversationId } }),
     onSuccess: onChanged,
-    onError: () => toast.error('Failed to dismiss suggestion'),
+    onError: () =>
+      toast.error(
+        intl.formatMessage({
+          id: 'admin.inbox.translation.dismissFailed',
+          defaultMessage: 'Failed to dismiss suggestion',
+        })
+      ),
   })
 
   const detected = translationState?.detectedCustomerLanguage ?? null

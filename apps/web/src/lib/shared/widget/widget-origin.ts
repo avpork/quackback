@@ -38,7 +38,13 @@ export type WidgetInstallPresenceTone = 'idle' | 'detected' | 'live'
 
 export type WidgetInstallPresence = {
   title: string
+  /** Catalog key for {@link title}. This module is plain data and cannot call a
+   *  hook, so the settings row formats the pair. */
+  titleId?: string
   description: string
+  /** Catalog key for {@link description}; set only for the static copy. The
+   *  verified-origin sentence is computed, so it carries no key. */
+  descriptionId?: string
   tone: WidgetInstallPresenceTone
 }
 
@@ -54,7 +60,9 @@ export function widgetInstallPresence(input: {
   if (!input.connected) {
     return {
       title: 'Not on your site yet',
+      titleId: 'admin.settings.widget.presence.notOnSite.title',
       description: 'Copy a prompt for your agent, then open a page to confirm it loaded.',
+      descriptionId: 'admin.settings.widget.presence.notOnSite.description',
       tone: 'idle',
     }
   }
@@ -62,12 +70,14 @@ export function widgetInstallPresence(input: {
   if (!input.enabled) {
     return {
       title: 'On your site, but hidden',
+      titleId: 'admin.settings.widget.presence.hidden.title',
       description: `${origin} Turn on Show on your website so visitors can see it.`,
       tone: 'detected',
     }
   }
   return {
     title: 'Widget connected',
+    titleId: 'admin.settings.widget.presence.connected.title',
     description: origin,
     tone: 'live',
   }

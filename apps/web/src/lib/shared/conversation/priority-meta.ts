@@ -8,16 +8,24 @@ import type { ConversationPriority } from './types'
 export interface PriorityMeta {
   value: ConversationPriority
   label: string
+  /** Catalog key for `label`; this module is plain data and cannot call a hook,
+   *  so the surface that renders the priority formats the pair. */
+  labelId: string
   /** Hex color for an inline dot/badge (matches the status-badge dot idiom). */
   color: string
 }
 
 const META: Record<ConversationPriority, PriorityMeta> = {
-  none: { value: 'none', label: 'None', color: '#9ca3af' },
-  low: { value: 'low', label: 'Low', color: '#60a5fa' },
-  medium: { value: 'medium', label: 'Medium', color: '#f59e0b' },
-  high: { value: 'high', label: 'High', color: '#f97316' },
-  urgent: { value: 'urgent', label: 'Urgent', color: '#ef4444' },
+  none: { value: 'none', label: 'None', labelId: 'inbox.priority.none', color: '#9ca3af' },
+  low: { value: 'low', label: 'Low', labelId: 'inbox.priority.low', color: '#60a5fa' },
+  medium: {
+    value: 'medium',
+    label: 'Medium',
+    labelId: 'inbox.priority.medium',
+    color: '#f59e0b',
+  },
+  high: { value: 'high', label: 'High', labelId: 'inbox.priority.high', color: '#f97316' },
+  urgent: { value: 'urgent', label: 'Urgent', labelId: 'inbox.priority.urgent', color: '#ef4444' },
 }
 
 export function priorityMeta(p: ConversationPriority): PriorityMeta {

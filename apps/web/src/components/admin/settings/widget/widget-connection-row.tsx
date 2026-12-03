@@ -4,6 +4,7 @@ import { StateBadge } from '@/components/shared/state-badge'
 import { WidgetLastDetected } from '@/components/admin/settings/widget/widget-last-detected'
 import { widgetInstallPresence } from '@/lib/shared/widget/widget-origin'
 import { widgetSdkUpdateDescription } from '@/lib/shared/widget/sdk-version'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 export interface WidgetConnectionStatus {
   hasWidgetInstalled?: boolean
@@ -32,6 +33,7 @@ export function WidgetConnectionRow({
   /** Before the first request, say the page is waiting for it instead. */
   waiting?: boolean
 }) {
+  const intl = useOptionalIntl()
   const installed = Boolean(status.hasWidgetInstalled)
   const presence = widgetInstallPresence({
     connected: installed,
@@ -43,8 +45,15 @@ export function WidgetConnectionRow({
   const description = needsUpdate
     ? widgetSdkUpdateDescription(status.widgetSdkVersion, status.currentWidgetSdkVersion)
     : presence.tone === 'idle'
-      ? 'Not on your site yet'
-      : presence.description
+      ? presence.titleId
+        ? intl.formatMessage({ id: presence.titleId, defaultMessage: presence.title })
+        : presence.title
+      : presence.descriptionId
+        ? intl.formatMessage({
+            id: presence.descriptionId,
+            defaultMessage: presence.description,
+          })
+        : presence.description
 
   let control: React.ReactNode = null
   if (needsUpdate || presence.tone === 'detected') control = <StateBadge state="attention" />
@@ -57,7 +66,10 @@ export function WidgetConnectionRow({
       label={label}
       description={
         waiting && presence.tone === 'idle' ? (
-          'Waiting for the widget to load…'
+          intl.formatMessage({
+            id: 'admin.settings.widget.presence.waiting',
+            defaultMessage: 'Waiting for the widget to load…',
+          })
         ) : (
           <>
             {description}

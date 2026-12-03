@@ -271,8 +271,8 @@ function CreateRedirectRuleForm() {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="article">{intl.formatMessage({ id: 'admin.helpCenter.performance.column.article' })}</SelectItem>
-            <SelectItem value="category">{intl.formatMessage({ id: 'admin.helpCenter.category' })}</SelectItem>
+            <SelectItem value="article">{intl.formatMessage({ id: 'admin.helpCenter.performance.column.article', defaultMessage: 'Article' })}</SelectItem>
+            <SelectItem value="category">{intl.formatMessage({ id: 'admin.helpCenter.category', defaultMessage: 'Category' })}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={targetId} onValueChange={setTargetId}>
@@ -294,7 +294,7 @@ function CreateRedirectRuleForm() {
           onClick={handleSubmit}
         >
           <InlineSpinner visible={createRule.isPending} />
-          {intl.formatMessage({ id: 'admin.settings.security.identityProviders.rolesCard.addRule' })}
+          {intl.formatMessage({ id: 'admin.settings.security.identityProviders.rolesCard.addRule', defaultMessage: 'Add rule' })}
         </Button>
       </div>
       {createRule.isError && (
@@ -386,7 +386,7 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
             <span className="text-sm font-medium">
               {LOCALE_LABELS[locales.default] ?? locales.default}
             </span>
-            <span className="text-[13px] text-muted-foreground">{intl.formatMessage({ id: 'admin.channels.default' })}</span>
+            <span className="text-[13px] text-muted-foreground">{intl.formatMessage({ id: 'admin.channels.default', defaultMessage: 'Default' })}</span>
           </li>
           {locales.additional.map((locale) => (
             <LocaleRow
@@ -441,7 +441,7 @@ function LocalesCard({ locales }: { locales: HelpCenterConfig['locales'] }) {
               }}
             >
               <InlineSpinner visible={enableLocale.isPending} />
-              {intl.formatMessage({ id: 'common.add' })}
+              {intl.formatMessage({ id: 'common.add', defaultMessage: 'Add' })}
             </Button>
           </div>
         )}

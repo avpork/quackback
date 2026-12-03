@@ -193,7 +193,11 @@ export function AuthProviderCredentialsForm({
         <div className="space-y-3">
           {fields.map((field) => (
             <div key={field.key}>
-              <Label className="text-sm font-medium text-muted-foreground">{field.label}</Label>
+              <Label className="text-sm font-medium text-muted-foreground">
+                {field.labelId
+                  ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+                  : field.label}
+              </Label>
               <div className="mt-1 rounded-md border border-border/50 bg-muted/30 px-3 py-2 text-sm font-mono text-muted-foreground">
                 {maskedFields?.[field.key] ?? 'Not set'}
               </div>
@@ -244,7 +248,9 @@ export function AuthProviderCredentialsForm({
       return (
         <div key={field.key} className="space-y-1.5">
           <Label htmlFor={`auth-cred-${field.key}`} className="text-sm font-medium">
-            {field.label}
+            {field.labelId
+              ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+              : field.label}
           </Label>
           {/* Preset picker */}
           <Select
@@ -275,7 +281,14 @@ export function AuthProviderCredentialsForm({
           <Input
             id={`auth-cred-${field.key}`}
             type="text"
-            placeholder={field.placeholder ?? ''}
+            placeholder={
+              field.placeholderId
+                ? intl.formatMessage({
+                    id: field.placeholderId,
+                    defaultMessage: field.placeholder ?? '',
+                  })
+                : (field.placeholder ?? '')
+            }
             value={currentValue}
             onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
           />
@@ -298,12 +311,21 @@ export function AuthProviderCredentialsForm({
     return (
       <div key={field.key}>
         <Label htmlFor={`auth-cred-${field.key}`} className="text-sm font-medium">
-          {field.label}
+          {field.labelId
+            ? intl.formatMessage({ id: field.labelId, defaultMessage: field.label })
+            : field.label}
         </Label>
         <Input
           id={`auth-cred-${field.key}`}
           type={field.sensitive ? 'password' : 'text'}
-          placeholder={field.placeholder ?? ''}
+          placeholder={
+            field.placeholderId
+              ? intl.formatMessage({
+                  id: field.placeholderId,
+                  defaultMessage: field.placeholder ?? '',
+                })
+              : (field.placeholder ?? '')
+          }
           value={values[field.key] ?? ''}
           onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
           className="mt-1"

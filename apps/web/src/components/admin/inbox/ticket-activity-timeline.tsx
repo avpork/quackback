@@ -151,7 +151,10 @@ function rowContent(intl: IntlShape, item: TicketActivityItem): RowContent | nul
           },
           {
             actor,
-            priority: priorityMeta((str(m.to) ?? 'none') as ConversationPriority).label,
+            priority: (() => {
+              const meta = priorityMeta((str(m.to) ?? 'none') as ConversationPriority)
+              return intl.formatMessage({ id: meta.labelId, defaultMessage: meta.label })
+            })(),
           }
         ),
         details: [],

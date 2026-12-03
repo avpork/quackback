@@ -18,6 +18,7 @@ import {
   type PlanLimitsBannerLimits,
 } from '@/lib/shared/billing/plan-limits-shown'
 import type { PlanLimitsNotice } from '@/lib/server/domains/plan-limits/plan-limits.notice'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /**
  * A deadline in a heading: "Mon, Nov 23". A deadline reads as a day, never as
@@ -49,6 +50,7 @@ export function PlanLimitsBanner(props: {
   pathname: string
 }) {
   const format = useLocalDateFormatter()
+  const intl = useOptionalIntl()
   const { limits } = props
   if (!limits || props.pathname === PLAN_LIMITS_PATH) return null
   const day = planLimitsShownDay(limits)
@@ -89,7 +91,7 @@ export function PlanLimitsBanner(props: {
               : 'text-warning decoration-warning/60'
           )}
         >
-          {link.label}
+          {intl.formatMessage({ id: link.labelId, defaultMessage: link.label })}
         </a>
       ) : null}
     </div>

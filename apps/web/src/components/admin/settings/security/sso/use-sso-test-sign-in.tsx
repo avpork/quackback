@@ -691,6 +691,7 @@ const STAGE_LABEL_IDS: Record<string, { id: string; defaultMessage: string }> = 
 }
 
 function StepList({ steps }: { steps: WireResult['steps'] }) {
+  const intl = useOptionalIntl()
   if (steps.length === 0) return null
   return (
     <ul className="space-y-1 text-xs">
@@ -704,7 +705,9 @@ function StepList({ steps }: { steps: WireResult['steps'] }) {
             <ExclamationTriangleIcon className="h-3.5 w-3.5 text-destructive mt-0.5 shrink-0" />
           )}
           <span className={s.severity === 'info' ? 'text-muted-foreground' : undefined}>
-            <span className="font-medium">{s.label}</span>
+            <span className="font-medium">
+              {s.labelId ? intl.formatMessage({ id: s.labelId, defaultMessage: s.label }) : s.label}
+            </span>
             {s.detail && <span className="text-muted-foreground">: {s.detail}</span>}
           </span>
         </li>

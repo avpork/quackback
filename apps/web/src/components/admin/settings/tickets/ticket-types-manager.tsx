@@ -233,15 +233,15 @@ function TypeRow({ type, onEdit, onArchive, onRestore }: TypeRowProps) {
           .map((f) => f.label)
           .join(', ')}${type.fields.length > 5 ? ', …' : ''}`
   const actions = onRestore
-    ? [{ label: intl.formatMessage({ id: 'portal.commentThread.restore' }), onSelect: onRestore }]
+    ? [{ label: intl.formatMessage({ id: 'portal.commentThread.restore', defaultMessage: 'Restore' }), onSelect: onRestore }]
     : [
         ...(onEdit
-          ? [{ label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit' }), onSelect: onEdit }]
+          ? [{ label: intl.formatMessage({ id: 'portal.postDetail.postActions.edit', defaultMessage: 'Edit' }), onSelect: onEdit }]
           : []),
         ...(onArchive
           ? [
               {
-                label: intl.formatMessage({ id: 'files.family.archive' }),
+                label: intl.formatMessage({ id: 'files.family.archive', defaultMessage: 'Archive' }),
                 onSelect: onArchive,
               },
             ]
@@ -273,7 +273,7 @@ function TypeRow({ type, onEdit, onArchive, onRestore }: TypeRowProps) {
         <>
           {type.category !== 'customer' && (
             <Badge variant="subtle">
-              {intl.formatMessage({ id: 'widget.messenger.assistant.citationInternal' })}
+              {intl.formatMessage({ id: 'widget.messenger.assistant.citationInternal', defaultMessage: 'Internal' })}
             </Badge>
           )}
           {type.archived && (
@@ -411,7 +411,7 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="ticket-type-name">
-                {intl.formatMessage({ id: 'files.archive.columnName' })}
+                {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
               </Label>
               <Input
                 id="ticket-type-name"
@@ -454,7 +454,7 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>{intl.formatMessage({ id: 'admin.helpCenter.performance.column.category' })}</Label>
+              <Label>{intl.formatMessage({ id: 'admin.helpCenter.performance.column.category', defaultMessage: 'Category' })}</Label>
               <Select
                 value={category}
                 onValueChange={(v) => setCategory(v as TicketType)}
@@ -567,7 +567,7 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {intl.formatMessage({ id: 'common.cancel' })}
+              {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
             </Button>
             <Button type="submit" disabled={submitting || !name.trim()}>
               {submitting ? 'Saving…' : editing ? 'Save changes' : 'Create type'}

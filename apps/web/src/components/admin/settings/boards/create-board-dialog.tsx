@@ -164,7 +164,7 @@ export function CreateBoardDialog({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription' })}
+                      {intl.formatMessage({ id: 'admin.inbox.createTicket.fieldDescription', defaultMessage: 'Description' })}
                     </FormLabel>
                     <FormControl>
                       <Textarea
@@ -186,11 +186,11 @@ export function CreateBoardDialog({
                 name="preset"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{intl.formatMessage({ id: 'apiKeys.form.access' })}</FormLabel>
+                    <FormLabel>{intl.formatMessage({ id: 'apiKeys.form.access', defaultMessage: 'Access' })}</FormLabel>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <PresetTile
                         active={field.value === 'public'}
-                        label={intl.formatMessage({ id: 'admin.helpCenter.audience.everyone' })}
+                        label={intl.formatMessage({ id: 'admin.helpCenter.audience.everyone', defaultMessage: 'Everyone' })}
                         description={intl.formatMessage({
                           id: 'admin.settings.boards.create.everyoneDescription',
                           defaultMessage: 'Anyone can view. Sign-in for vote, comment, submit.',
@@ -200,7 +200,7 @@ export function CreateBoardDialog({
                       />
                       <PresetTile
                         active={field.value === 'private'}
-                        label={intl.formatMessage({ id: 'portal.profile.teamStrip.label' })}
+                        label={intl.formatMessage({ id: 'portal.profile.teamStrip.label', defaultMessage: 'Team only' })}
                         description={intl.formatMessage({
                           id: 'admin.settings.boards.create.teamDescription',
                           defaultMessage:
@@ -245,7 +245,7 @@ export function CreateBoardDialog({
 
             <DialogFooter>
               <Button type="button" size="sm" variant="ghost" onClick={() => setIsOpen(false)}>
-                {intl.formatMessage({ id: 'common.cancel' })}
+                {intl.formatMessage({ id: 'common.cancel', defaultMessage: 'Cancel' })}
               </Button>
               <Button type="submit" size="sm" disabled={mutation.isPending}>
                 {mutation.isPending ? 'Creating...' : 'Create board'}

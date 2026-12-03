@@ -446,7 +446,7 @@ export function BoardAccessForm({ board }: BoardAccessFormProps) {
                 defaultMessage: 'Workspace policy disables the',
               })}{' '}
               <span className="text-foreground">
-                {intl.formatMessage({ id: 'admin.helpCenter.audience.everyone' })}
+                {intl.formatMessage({ id: 'admin.helpCenter.audience.everyone', defaultMessage: 'Everyone' })}
               </span>{' '}
               {intl.formatMessage({
                 id: 'admin.settings.boards.access.tierFor',
@@ -570,7 +570,7 @@ function CustomStatusCard({ active }: CustomStatusCardProps) {
   return (
     <div
       role="status"
-      aria-label={intl.formatMessage({ id: 'admin.team.roleSelect.custom' })}
+      aria-label={intl.formatMessage({ id: 'admin.team.roleSelect.custom', defaultMessage: 'Custom' })}
       aria-pressed={active}
       title={intl.formatMessage({
         id: 'admin.settings.boards.access.customHint',
@@ -586,7 +586,7 @@ function CustomStatusCard({ active }: CustomStatusCardProps) {
           <PencilSquareIcon className="h-3 w-3" />
         </span>
         <span className={cn('text-xs font-semibold', active && 'text-primary')}>
-          {intl.formatMessage({ id: 'admin.team.roleSelect.custom' })}
+          {intl.formatMessage({ id: 'admin.team.roleSelect.custom', defaultMessage: 'Custom' })}
         </span>
         {active && <CheckIcon className="ml-auto h-3 w-3 text-primary" />}
       </div>
@@ -644,7 +644,7 @@ function Matrix({
           style={{ gridTemplateColumns: '1.5fr repeat(4, 1fr)' }}
         >
           <div className="px-4 py-2.5 font-medium">
-            {intl.formatMessage({ id: 'admin.automation.inspector.action' })}
+            {intl.formatMessage({ id: 'admin.automation.inspector.action', defaultMessage: 'Action' })}
           </div>
           {TIERS.map((t) => (
             <div
@@ -965,7 +965,7 @@ function SegmentPicker({
           ref={inputRef}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={intl.formatMessage({ id: 'admin.users.companyControl.searchPlaceholder' })}
+          placeholder={intl.formatMessage({ id: 'admin.users.companyControl.searchPlaceholder', defaultMessage: 'Search or create…' })}
           aria-label={intl.formatMessage({
             id: 'admin.settings.boards.access.searchSegments',
             defaultMessage: 'Search segments',
@@ -978,7 +978,7 @@ function SegmentPicker({
             onClick={() => onChange([])}
             className="text-xs text-muted-foreground hover:text-foreground"
           >
-            {intl.formatMessage({ id: 'admin.users.bulk.clear' })}
+            {intl.formatMessage({ id: 'admin.users.bulk.clear', defaultMessage: 'Clear' })}
           </button>
         )}
       </div>
@@ -986,7 +986,7 @@ function SegmentPicker({
       <div className="max-h-[280px] overflow-y-auto p-1">
         {loading && (
           <div className="px-3 py-4 text-xs text-muted-foreground">
-            {intl.formatMessage({ id: 'admin.settings.security.allowedSegments.loading' })}
+            {intl.formatMessage({ id: 'admin.settings.security.allowedSegments.loading', defaultMessage: 'Loading segments…' })}
           </div>
         )}
         {!loading &&
@@ -1023,7 +1023,7 @@ function SegmentPicker({
           >
             <PlusIcon className="h-3 w-3" />
             <span>
-              {intl.formatMessage({ id: 'admin.segments.createSegment' })}{' '}
+              {intl.formatMessage({ id: 'admin.segments.createSegment', defaultMessage: 'Create segment' })}{' '}
               <span className="font-medium text-primary">&quot;{search || 'new'}&quot;</span>
             </span>
           </Link>
@@ -1043,7 +1043,7 @@ function SegmentPicker({
           <span className="opacity-50">·</span>
           <span>
             {selected.length}/{allSegments.length}{' '}
-            {intl.formatMessage({ id: 'admin.team.roleEditor.wordSelected' })}
+            {intl.formatMessage({ id: 'admin.team.roleEditor.wordSelected', defaultMessage: 'selected' })}
           </span>
         </span>
         <Link to="/admin/users" className={INLINE_LINK}>

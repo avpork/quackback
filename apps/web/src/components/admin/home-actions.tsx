@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { adminQueries } from '@/lib/client/queries/admin'
 import { homeActionGroups, type HomeActionId } from '@/lib/shared/admin-home'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { FeatureFlags } from '@/lib/shared/types/settings'
 import type { TicketId } from '@quackback/ids'
 
@@ -49,6 +50,7 @@ const ReportIncidentDialog = lazy(() =>
 )
 
 export function HomeActions({ flags }: { flags: Partial<FeatureFlags> | undefined }) {
+  const intl = useOptionalIntl()
   const groups = homeActionGroups(flags)
   const [action, setAction] = useState<HomeActionId | null>(null)
   const close = () => setAction(null)
@@ -60,7 +62,7 @@ export function HomeActions({ flags }: { flags: Partial<FeatureFlags> | undefine
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm">
-            Actions
+            {intl.formatMessage({ id: 'admin.home.actions', defaultMessage: 'Actions' })}
             <ChevronDownIcon className="size-3.5" />
           </Button>
         </DropdownMenuTrigger>

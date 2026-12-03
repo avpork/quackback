@@ -33,87 +33,57 @@ interface DiscordConfigProps {
 const DISCORD_EVENT_CONFIG: EventConfig[] = [
   {
     id: 'post.created',
-    label: intl.formatMessage({
-      id: 'integrations.events.eventPostCreated',
-      defaultMessage: 'New post submitted',
-    }),
-    shortLabel: intl.formatMessage({
-      id: 'integrations.events.eventPostCreatedShort',
-      defaultMessage: 'New post',
-    }),
-    description: intl.formatMessage({
-      id: 'integrations.events.eventPostCreatedHint',
-      defaultMessage: 'When someone submits a new post',
-    }),
+    label: 'New post submitted',
+    labelId: 'integrations.events.eventPostCreated',
+    shortLabel: 'New post',
+    shortLabelId: 'integrations.events.eventPostCreatedShort',
+    description: 'When someone submits a new post',
+    descriptionId: 'integrations.events.eventPostCreatedHint',
     group: 'Feedback',
     groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'post.status_changed',
-    label: intl.formatMessage({
-      id: 'integrations.events.eventPostStatus',
-      defaultMessage: 'Post status changed',
-    }),
-    shortLabel: intl.formatMessage({
-      id: 'integrations.events.eventPostStatusShort',
-      defaultMessage: 'Status',
-    }),
-    description: intl.formatMessage({
-      id: 'integrations.events.eventPostStatusHint',
-      defaultMessage: "When a post's status is updated",
-    }),
+    label: 'Post status changed',
+    labelId: 'integrations.events.eventPostStatus',
+    shortLabel: 'Status',
+    shortLabelId: 'integrations.events.eventPostStatusShort',
+    description: "When a post's status is updated",
+    descriptionId: 'integrations.events.eventPostStatusHint',
     group: 'Feedback',
     groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'comment.created',
-    label: intl.formatMessage({
-      id: 'integrations.events.eventComment',
-      defaultMessage: 'New comment posted',
-    }),
-    shortLabel: intl.formatMessage({
-      id: 'integrations.events.eventCommentShort',
-      defaultMessage: 'Comment',
-    }),
-    description: intl.formatMessage({
-      id: 'integrations.events.eventCommentHint',
-      defaultMessage: 'When someone comments on a post',
-    }),
+    label: 'New comment posted',
+    labelId: 'integrations.events.eventComment',
+    shortLabel: 'Comment',
+    shortLabelId: 'integrations.events.eventCommentShort',
+    description: 'When someone comments on a post',
+    descriptionId: 'integrations.events.eventCommentHint',
     group: 'Feedback',
     groupId: 'integrations.events.groupFeedback',
   },
   {
     id: 'conversation.created',
-    label: intl.formatMessage({
-      id: 'integrations.events.eventConversation',
-      defaultMessage: 'New conversation',
-    }),
-    shortLabel: intl.formatMessage({
-      id: 'integrations.events.eventConversationShort',
-      defaultMessage: 'New chat',
-    }),
-    description: intl.formatMessage({
-      id: 'integrations.events.eventConversationHint',
-      defaultMessage: 'When a customer starts a conversation. Quotes their first message.',
-    }),
+    label: 'New conversation',
+    labelId: 'integrations.events.eventConversation',
+    shortLabel: 'New chat',
+    shortLabelId: 'integrations.events.eventConversationShort',
+    description: 'When a customer starts a conversation. Quotes their first message.',
+    descriptionId: 'integrations.events.eventConversationHint',
     group: 'Support',
     groupId: 'integrations.events.groupSupport',
   },
   {
     id: 'message.created',
-    label: intl.formatMessage({
-      id: 'integrations.events.eventMessage',
-      defaultMessage: 'Customer message',
-    }),
-    shortLabel: intl.formatMessage({
-      id: 'integrations.events.eventMessageShort',
-      defaultMessage: 'Message',
-    }),
-    description: intl.formatMessage({
-      id: 'integrations.events.eventMessageHint',
-      defaultMessage:
-        'When a customer sends a message. Skipped while their assigned teammate is online.',
-    }),
+    label: 'Customer message',
+    labelId: 'integrations.events.eventMessage',
+    shortLabel: 'Message',
+    shortLabelId: 'integrations.events.eventMessageShort',
+    description:
+      'When a customer sends a message. Skipped while their assigned teammate is online.',
+    descriptionId: 'integrations.events.eventMessageHint',
     group: 'Support',
     groupId: 'integrations.events.groupSupport',
   },

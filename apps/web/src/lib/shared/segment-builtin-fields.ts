@@ -191,8 +191,16 @@ export const BUILTIN_FIELDS = [
     descriptionId: 'admin.segments.field.accountAgeDays.description',
     // evaluator: all OPERATOR_SQL (gt/gte/lt/lte/eq/neq) — no is_set/is_not_set
     operators: [
-      { value: 'gt', label: 'more than (days ago)', labelId: 'admin.segments.operator.moreThanDaysAgo' },
-      { value: 'lt', label: 'less than (days ago)', labelId: 'admin.segments.operator.lessThanDaysAgo' },
+      {
+        value: 'gt',
+        label: 'more than (days ago)',
+        labelId: 'admin.segments.operator.moreThanDaysAgo',
+      },
+      {
+        value: 'lt',
+        label: 'less than (days ago)',
+        labelId: 'admin.segments.operator.lessThanDaysAgo',
+      },
       {
         value: 'gte',
         label: 'at least (days ago)',
@@ -229,8 +237,16 @@ export const BUILTIN_FIELDS = [
     descriptionId: 'admin.segments.field.lastActiveDaysAgo.description',
     // evaluator: OPERATOR_SQL + is_set (has ever signed in) / is_not_set (never signed in)
     operators: [
-      { value: 'gt', label: 'more than (days ago)', labelId: 'admin.segments.operator.moreThanDaysAgo' },
-      { value: 'lt', label: 'less than (days ago)', labelId: 'admin.segments.operator.lessThanDaysAgo' },
+      {
+        value: 'gt',
+        label: 'more than (days ago)',
+        labelId: 'admin.segments.operator.moreThanDaysAgo',
+      },
+      {
+        value: 'lt',
+        label: 'less than (days ago)',
+        labelId: 'admin.segments.operator.lessThanDaysAgo',
+      },
       {
         value: 'gte',
         label: 'at least (days ago)',
@@ -364,7 +380,7 @@ export const BUILTIN_FIELDS = [
     descriptionId: 'admin.segments.field.companyIndustry.description',
     // evaluator: companyTextConditionSql — full string default (NULL-safe neq)
   },
-] as const satisfies readonly BuiltinField[]
+] satisfies readonly BuiltinField[]
 
 /** Map from key to BuiltinField for O(1) lookup */
 export const BUILTIN_FIELD_MAP: ReadonlyMap<string, BuiltinField> = new Map(

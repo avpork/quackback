@@ -90,6 +90,9 @@ export interface DiagnosticStep {
   ok: boolean
   stage: HandshakeStage
   label: string
+  /** Message id for {@link label}. This module runs on the server, which has no
+   *  `intl`; the step list in the test panel formats the pair. */
+  labelId?: string
   detail?: string
   /**
    * `'info'` renders muted — neither a pass nor a fail. For optional signals
@@ -185,7 +188,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       steps,
     }
   }
-  steps.push({ ok: true, stage: 'state-validation', label: 'State validated' })
+  steps.push({
+    ok: true,
+    stage: 'state-validation',
+    label: 'State validated',
+    labelId: 'admin.settings.security.sso.test.step.stateValidated',
+  })
 
   // Every sub-endpoint we fetch below (token_endpoint, jwks_uri,
   // userinfo_endpoint) is pinned by its own SSRF-safe safeFetch call (validate,
@@ -243,7 +251,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
         steps,
       }
     }
-    steps.push({ ok: true, stage: 'discovery-fetch', label: 'Discovery doc fetched' })
+    steps.push({
+      ok: true,
+      stage: 'discovery-fetch',
+      label: 'Discovery doc fetched',
+      labelId: 'admin.settings.security.sso.test.step.discoveryDocFetched',
+    })
   } else if (input.tokenEndpoint) {
     discovery = {
       issuer: input.issuer ?? '',
@@ -253,7 +266,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       // precedence when they populate userinfoEndpoint.
       userinfo_endpoint: input.userinfoEndpoint,
     }
-    steps.push({ ok: true, stage: 'discovery-fetch', label: 'Using configured endpoints' })
+    steps.push({
+      ok: true,
+      stage: 'discovery-fetch',
+      label: 'Using configured endpoints',
+      labelId: 'admin.settings.security.sso.test.step.usingConfiguredEndpoints',
+    })
   } else {
     return {
       ok: false,
@@ -348,7 +366,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       steps,
     }
   }
-  steps.push({ ok: true, stage: 'token-exchange', label: 'Token exchange succeeded' })
+  steps.push({
+    ok: true,
+    stage: 'token-exchange',
+    label: 'Token exchange succeeded',
+    labelId: 'admin.settings.security.sso.test.step.tokenExchangeSucceeded',
+  })
 
   const hasIdToken = typeof tokens.id_token === 'string' && tokens.id_token.length > 0
 
@@ -372,6 +395,7 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       ok: true,
       stage: 'id-token-decode',
       label: 'ID token decoded',
+      labelId: 'admin.settings.security.sso.test.step.idTokenDecoded',
       detail: `alg=${header.alg ?? '?'} kid=${header.kid ?? '?'}`,
     })
 
@@ -422,10 +446,20 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
         steps,
       }
     }
-    steps.push({ ok: true, stage: 'signature-verify', label: 'Signature verified against JWKS' })
+    steps.push({
+      ok: true,
+      stage: 'signature-verify',
+      label: 'Signature verified against JWKS',
+      labelId: 'admin.settings.security.sso.test.step.signatureVerified',
+    })
 
     if (input.expectedNonce === undefined) {
-      steps.push({ ok: true, stage: 'claim-check', label: 'Nonce not used for this provider' })
+      steps.push({
+        ok: true,
+        stage: 'claim-check',
+        label: 'Nonce not used for this provider',
+        labelId: 'admin.settings.security.sso.test.step.nonceNotUsed',
+      })
     } else if (verifiedPayload.nonce === undefined) {
       // Signature, issuer and audience verified, so this is a provider that
       // does not echo the nonce rather than a replayed token. Recording it
@@ -436,6 +470,7 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
         ok: true,
         stage: 'claim-check',
         label: SSO_TEST_NONCE_NOT_RETURNED_LABEL,
+        labelId: 'admin.settings.security.sso.test.step.nonceNotReturned',
         detail: "Sign-in won't send one. The signature, issuer and audience are still checked.",
         severity: 'info',
       })
@@ -448,7 +483,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       }
     } else {
       idTokenNonce = 'check'
-      steps.push({ ok: true, stage: 'claim-check', label: 'Nonce matched' })
+      steps.push({
+        ok: true,
+        stage: 'claim-check',
+        label: 'Nonce matched',
+        labelId: 'admin.settings.security.sso.test.step.nonceMatched',
+      })
     }
   }
 
@@ -485,7 +525,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
         userinfoMemo = { unavailable: 'fetch_failed' }
         return userinfoMemo
       }
-      steps.push({ ok: true, stage: 'userinfo', label: 'Userinfo endpoint reachable' })
+      steps.push({
+        ok: true,
+        stage: 'userinfo',
+        label: 'Userinfo endpoint reachable',
+        labelId: 'admin.settings.security.sso.test.step.userinfoReachable',
+      })
       const body: unknown = await uiRes.json()
       userinfoMemo =
         body !== null && typeof body === 'object' && !Array.isArray(body)
@@ -497,6 +542,7 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
         ok: false,
         stage: 'userinfo',
         label: 'Userinfo unreachable or unsafe to fetch',
+        labelId: 'admin.settings.security.sso.test.step.userinfoUnreachable',
       })
       userinfoMemo = { unavailable: 'fetch_failed' }
       return userinfoMemo
@@ -566,6 +612,12 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       ok: true,
       stage: 'claim-check',
       label: `${field === 'id' ? 'Account identifier' : field === 'email' ? 'Email address' : 'Display name'} resolved`,
+      labelId:
+        field === 'id'
+          ? 'admin.settings.security.sso.test.step.accountIdentifierResolved'
+          : field === 'email'
+            ? 'admin.settings.security.sso.test.step.emailAddressResolved'
+            : 'admin.settings.security.sso.test.step.displayNameResolved',
       detail: source === 'idToken' ? 'from the ID token' : `from ${source}`,
     })
   }
@@ -575,6 +627,7 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       ok: true,
       stage: 'claim-check',
       label: 'Avatar resolved',
+      labelId: 'admin.settings.security.sso.test.step.avatarResolved',
       detail:
         bound.provenance.image?.source === 'idToken'
           ? 'from the ID token'
@@ -586,6 +639,7 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       severity: 'info',
       stage: 'claim-check',
       label: 'No avatar released',
+      labelId: 'admin.settings.security.sso.test.step.noAvatarReleased',
       detail:
         'The IdP returned no `picture` claim (in the ID token or userinfo). Sign-in works without one; add it to your IdP’s claim/scope mapping to give users an avatar.',
     })
@@ -596,6 +650,7 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
       ok: false,
       stage: 'claim-check',
       label: 'Subject mismatch between ID token and userinfo',
+      labelId: 'admin.settings.security.sso.test.step.subjectMismatch',
       detail:
         'OIDC requires these to agree. Sign-in still works today, but a future release will refuse it — raise this with your IdP.',
     })
@@ -617,7 +672,8 @@ export async function runHandshake(input: HandshakeInput): Promise<HandshakeResu
     steps.push({
       ok: true,
       stage: 'claim-check',
-      label: 'No email released — a placeholder address will be created',
+      label: 'No email released, a placeholder address will be created',
+      labelId: 'admin.settings.security.sso.test.step.noEmailPlaceholder',
     })
   }
 

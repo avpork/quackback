@@ -42,16 +42,44 @@ export const DEFAULT_ID_TOKEN_NONCE = 'check'
  * and the dangerous one is labelled by its consequence.
  */
 export const PROMPT_CHOICES = [
-  { value: 'select_account', label: 'Show the account picker' },
-  { value: 'login', label: 'Re-authenticate' },
-  { value: 'consent', label: 'Ask for consent' },
-  { value: 'omit', label: "Don't send a prompt" },
-  { value: 'none', label: 'Silent, fail if signed out' },
+  {
+    value: 'select_account',
+    label: 'Show the account picker',
+    labelId: 'admin.settings.security.identityProviders.prompt.showAccountPicker',
+  },
+  {
+    value: 'login',
+    label: 'Re-authenticate',
+    labelId: 'admin.settings.security.identityProviders.prompt.reauthenticate',
+  },
+  {
+    value: 'consent',
+    label: 'Ask for consent',
+    labelId: 'admin.settings.security.identityProviders.prompt.askForConsent',
+  },
+  {
+    value: 'omit',
+    label: "Don't send a prompt",
+    labelId: 'admin.settings.security.identityProviders.prompt.omit',
+  },
+  {
+    value: 'none',
+    label: 'Silent, fail if signed out',
+    labelId: 'admin.settings.security.identityProviders.prompt.silent',
+  },
 ] as const
 
 export const TOKEN_AUTH_CHOICES = [
-  { value: 'post', label: 'Send credentials in the request body' },
-  { value: 'basic', label: 'Send credentials as HTTP Basic' },
+  {
+    value: 'post',
+    label: 'Send credentials in the request body',
+    labelId: 'admin.settings.security.identityProviders.tokenAuth.post',
+  },
+  {
+    value: 'basic',
+    label: 'Send credentials as HTTP Basic',
+    labelId: 'admin.settings.security.identityProviders.tokenAuth.basic',
+  },
 ] as const
 
 /**
@@ -64,8 +92,16 @@ export const TOKEN_AUTH_CHOICES = [
  * from another sign-in.
  */
 export const ID_TOKEN_NONCE_CHOICES = [
-  { value: 'check', label: 'Send a nonce and check it' },
-  { value: 'off', label: "Don't use a nonce" },
+  {
+    value: 'check',
+    label: 'Send a nonce and check it',
+    labelId: 'admin.settings.security.identityProviders.idTokenNonce.check',
+  },
+  {
+    value: 'off',
+    label: "Don't use a nonce",
+    labelId: 'admin.settings.security.identityProviders.idTokenNonce.off',
+  },
 ] as const
 
 export type PromptChoice = (typeof PROMPT_CHOICES)[number]['value']

@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { MENU_LABEL, MENU_ROW } from '@/components/ui/menu'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { OwnerWorkspace } from '@/lib/server/control-plane/client'
 
 const GENERATED_SYSTEM_LABEL = /^ws-[0-9a-f]{24}$/i
@@ -33,6 +34,7 @@ export function WorkspaceSwitcher({
   onOpen: (instanceId: string) => void
   defaultOpen?: boolean
 }) {
+  const intl = useOptionalIntl()
   if (siblings.length === 0) return null
 
   return (
@@ -40,11 +42,21 @@ export function WorkspaceSwitcher({
       <DropdownMenuTrigger asChild>
         <button type="button" data-admin-rail-item="" className={railControlClass()}>
           <ArrowsRightLeftIcon className="size-5 shrink-0" />
-          <span className="min-w-0 flex-1 truncate text-left">Switch workspace</span>
+          <span className="min-w-0 flex-1 truncate text-left">
+            {intl.formatMessage({
+              id: 'admin.workspaceSwitcher.switch',
+              defaultMessage: 'Switch workspace',
+            })}
+          </span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" side="right" sideOffset={8} className="w-56">
-        <DropdownMenuLabel className={MENU_LABEL}>Workspaces</DropdownMenuLabel>
+        <DropdownMenuLabel className={MENU_LABEL}>
+          {intl.formatMessage({
+            id: 'admin.workspaceSwitcher.title',
+            defaultMessage: 'Workspaces',
+          })}
+        </DropdownMenuLabel>
         {siblings.map((sibling) => {
           const address = friendlySiblingAddress(sibling.url)
           return (

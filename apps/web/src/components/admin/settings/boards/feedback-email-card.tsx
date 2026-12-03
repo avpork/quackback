@@ -13,7 +13,7 @@ export function FeedbackEmailCard() {
   if (!useSurfaceSender('feedback')) return null
   return (
     <SettingsCard
-      title={intl.formatMessage({ id: 'widget.tickets.new.email' })}
+      title={intl.formatMessage({ id: 'widget.tickets.new.email', defaultMessage: 'Email' })}
       description={intl.formatMessage({
         id: 'admin.settings.boards.feedbackEmail.description',
         defaultMessage: 'Updates to people who follow a post.',

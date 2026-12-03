@@ -42,6 +42,9 @@ export type SlaChipTone = 'ok' | 'due_soon' | 'due_now' | 'overdue' | 'paused'
 export interface SlaChipState {
   tone: SlaChipTone
   label: string
+  /** Catalog key for the one static label ('paused'); the countdown labels are
+   *  computed, so they carry no key. The chip formats the pair. */
+  labelId?: string
   kind: SlaTargetKind
 }
 
@@ -58,7 +61,12 @@ export function slaChipState(
   const next = nextSlaDue(sla)
   if (!next) return null
   if (status === 'snoozed' && sla.pauseOnSnooze) {
-    return { tone: 'paused', label: 'paused', kind: next.kind }
+    return {
+      tone: 'paused',
+      label: 'paused',
+      labelId: 'admin.conversation.sla.paused',
+      kind: next.kind,
+    }
   }
   const remaining = next.dueAt.getTime() - now.getTime()
   if (remaining < 0) {

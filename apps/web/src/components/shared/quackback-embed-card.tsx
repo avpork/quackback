@@ -353,7 +353,7 @@ export function QuackbackEmbedCard({
                 style={{ backgroundColor: priority.color }}
                 aria-hidden="true"
               />
-              {priority.label}
+              {intl.formatMessage({ id: priority.labelId, defaultMessage: priority.label })}
             </span>
           )}
         </div>

@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { useIntl } from 'react-intl'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { MagnifyingGlassIcon, ArrowRightIcon } from '@heroicons/react/24/outline'
 import { Button } from '@/components/ui/button'
 import { contentPreview } from '@/lib/shared/utils/string'
@@ -29,7 +29,7 @@ interface HelpCenterHeroSearchProps {
 }
 
 export function HelpCenterHeroSearch({ askAiEnabled = false, locale }: HelpCenterHeroSearchProps) {
-  const intl = useIntl()
+  const intl = useOptionalIntl()
   const [query, setQuery] = useState('')
   const [showResults, setShowResults] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -216,10 +216,13 @@ export function HelpCenterHeroSearch({ askAiEnabled = false, locale }: HelpCente
 // ============================================================================
 
 export function HelpCenterCompactSearch() {
+  const intl = useOptionalIntl()
   return (
     <Button variant="outline" size="sm" className="gap-2 text-muted-foreground" disabled>
       <MagnifyingGlassIcon className="h-4 w-4" />
-      <span className="hidden sm:inline">Search...</span>
+      <span className="hidden sm:inline">
+        {intl.formatMessage({ id: 'portal.hc.search.compact', defaultMessage: 'Search…' })}
+      </span>
     </Button>
   )
 }

@@ -9,6 +9,7 @@ import { memo, useEffect, useMemo, useState } from 'react'
 import { ClockIcon } from '@heroicons/react/24/outline'
 import type { ConversationSlaDTO, ConversationStatus } from '@/lib/shared/conversation/types'
 import { slaChipState, SLA_TARGET_LABELS, type SlaChipTone } from '@/lib/shared/conversation/sla'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import { cn } from '@/lib/shared/utils'
 
 /** Exported so other bare-countdown chips (e.g. `TicketDueChip` in
@@ -30,6 +31,7 @@ export const SlaChip = memo(function SlaChip({
   status: ConversationStatus
   className?: string
 }) {
+  const intl = useOptionalIntl()
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => {
     setNow(new Date())
@@ -53,7 +55,9 @@ export const SlaChip = memo(function SlaChip({
       title={`${sla.policyName} · ${SLA_TARGET_LABELS[state.kind]} target`}
     >
       <ClockIcon className="h-3 w-3" aria-hidden />
-      {state.label}
+      {state.labelId
+        ? intl.formatMessage({ id: state.labelId, defaultMessage: state.label })
+        : state.label}
     </span>
   )
 })

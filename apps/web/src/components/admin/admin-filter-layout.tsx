@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/co
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/shared/utils'
 import { PageHeader } from '@/components/shared/page-header'
+import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 
 /**
  * Pages inside the layout bring their own 12px edge padding. This adds the rest of the page
@@ -30,7 +31,12 @@ export function AdminFilterLayout({
   scrollContent = true,
   headerTitle,
 }: AdminFilterLayoutProps) {
+  const intl = useOptionalIntl()
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  const filtersLabel = intl.formatMessage({
+    id: 'admin.filterLayout.filters',
+    defaultMessage: 'Filters',
+  })
 
   return (
     <div className="flex h-full">
@@ -64,7 +70,7 @@ export function AdminFilterLayout({
           <SheetTrigger asChild>
             <Button size="lg">
               <FunnelIcon className="h-4 w-4 mr-2" />
-              Filters
+              {filtersLabel}
               {hasActiveFilters && (
                 <span className="ml-2 h-2 w-2 rounded-full bg-primary-foreground" />
               )}
@@ -72,7 +78,7 @@ export function AdminFilterLayout({
           </SheetTrigger>
           <SheetContent side="left" className="w-80 p-0">
             <SheetHeader className="px-4 py-3 border-b border-border/50">
-              <SheetTitle>Filters</SheetTitle>
+              <SheetTitle>{filtersLabel}</SheetTitle>
             </SheetHeader>
             <ScrollArea className="h-[calc(100vh-60px)]">
               <div className="p-2.5">{filters}</div>

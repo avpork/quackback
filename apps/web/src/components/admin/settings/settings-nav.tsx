@@ -62,13 +62,21 @@ export function SettingsNavProvider({ children }: { children: ReactNode }) {
  * on its own, so a navigation renders only the rows whose highlight moved.
  */
 export function SettingsNav() {
+  const intl = useOptionalIntl()
   const navSections = useContext(SettingsNavContext)
   if (!navSections) throw new Error('SettingsNav renders inside SettingsNavProvider')
 
   return (
     <div>
       {navSections.map((section) => (
-        <FilterSection key={section.label} title={section.label}>
+        <FilterSection
+          key={section.label}
+          title={
+            section.labelId
+              ? intl.formatMessage({ id: section.labelId, defaultMessage: section.label })
+              : section.label
+          }
+        >
           <div className="space-y-0.5">
             {section.items.map((entry) =>
               isNavModule(entry) ? (

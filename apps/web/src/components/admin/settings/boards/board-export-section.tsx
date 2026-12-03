@@ -68,12 +68,12 @@ export function BoardExportSection({ boardId }: BoardExportSectionProps) {
               {isExporting ? (
                 <>
                   <ArrowPathIcon className="size-4 animate-spin" />
-                  {intl.formatMessage({ id: 'admin.status.subscribers.exporting' })}
+                  {intl.formatMessage({ id: 'admin.status.subscribers.exporting', defaultMessage: 'Exporting…' })}
                 </>
               ) : (
                 <>
                   <ArrowDownTrayIcon className="size-4" />
-                  {intl.formatMessage({ id: 'admin.status.subscribers.exportCsv' })}
+                  {intl.formatMessage({ id: 'admin.status.subscribers.exportCsv', defaultMessage: 'Export CSV' })}
                 </>
               )}
             </Button>
