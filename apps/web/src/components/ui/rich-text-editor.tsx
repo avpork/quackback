@@ -15,7 +15,7 @@ import { ResizableImage } from 'tiptap-extension-resizable-image'
 import 'tiptap-extension-resizable-image/styles.css'
 import './rich-text-editor.css'
 import { useOptionalIntl } from '@/components/ui/use-optional-intl'
-import type { IntlShape } from 'react-intl'
+import { createIntl, type IntlShape } from 'react-intl'
 import { CodeBlockHighlight, lowlight } from './code-block-highlight'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
@@ -118,6 +118,14 @@ import { ScrollArea } from './scroll-area'
 // ============================================================================
 
 /**
+ * Formats each default message when no intl is supplied. Same rule as
+ * `components/ui/use-optional-intl.ts`: primitives also render outside any
+ * provider (standalone pages, isolated tests), and there they word their copy in
+ * the default message rather than failing.
+ */
+const fallbackIntl = createIntl({ locale: 'en', messages: {}, onError: () => {} })
+
+/**
  * Build the TipTap extension list for a given feature set.
  * Extracted as a pure function so it can be memoized with useMemo
  * and independently tested (catches duplicate-extension regressions).
@@ -128,8 +136,14 @@ export function buildExtensions(
   features: EditorFeatures,
   options: {
     placeholder: string
-    /** The caller's intl: the slash-menu registry is built here, not rendered. */
-    intl: IntlShape
+    /**
+     * The caller's intl. Optional on purpose: this function is called directly by
+     * tests (and could be by any non-React caller), and those calls pass no intl.
+     * The slash-menu registry formats its copy through this, so a missing one
+     * falls back to a formatter that renders each default message — the same rule
+     * `useOptionalIntl` follows — instead of throwing on `undefined.formatMessage`.
+     */
+    intl?: IntlShape
     onImageUpload?: (file: File) => Promise<string>
     onVideoUpload?: (file: File) => Promise<string>
     /** When set, Enter submits (chat-send) instead of splitting the block. */
@@ -138,7 +152,14 @@ export function buildExtensions(
     mentionExtension?: typeof MentionExtension
   }
 ) {
-  const { placeholder, intl, onImageUpload, onVideoUpload, onSubmit, mentionExtension } = options
+  const {
+    placeholder,
+    intl = fallbackIntl,
+    onImageUpload,
+    onVideoUpload,
+    onSubmit,
+    mentionExtension,
+  } = options
   return [
     StarterKit.configure({
       heading: features.headings ? { levels: [1, 2, 3] } : false,
