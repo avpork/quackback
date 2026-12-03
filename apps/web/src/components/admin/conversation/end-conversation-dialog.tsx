@@ -145,7 +145,7 @@ export const EndConversationDialog = memo(function EndConversationDialog({
               rows={3}
               placeholder={intl.formatMessage({
                 id: 'inbox.end.notePlaceholder',
-                defaultMessage: 'Add context for the team...',
+                defaultMessage: 'Add context for the team…',
               })}
               onChange={(e) => setNote(e.target.value)}
             />

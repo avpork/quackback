@@ -411,7 +411,7 @@ function TypeEditorDialog({ open, onOpenChange, type, onSaved }: TypeEditorDialo
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="ticket-type-name">
-                {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
+                {intl.formatMessage({ id: 'common.name', defaultMessage: 'Name' })}
               </Label>
               <Input
                 id="ticket-type-name"

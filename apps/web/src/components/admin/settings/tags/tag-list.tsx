@@ -175,7 +175,7 @@ function TagDialog({ open, onOpenChange, tag, onSaved }: TagDialogProps) {
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="tag-name">
-                {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
+                {intl.formatMessage({ id: 'common.name', defaultMessage: 'Name' })}
               </Label>
               <div className="flex items-center gap-2">
                 <ColorPickerPopover

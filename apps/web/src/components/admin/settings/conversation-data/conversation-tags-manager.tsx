@@ -70,7 +70,7 @@ function EditTagDialog({
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="tag-name">
-              {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
+              {intl.formatMessage({ id: 'common.name', defaultMessage: 'Name' })}
             </Label>
             <Input
               id="tag-name"

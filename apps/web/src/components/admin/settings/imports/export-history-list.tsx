@@ -115,7 +115,7 @@ export function ExportHistoryList() {
             </TableHead>
             <TableHead>
               {intl.formatMessage({
-                id: 'files.archive.columnSize',
+                id: 'common.size',
                 defaultMessage: 'Size',
               })}
             </TableHead>

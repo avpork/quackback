@@ -81,7 +81,7 @@ export function BoardGeneralForm({ board }: BoardGeneralFormProps) {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}</FormLabel>
+              <FormLabel>{intl.formatMessage({ id: 'common.name', defaultMessage: 'Name' })}</FormLabel>
               <FormControl>
                 <Input {...field} />
               </FormControl>

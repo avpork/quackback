@@ -39,10 +39,11 @@ export const ALLOWLIST: Record<RuleName, string[]> = {
     'components/admin/settings/integrations/integration-ui.tsx',
   ],
   ellipsis: [
-    // Also edited by the open portal builder stack; fixed after it merges.
-    'components/admin/conversation/copilot-panel.tsx',
-    'components/admin/feedback/voters-avatar-stack.tsx',
+    // These two still hold three dots. copilot-panel's were translated in this
+    // migration; create-board-dialog still has `'Creating...'` inline (not yet
+    // translated), so dropping it from the list would fail the offender check.
     'components/admin/settings/boards/create-board-dialog.tsx',
+    'components/admin/feedback/voters-avatar-stack.tsx',
   ],
   exclamation: [],
   uppercase: [

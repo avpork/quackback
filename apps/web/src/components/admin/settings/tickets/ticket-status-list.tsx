@@ -471,7 +471,7 @@ function StatusDialog({ open, onOpenChange, status, stageLabels, onSubmit }: Sta
         <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="ticket-status-name">
-              {intl.formatMessage({ id: 'files.archive.columnName', defaultMessage: 'Name' })}
+              {intl.formatMessage({ id: 'common.name', defaultMessage: 'Name' })}
             </Label>
             <Input
               id="ticket-status-name"
