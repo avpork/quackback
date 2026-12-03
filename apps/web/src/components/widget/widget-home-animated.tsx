@@ -37,7 +37,7 @@ import { getWidgetAuthHeaders } from '@/lib/client/widget-auth'
 import { cn } from '@/lib/shared/utils'
 import {
   WIDGET_TITLE_MAX_LENGTH,
-  WidgetTitleCounter,
+  widgetTitleCounter,
   widgetTitleMaxLength,
 } from './widget-title-limit'
 import { useWidgetAuth } from './widget-auth-provider'
@@ -409,7 +409,7 @@ function TitleInput({
         }}
         transition={{ duration: 0.2 }}
       />
-      <WidgetTitleCounter length={value.length} limit={WIDGET_TITLE_MAX_LENGTH} />
+      {widgetTitleCounter(value.length, WIDGET_TITLE_MAX_LENGTH)}
     </div>
   )
 }

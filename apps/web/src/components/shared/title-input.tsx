@@ -6,7 +6,13 @@ import { AutoGrowTextarea, TITLE_MAX_LENGTH, titleMaxLength } from './auto-grow-
 export { TITLE_MAX_LENGTH, titleMaxLength }
 
 export interface TitleInputProps<T extends FieldValues = FieldValues> {
-  control: Control<T, unknown, any>
+  /**
+   * The form's `control`. The third type argument is the TRANSFORMED values shape, which
+   * the callers leave open; `unknown` is the honest type for it and satisfies react-hook-
+   * form's own `Control<TFieldValues, TContext, TTransformedValues>` signature. `any` here
+   * was flagged by the linter (`no-explicit-any`) and bought nothing.
+   */
+  control: Control<T, unknown, T>
   name?: Path<T>
   placeholder?: string
   autoFocus?: boolean

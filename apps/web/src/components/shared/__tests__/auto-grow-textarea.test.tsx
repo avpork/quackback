@@ -17,7 +17,7 @@ import { IntlProvider } from 'react-intl'
 import {
   AutoGrowTextarea,
   TITLE_MAX_LENGTH,
-  TitleCharCounter,
+  titleCharCounter,
   titleMaxLength,
 } from '@/components/shared/auto-grow-textarea'
 
@@ -101,29 +101,29 @@ describe('AutoGrowTextarea', () => {
   })
 })
 
-describe('TitleCharCounter', () => {
+describe('titleCharCounter', () => {
   it('shows the length against the limit', () => {
-    render(wrap(<TitleCharCounter length={62} limit={80} />))
+    render(wrap(titleCharCounter(62, 80)))
     expect(screen.getByText('62 / 80')).toBeTruthy()
   })
 
   it('reports an over-limit length truthfully instead of clamping it', () => {
-    render(wrap(<TitleCharCounter length={198} limit={80} />))
+    render(wrap(titleCharCounter(198, 80)))
     // 198, not 80: the task forbids changing an existing long title, so the counter must
     // not imply the value was shortened.
     expect(screen.getByText('198 / 80')).toBeTruthy()
   })
 
   it('warns above the limit and stays muted at or below it', () => {
-    const { rerender } = render(wrap(<TitleCharCounter length={80} limit={80} />))
+    const { rerender } = render(wrap(titleCharCounter(80, 80)))
     expect(screen.getByText('80 / 80').className).toContain('text-muted-foreground/60')
 
-    rerender(wrap(<TitleCharCounter length={81} limit={80} />))
+    rerender(wrap(titleCharCounter(81, 80)))
     expect(screen.getByText('81 / 80').className).toContain('text-warning')
   })
 
   it('is hidden from assistive technology', () => {
-    render(wrap(<TitleCharCounter length={10} limit={80} />))
+    render(wrap(titleCharCounter(10, 80)))
     // Announcing a counter on every keystroke is noise; the field's value and limit
     // already convey the same thing.
     expect(screen.getByText('10 / 80')).toHaveAttribute('aria-hidden', 'true')

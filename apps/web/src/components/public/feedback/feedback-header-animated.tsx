@@ -35,7 +35,7 @@ import { useSessionContext } from '@/lib/client/hooks/use-root-context'
 import { shownName } from '@/lib/shared/greeting-name'
 import {
   TITLE_MAX_LENGTH,
-  TitleCharCounter,
+  titleCharCounter,
   titleMaxLength,
 } from '@/components/shared/auto-grow-textarea'
 import { TITLE_STORE_MAX_LENGTH } from './feedback-header'
@@ -717,7 +717,7 @@ function TitleInput({
         }}
         transition={{ duration: 0.2 }}
       />
-      <TitleCharCounter length={value.length} limit={TITLE_MAX_LENGTH} />
+      {titleCharCounter(value.length, TITLE_MAX_LENGTH)}
     </div>
   )
 }

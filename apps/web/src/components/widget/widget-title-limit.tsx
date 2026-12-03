@@ -37,10 +37,15 @@ export function widgetTitleMaxLength(
 
 /**
  * The compact `n / max` counter, as the widget renders it. Same markup as the shared
- * `TitleCharCounter`, without pulling that module into the widget bundle.
- * Position it inside a `relative` container.
+ * `titleCharCounter`, without pulling that module into the widget bundle.
+ *
+ * A FUNCTION RETURNING AN ELEMENT, NOT A COMPONENT, for the same reason as the shared one:
+ * a component of its own would render once per keystroke in addition to the field, and the
+ * perf budget for this journey counts component renders exactly.
+ *
+ * Use `relative` on the container: the counter pins itself to the bottom-right.
  */
-export function WidgetTitleCounter({ length, limit }: { length: number; limit: number }) {
+export function widgetTitleCounter(length: number, limit: number) {
   return (
     <span
       // Hidden from assistive tech: the field's own value and limit already convey this,

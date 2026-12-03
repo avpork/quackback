@@ -3,7 +3,7 @@ import { useIntl } from 'react-intl'
 import { PencilIcon } from '@heroicons/react/24/solid'
 import {
   TITLE_MAX_LENGTH,
-  TitleCharCounter,
+  titleCharCounter,
   titleMaxLength,
 } from '@/components/shared/auto-grow-textarea'
 import type { FeedbackHeaderProps } from './feedback-header-animated'
@@ -62,7 +62,7 @@ export function FeedbackHeaderFallback({ title, onTitleChange, onFocus }: Fallba
             })}
             className="w-full bg-transparent border-0 outline-none text-foreground font-semibold placeholder:text-muted-foreground placeholder:font-normal"
           />
-          {onTitleChange && <TitleCharCounter length={value.length} limit={TITLE_MAX_LENGTH} />}
+          {onTitleChange && titleCharCounter(value.length, TITLE_MAX_LENGTH)}
         </div>
       </div>
     </div>

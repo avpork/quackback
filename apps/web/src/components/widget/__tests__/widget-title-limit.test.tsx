@@ -9,9 +9,9 @@ import { render, screen } from '@testing-library/react'
 import { TITLE_MAX_LENGTH, titleMaxLength } from '@/components/shared/auto-grow-textarea'
 import {
   WIDGET_TITLE_MAX_LENGTH,
-  WidgetTitleCounter,
+  widgetTitleCounter,
   widgetTitleMaxLength,
-} from './widget-title-limit'
+} from '../widget-title-limit'
 
 describe('the widget copy of the title limit', () => {
   it('matches the shared limit', () => {
@@ -34,27 +34,27 @@ describe('the widget copy of the title limit', () => {
   })
 })
 
-describe('WidgetTitleCounter', () => {
+describe('widgetTitleCounter', () => {
   it('shows the length against the limit', () => {
-    render(<WidgetTitleCounter length={62} limit={80} />)
+    render(widgetTitleCounter(62, 80))
     expect(screen.getByText('62 / 80')).toBeTruthy()
   })
 
   it('reports an over-limit length truthfully', () => {
-    render(<WidgetTitleCounter length={198} limit={80} />)
+    render(widgetTitleCounter(198, 80))
     expect(screen.getByText('198 / 80')).toBeTruthy()
   })
 
   it('warns above the limit and stays muted at or below it', () => {
-    const { rerender } = render(<WidgetTitleCounter length={80} limit={80} />)
+    const { rerender } = render(widgetTitleCounter(80, 80))
     expect(screen.getByText('80 / 80').className).toContain('text-muted-foreground/60')
 
-    rerender(<WidgetTitleCounter length={81} limit={80} />)
+    rerender(widgetTitleCounter(81, 80))
     expect(screen.getByText('81 / 80').className).toContain('text-warning')
   })
 
   it('is hidden from assistive technology', () => {
-    render(<WidgetTitleCounter length={10} limit={80} />)
+    render(widgetTitleCounter(10, 80))
     expect(screen.getByText('10 / 80')).toHaveAttribute('aria-hidden', 'true')
   })
 })
