@@ -20,6 +20,7 @@ describe('settings nav Domains row', () => {
     expect(domains).toEqual([
       {
         label: 'Domains',
+        labelId: 'admin.settings.page.domains',
         to: '/admin/settings/domains',
         gate: SETTINGS_PAGE_ACCESS['/admin/settings/domains'],
         overview: { owner: PERMISSIONS.SETTINGS_MANAGE },
@@ -44,6 +45,7 @@ describe('settings nav Domains row', () => {
     const workspace = buildNavSections(FLAGS).find((s) => s.label === 'Workspace')!
     expect(workspace.items.find((item) => item.label === 'Portal')).toEqual({
       label: 'Portal',
+      labelId: 'admin.settings.page.portal',
       to: '/admin/settings/portal',
       gate: [[PERMISSIONS.SETTINGS_BRANDING], [PERMISSIONS.SETTINGS_CUSTOM_DOMAIN]],
     })

@@ -116,14 +116,30 @@ describe('walkStepList — no fork', () => {
     const tree = newTree()
     const withChannels = walkStepList(baseInput(tree, { triggerChannels: ['email', 'messenger'] }))
     expect(withChannels.trigger.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'Email' }, { label: 'Messenger' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'Email' }, { label: 'Messenger' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
 
     const withoutChannels = walkStepList(baseInput(tree))
     expect(withoutChannels.trigger.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
   })
 
@@ -133,22 +149,46 @@ describe('walkStepList — no fork', () => {
       baseInput(tree, { triggerFrequencyCap: { type: 'n_total', count: 3 } })
     )
     expect(capped.trigger.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'At most 3 times per user' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'At most 3 times per user' }],
+      },
     ])
 
     const unlimited = walkStepList(baseInput(tree, { triggerFrequencyCap: { type: 'unlimited' } }))
     expect(unlimited.trigger.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
   })
 
   it('omits the Audience/Send window sections entirely when unconfigured', () => {
     const tree = newTree()
     expect(walkStepList(baseInput(tree)).trigger.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
 
     const emptyAudience = walkStepList(baseInput(tree, { triggerAudience: {} }))
@@ -166,9 +206,21 @@ describe('walkStepList — no fork', () => {
       })
     )
     expect(doc.trigger.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
-      { label: 'Audience', chips: [{ label: 'Priority is High' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
+      {
+        label: 'Audience',
+        labelId: 'admin.automation.builder.audience',
+        chips: [{ label: 'Priority is High' }],
+      },
     ])
 
     const grouped = walkStepList(
@@ -192,12 +244,14 @@ describe('walkStepList — no fork', () => {
     const inside = walkStepList(baseInput(tree, { triggerSendWindow: 'inside_office_hours' }))
     expect(inside.trigger.sections).toContainEqual({
       label: 'Send window',
+      labelId: 'admin.automation.builder.sendWindow',
       chips: [{ label: 'Only inside office hours' }],
     })
 
     const outside = walkStepList(baseInput(tree, { triggerSendWindow: 'outside_office_hours' }))
     expect(outside.trigger.sections).toContainEqual({
       label: 'Send window',
+      labelId: 'admin.automation.builder.sendWindow',
       chips: [{ label: 'Only outside office hours' }],
     })
   })

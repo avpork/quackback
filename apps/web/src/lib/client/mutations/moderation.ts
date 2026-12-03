@@ -12,7 +12,7 @@ import { adminQueries } from '@/lib/client/queries/admin'
 import { portalDetailQueries } from '@/lib/client/queries/portal-detail'
 import type { PostId } from '@quackback/ids'
 import { toastError } from '@/lib/client/error-notice'
-import { useOptionalIntl } from '@/components/ui/use-optional-intl'
+import { useOptionalIntl } from '@/lib/client/use-optional-intl'
 
 const pendingPostsKey = ['portal', 'moderation', 'pending', 'posts'] as const
 

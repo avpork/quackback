@@ -141,14 +141,30 @@ describe('buildFlowNodes / buildFlowEdges — no branch', () => {
     )
     const trigger = withChannels.find((n) => n.id === tree.triggerId)
     expect(trigger?.data.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'Email' }, { label: 'Messenger' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'Email' }, { label: 'Messenger' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
 
     const withoutChannels = buildFlowNodes(baseInput(tree))
     expect(withoutChannels.find((n) => n.id === tree.triggerId)?.data.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
   })
 
@@ -158,16 +174,32 @@ describe('buildFlowNodes / buildFlowEdges — no branch', () => {
       baseInput(tree, { triggerFrequencyCap: { type: 'n_total', count: 3 } })
     )
     expect(capped.find((n) => n.id === tree.triggerId)?.data.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'At most 3 times per user' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'At most 3 times per user' }],
+      },
     ])
 
     const unlimited = buildFlowNodes(
       baseInput(tree, { triggerFrequencyCap: { type: 'unlimited' } })
     )
     expect(unlimited.find((n) => n.id === tree.triggerId)?.data.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
   })
 
@@ -175,8 +207,16 @@ describe('buildFlowNodes / buildFlowEdges — no branch', () => {
     const tree = newTree()
     const nodes = buildFlowNodes(baseInput(tree))
     expect(nodes.find((n) => n.id === tree.triggerId)?.data.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
     ])
 
     // An explicitly-empty audience ({}) is the same as unconfigured (the
@@ -197,9 +237,21 @@ describe('buildFlowNodes / buildFlowEdges — no branch', () => {
       })
     )
     expect(nodes.find((n) => n.id === tree.triggerId)?.data.sections).toEqual([
-      { label: 'Channels', chips: [{ label: 'All channels' }] },
-      { label: 'Frequency cap', chips: [{ label: 'No limit' }] },
-      { label: 'Audience', chips: [{ label: 'Priority is High' }] },
+      {
+        label: 'Channels',
+        labelId: 'admin.automation.builder.channels',
+        chips: [{ label: 'All channels', labelId: 'admin.automation.builder.allChannels' }],
+      },
+      {
+        label: 'Frequency cap',
+        labelId: 'admin.automation.builder.frequencyCap',
+        chips: [{ label: 'No limit' }],
+      },
+      {
+        label: 'Audience',
+        labelId: 'admin.automation.builder.audience',
+        chips: [{ label: 'Priority is High' }],
+      },
     ])
 
     const grouped = buildFlowNodes(
@@ -223,12 +275,14 @@ describe('buildFlowNodes / buildFlowEdges — no branch', () => {
     const inside = buildFlowNodes(baseInput(tree, { triggerSendWindow: 'inside_office_hours' }))
     expect(inside.find((n) => n.id === tree.triggerId)?.data.sections).toContainEqual({
       label: 'Send window',
+      labelId: 'admin.automation.builder.sendWindow',
       chips: [{ label: 'Only inside office hours' }],
     })
 
     const outside = buildFlowNodes(baseInput(tree, { triggerSendWindow: 'outside_office_hours' }))
     expect(outside.find((n) => n.id === tree.triggerId)?.data.sections).toContainEqual({
       label: 'Send window',
+      labelId: 'admin.automation.builder.sendWindow',
       chips: [{ label: 'Only outside office hours' }],
     })
   })

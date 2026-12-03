@@ -20,6 +20,7 @@ describe('widgetInstallPresence', () => {
   it('stays idle until a request is observed', () => {
     expect(widgetInstallPresence({ connected: false, enabled: true })).toMatchObject({
       title: 'Not on your site yet',
+      titleId: 'admin.settings.widget.presence.notOnSite.title',
       tone: 'idle',
     })
   })
@@ -33,6 +34,7 @@ describe('widgetInstallPresence', () => {
       })
     ).toEqual({
       title: 'On your site, but hidden',
+      titleId: 'admin.settings.widget.presence.hidden.title',
       description:
         'First request came from docs.example.com. Turn on Show on your website so visitors can see it.',
       tone: 'detected',
@@ -48,6 +50,7 @@ describe('widgetInstallPresence', () => {
       })
     ).toEqual({
       title: 'Widget connected',
+      titleId: 'admin.settings.widget.presence.connected.title',
       description: 'First request came from docs.example.com.',
       tone: 'live',
     })
