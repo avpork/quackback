@@ -141,7 +141,7 @@ function renderHome(props: Partial<WidgetHomeProps> = {}) {
 }
 
 function typeTitle(value: string) {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Feedback title' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Short suggestion name' }), {
     target: { value },
   })
 }
@@ -183,7 +183,7 @@ describe('widget compose board when the picker cannot load', () => {
     // Let the rejected import reach whatever catches it.
     await new Promise((resolve) => setTimeout(resolve, 20))
 
-    expect(screen.getByRole('textbox', { name: 'Feedback title' })).toHaveValue('Dark mode please')
+    expect(screen.getByRole('textbox', { name: 'Short suggestion name' })).toHaveValue('Dark mode please')
     const row = screen.getByText('Posting to').closest('div')!
     expect(within(row).getByText('Bug Reports')).toBeTruthy()
     expect(screen.queryByRole('combobox')).toBeNull()

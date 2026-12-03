@@ -143,6 +143,10 @@ export function PostFormFields({
 
         <TitleInput
           control={form.control}
+          label={intl.formatMessage({
+            id: 'admin.feedback.postForm.titleLabel',
+            defaultMessage: 'Short suggestion name',
+          })}
           placeholder={intl.formatMessage({
             id: 'admin.feedback.postForm.titlePlaceholder',
             defaultMessage: "What's the feedback about?",

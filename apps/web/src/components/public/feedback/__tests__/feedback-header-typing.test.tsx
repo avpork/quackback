@@ -133,7 +133,7 @@ function renderHeader(draft?: { title: string; key: number }) {
 }
 
 function typeTitle(value: string) {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Feedback title' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Short suggestion name' }), {
     target: { value },
   })
 }
@@ -186,7 +186,7 @@ describe('feedback header title', () => {
     try {
       renderHeader({ title: 'zapier', key: 1 })
       await screen.findByTestId('editor')
-      const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Feedback title' })
+      const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Short suggestion name' })
       expect(field.value).toBe('zapier')
       expect(document.activeElement).toBe(field)
       expect(Element.prototype.scrollIntoView).toHaveBeenCalled()
@@ -201,7 +201,7 @@ describe('feedback header title', () => {
     try {
       renderHeader({ title: 'x'.repeat(250), key: 1 })
       await screen.findByTestId('editor')
-      const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Feedback title' })
+      const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Short suggestion name' })
       expect(field.value).toHaveLength(200)
     } finally {
       Element.prototype.scrollIntoView = scrollIntoView
@@ -219,7 +219,7 @@ describe('feedback header title', () => {
 
     expect(editor.renders).toBe(0)
     expect(boardPicker.renders).toBe(0)
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Feedback title' }).value).toBe(
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Short suggestion name' }).value).toBe(
       'Dark mode'
     )
   })
@@ -248,7 +248,7 @@ describe('feedback header title', () => {
     typeTitleByKey('ark mode', 'D')
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Feedback title' })
+    const title = screen.getByRole<HTMLInputElement>('textbox', { name: 'Short suggestion name' })
     expect(title.value).toBe('')
 
     typeTitleByKey('Light mode')
@@ -330,10 +330,12 @@ describe('feedback header post composer', () => {
     expect(createPublicPostSchema.safeParse(payload).success).toBe(true)
   })
 
-  // The server refuses a longer title, and retrying cannot fix that.
-  it('caps the title at the length the server accepts', () => {
+  // The field stops NEW input at the shared limit (80), while the SERVER ceiling stays
+  // 200 — which is what keeps a title written before the limit editable and saveable. The
+  // two numbers are deliberately different, so both are asserted here.
+  it('caps new input at the limit while the server still accepts a longer stored title', () => {
     renderHeader()
-    expect(screen.getByLabelText('Feedback title')).toHaveAttribute('maxLength', '200')
+    expect(screen.getByLabelText('Short suggestion name')).toHaveAttribute('maxLength', '80')
     const post = { boardId: BOARD.id, title: '', content: '' }
     expect(createPublicPostSchema.safeParse({ ...post, title: 'x'.repeat(200) }).success).toBe(true)
     expect(createPublicPostSchema.safeParse({ ...post, title: 'x'.repeat(201) }).success).toBe(
@@ -412,8 +414,10 @@ describe('opening the composer', () => {
     const container = document.createElement('div')
     container.innerHTML = renderToString(tree)
     document.body.appendChild(container)
-    // A visitor's click on the server-rendered field, before React runs.
-    container.querySelector<HTMLInputElement>('input[aria-label="Feedback title"]')!.focus()
+    // A visitor's click on the server-rendered field, before React runs. The public
+    // composer keeps an <input>: the task asks for wrapping and auto-growth in the ADMIN
+    // interface, and this surface only gained the limit and the counter.
+    container.querySelector<HTMLInputElement>('input[aria-label="Short suggestion name"]')!.focus()
 
     render(tree, { container, hydrate: true })
 

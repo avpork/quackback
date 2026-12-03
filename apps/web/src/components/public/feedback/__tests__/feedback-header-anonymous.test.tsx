@@ -110,7 +110,7 @@ function openComposer(user?: { name: string; email: string }) {
       </IntlProvider>
     </QueryClientProvider>
   )
-  fireEvent.focus(screen.getByRole('textbox', { name: 'Feedback title' }))
+  fireEvent.focus(screen.getByRole('textbox', { name: 'Short suggestion name' }))
 }
 
 afterEach(() => {

@@ -8,6 +8,11 @@ import { PostContent } from '@/components/public/post-content'
 import { Button } from '@/components/ui/button'
 import type { EditorDocument, EditorFeatures } from '@/components/ui/rich-text-editor'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  AutoGrowTextarea,
+  TITLE_MAX_LENGTH,
+  titleMaxLength,
+} from '@/components/shared/auto-grow-textarea'
 
 // The full rich-text editor drags in a heavy chunk (ProseMirror + lowlight
 // syntax grammars) that the portal post-detail READ view never needs — the
@@ -184,21 +189,25 @@ export function PostContentSection({
             )}
           </div>
 
-          {/* Title input */}
-          <input
-            type="text"
+          {/* Title input.
+              A textarea, not an input: an <input> is single-line by construction, so a
+              long title scrolled sideways and its height could never follow the content.
+              `titleMaxLength` keeps an existing long title editable — a plain
+              maxLength={80} would make a 198-character title delete-only. */}
+          <AutoGrowTextarea
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
             placeholder={intl.formatMessage({
               id: 'portal.postDetail.edit.titlePlaceholder',
               defaultMessage: 'Title',
             })}
-            maxLength={200}
+            maxLength={titleMaxLength(editTitle.length)}
+            limit={TITLE_MAX_LENGTH}
             autoFocus
             disabled={isSaving}
             aria-label={intl.formatMessage({
               id: 'portal.postDetail.edit.titleLabel',
-              defaultMessage: 'Post title',
+              defaultMessage: 'Short suggestion name',
             })}
             className="w-full bg-transparent border-0 outline-none text-xl sm:text-2xl font-semibold text-foreground placeholder:text-muted-foreground placeholder:font-normal caret-primary-ink mb-4"
           />

@@ -124,7 +124,7 @@ it("says the board's fields may have changed, and fetches them again, when the s
       </IntlProvider>
     </QueryClientProvider>
   )
-  fireEvent.change(screen.getByRole('textbox', { name: 'Feedback title' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Short suggestion name' }), {
     target: { value: 'Dark mode' },
   })
   await screen.findByTestId('editor')

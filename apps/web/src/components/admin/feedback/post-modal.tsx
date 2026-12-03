@@ -4,6 +4,11 @@ import { Suspense, memo, useState, useCallback } from 'react'
 import { useKeyboardSubmit } from '@/lib/client/hooks/use-keyboard-submit'
 import { CustomerContextPanel } from '@/components/admin/feedback/customer-context-panel'
 import { ModalFooter } from '@/components/shared/modal-footer'
+import {
+  AutoGrowTextarea,
+  TITLE_MAX_LENGTH,
+  titleMaxLength,
+} from '@/components/shared/auto-grow-textarea'
 import { useSuspenseQuery, useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
 import type { JSONContent } from '@tiptap/react'
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/solid'
@@ -526,18 +531,27 @@ export const PostModalContent = memo(function PostModalContent({
                   }
                 />
               )}
-              {/* Title input */}
-              <input
-                type="text"
+              {/* Title input.
+                  A textarea, not an input: an <input> is single-line by
+                  construction, so a long title scrolled sideways and the height
+                  could never follow the content. This wraps and grows instead.
+                  `titleMaxLength` keeps an existing long title editable: a plain
+                  maxLength={80} would make a 198-character title delete-only. */}
+              <AutoGrowTextarea
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder={intl.formatMessage({
                   id: 'admin.feedback.postForm.titlePlaceholder',
                   defaultMessage: "What's the feedback about?",
                 })}
-                maxLength={200}
+                maxLength={titleMaxLength(title.length)}
+                limit={TITLE_MAX_LENGTH}
                 autoFocus
                 disabled={updatePost.isPending}
+                aria-label={intl.formatMessage({
+                  id: 'admin.feedback.postForm.titleLabel',
+                  defaultMessage: 'Short suggestion name',
+                })}
                 className="w-full bg-transparent border-0 outline-none text-2xl font-semibold text-foreground placeholder:text-muted-foreground/60 placeholder:font-normal caret-primary mb-4"
               />
 
@@ -778,8 +792,7 @@ export const PostModalContent = memo(function PostModalContent({
                   {
                     description: intl.formatMessage({
                       id: 'admin.feedback.postModal.archiveRequestsSavedHint',
-                      defaultMessage:
-                        'Review and finish them in each integration’s Sync history.',
+                      defaultMessage: 'Review and finish them in each integration’s Sync history.',
                     }),
                   }
                 )

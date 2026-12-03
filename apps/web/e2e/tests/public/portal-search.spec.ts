@@ -32,7 +32,7 @@ test.describe('Portal search', () => {
     await page.getByRole('searchbox', { name: 'Search posts' }).fill('xyzzyplugh')
     await expect(page.getByText('No posts match “xyzzyplugh”.')).toBeVisible({ timeout: 5000 })
     await page.getByRole('button', { name: 'Create a post from it' }).click()
-    await expect(page.getByRole('textbox', { name: 'Feedback title' })).toHaveValue('xyzzyplugh')
+    await expect(page.getByRole('textbox', { name: 'Short suggestion name' })).toHaveValue('xyzzyplugh')
   })
 })
 

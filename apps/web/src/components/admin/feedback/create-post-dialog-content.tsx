@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormError } from '@/components/shared/form-error'
 import { TitleInput } from '@/components/shared/title-input'
 import { AuthorSelector, type NewAuthor } from '@/components/shared/author-selector'
@@ -182,6 +182,10 @@ export function CreatePostDialogContent({
 
                 <TitleInput
                   control={form.control}
+                  label={intl.formatMessage({
+                    id: 'admin.feedback.postForm.titleLabel',
+                    defaultMessage: 'Short suggestion name',
+                  })}
                   placeholder={intl.formatMessage({
                     id: 'admin.feedback.postForm.titlePlaceholder',
                     defaultMessage: "What's the feedback about?",
@@ -194,6 +198,16 @@ export function CreatePostDialogContent({
                   name="content"
                   render={() => (
                     <FormItem>
+                      {/* The mock shows the description field named, directly beneath
+                          the title with no explanatory copy between them. The label is a
+                          plain FormLabel, not a FormDescription: the task forbids a
+                          hint line, and FormDescription would render one. */}
+                      <FormLabel className="text-sm font-medium">
+                        {intl.formatMessage({
+                          id: 'admin.feedback.postForm.detailsLabel',
+                          defaultMessage: 'Detailed description',
+                        })}
+                      </FormLabel>
                       <FormControl>
                         <Suspense
                           fallback={

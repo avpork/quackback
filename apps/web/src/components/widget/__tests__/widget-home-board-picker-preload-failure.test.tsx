@@ -153,11 +153,11 @@ describe('widget compose board picker warm-up', () => {
     process.on('unhandledRejection', onRejection)
     try {
       renderWithDefault()
-      fireEvent.focus(screen.getByRole('textbox', { name: 'Feedback title' }))
+      fireEvent.focus(screen.getByRole('textbox', { name: 'Short suggestion name' }))
       await waitFor(() => expect(picker.imports).toBeGreaterThan(0))
       await new Promise((resolve) => setTimeout(resolve, 50))
       expect(rejections).toEqual([])
-      expect(screen.getByRole('textbox', { name: 'Feedback title' })).toBeTruthy()
+      expect(screen.getByRole('textbox', { name: 'Short suggestion name' })).toBeTruthy()
     } finally {
       process.off('unhandledRejection', onRejection)
     }

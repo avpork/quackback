@@ -30,6 +30,13 @@ export function HelpCenterFormFields({
     <div className="flex h-full min-h-0 flex-col gap-4 px-4 py-4 sm:px-6">
       {error && <FormError message={error} className="px-3 py-2" />}
 
+      {/*
+        The 80-character limit and its counter apply here too, by explicit decision: the
+        field is the SAME component as the Feedback title, and the user asked for one
+        consistent rule rather than a per-surface exception. What is NOT applied is the
+        Feedback RENAME: an article is not a suggestion, so this field keeps its own
+        placeholder and shows no label (there was none before).
+      */}
       <TitleInput
         control={form.control}
         placeholder={intl.formatMessage({

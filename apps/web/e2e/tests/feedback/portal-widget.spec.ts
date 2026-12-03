@@ -173,7 +173,7 @@ test.describe('widget feedback', () => {
 
     /** Type a post into the widget composer on `board` and submit it. */
     async function submitInWidget(widget: FrameLocator, board: TestBoard, title: string) {
-      const box = widget.getByRole('textbox', { name: 'Feedback title' })
+      const box = widget.getByRole('textbox', { name: 'Short suggestion name' })
       await box.click()
       await box.fill(title)
       const picker = widget.getByRole('combobox').first()

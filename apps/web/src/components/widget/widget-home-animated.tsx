@@ -35,6 +35,11 @@ import {
 } from '@/lib/client/hooks/use-widget-vote'
 import { getWidgetAuthHeaders } from '@/lib/client/widget-auth'
 import { cn } from '@/lib/shared/utils'
+import {
+  TITLE_MAX_LENGTH,
+  TitleCharCounter,
+  titleMaxLength,
+} from '@/components/shared/auto-grow-textarea'
 import { useWidgetAuth } from './widget-auth-provider'
 import { sendToHost } from '@/lib/client/widget-bridge'
 import type { PostId } from '@quackback/ids'
@@ -374,31 +379,38 @@ function TitleInput({
   const intl = useIntl()
   const value = useStoreValue(title)
   return (
-    <m.input
-      ref={inputRef}
-      type="text"
-      placeholder={intl.formatMessage({
-        id: 'widget.home.input.placeholder',
-        defaultMessage: "What's on your mind?",
-      })}
-      value={value}
-      aria-label={intl.formatMessage({
-        id: 'widget.home.input.label',
-        defaultMessage: 'Feedback title',
-      })}
-      onChange={(e) => {
-        title.set(e.target.value)
-        onType(e.target.value)
-      }}
-      onFocus={onFocus}
-      className="flex-1 bg-transparent border-0 outline-none text-foreground placeholder:text-muted-foreground/50 placeholder:font-normal caret-primary-ink"
-      initial={false}
-      animate={{
-        fontSize: expanded ? '1rem' : '0.875rem',
-        fontWeight: expanded ? 600 : 400,
-      }}
-      transition={{ duration: 0.2 }}
-    />
+    // The wrapper is relative so the counter can pin itself inside the field's box.
+    <div className="relative flex-1">
+      <m.input
+        ref={inputRef}
+        type="text"
+        // Raised to the current length: a restored or programmatically set title can
+        // exceed the limit, and a plain maxLength={80} would make it delete-only.
+        maxLength={titleMaxLength(value.length)}
+        placeholder={intl.formatMessage({
+          id: 'widget.home.input.placeholder',
+          defaultMessage: "What's on your mind?",
+        })}
+        value={value}
+        aria-label={intl.formatMessage({
+          id: 'widget.home.input.label',
+          defaultMessage: 'Short suggestion name',
+        })}
+        onChange={(e) => {
+          title.set(e.target.value)
+          onType(e.target.value)
+        }}
+        onFocus={onFocus}
+        className="w-full bg-transparent border-0 outline-none text-foreground placeholder:text-muted-foreground/50 placeholder:font-normal caret-primary-ink"
+        initial={false}
+        animate={{
+          fontSize: expanded ? '1rem' : '0.875rem',
+          fontWeight: expanded ? 600 : 400,
+        }}
+        transition={{ duration: 0.2 }}
+      />
+      <TitleCharCounter length={value.length} limit={TITLE_MAX_LENGTH} />
+    </div>
   )
 }
 

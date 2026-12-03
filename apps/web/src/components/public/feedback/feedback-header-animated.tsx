@@ -33,7 +33,12 @@ import { PUBLIC_FEEDBACK_EDITOR_FEATURES } from '@/components/public/feedback/fe
 import type { EditorDocument } from '@/components/ui/rich-text-editor'
 import { useSessionContext } from '@/lib/client/hooks/use-root-context'
 import { shownName } from '@/lib/shared/greeting-name'
-import { TITLE_MAX_LENGTH } from './feedback-header'
+import {
+  TITLE_MAX_LENGTH,
+  TitleCharCounter,
+  titleMaxLength,
+} from '@/components/shared/auto-grow-textarea'
+import { TITLE_STORE_MAX_LENGTH } from './feedback-header'
 
 interface BoardOption {
   id: string
@@ -180,7 +185,7 @@ export function FeedbackHeaderAnimated({
   // that title, in view.
   useEffect(() => {
     if (!draft) return
-    title.set(draft.title.slice(0, TITLE_MAX_LENGTH))
+    title.set(draft.title.slice(0, TITLE_STORE_MAX_LENGTH))
     setExpanded(true)
     titleInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     titleInputRef.current?.focus({ preventScroll: true })
@@ -682,32 +687,38 @@ function TitleInput({
   const intl = useIntl()
   const value = useStoreValue(title)
   return (
-    <motion.input
-      ref={inputRef}
-      type="text"
-      maxLength={TITLE_MAX_LENGTH}
-      placeholder={intl.formatMessage({
-        id: 'portal.feedback.header.titlePlaceholder',
-        defaultMessage: "What's on your mind?",
-      })}
-      value={value}
-      aria-label={intl.formatMessage({
-        id: 'portal.feedback.header.titleLabel',
-        defaultMessage: 'Feedback title',
-      })}
-      onChange={(e) => {
-        title.set(e.target.value)
-        if (!expanded) onExpand()
-      }}
-      onFocus={() => !expanded && onExpand()}
-      className="flex-1 bg-transparent border-0 outline-none text-foreground font-semibold placeholder:text-muted-foreground placeholder:font-normal caret-primary-ink"
-      initial={false}
-      animate={{
-        fontSize: expanded ? '1.25rem' : '1rem',
-        lineHeight: expanded ? '1.75rem' : '1.5rem',
-      }}
-      transition={{ duration: 0.2 }}
-    />
+    // The wrapper is relative so the counter can pin itself inside the field's box.
+    <div className="relative flex-1">
+      <motion.input
+        ref={inputRef}
+        type="text"
+        // Raised to the current length: a title restored from a draft can exceed the
+        // limit, and a plain maxLength={80} would make it delete-only.
+        maxLength={titleMaxLength(value.length)}
+        placeholder={intl.formatMessage({
+          id: 'portal.feedback.header.titlePlaceholder',
+          defaultMessage: "What's on your mind?",
+        })}
+        value={value}
+        aria-label={intl.formatMessage({
+          id: 'portal.feedback.header.titleLabel',
+          defaultMessage: 'Short suggestion name',
+        })}
+        onChange={(e) => {
+          title.set(e.target.value)
+          if (!expanded) onExpand()
+        }}
+        onFocus={() => !expanded && onExpand()}
+        className="w-full bg-transparent border-0 outline-none text-foreground font-semibold placeholder:text-muted-foreground placeholder:font-normal caret-primary-ink"
+        initial={false}
+        animate={{
+          fontSize: expanded ? '1.25rem' : '1rem',
+          lineHeight: expanded ? '1.75rem' : '1.5rem',
+        }}
+        transition={{ duration: 0.2 }}
+      />
+      <TitleCharCounter length={value.length} limit={TITLE_MAX_LENGTH} />
+    </div>
   )
 }
 

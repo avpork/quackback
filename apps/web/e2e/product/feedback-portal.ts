@@ -467,7 +467,7 @@ export async function postActivityTypes(postUuid: string): Promise<string[]> {
 
 /** The composer's title box. */
 export function titleBox(page: Page) {
-  return page.getByRole('textbox', { name: 'Feedback title' })
+  return page.getByRole('textbox', { name: 'Short suggestion name' })
 }
 
 /**
