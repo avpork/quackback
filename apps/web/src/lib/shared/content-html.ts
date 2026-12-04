@@ -188,6 +188,28 @@ export function generateContentHTML(content: JSONContent): string {
         return `<video src="${src}" type="${mimeType}" title="${title}" controls preload="metadata" playsinline class="not-prose my-4 max-h-[70vh] w-full rounded-lg bg-black"></video>`
       }
 
+      case 'fileAttachment': {
+        // CT-503: a file attached to a suggestion. Emitted as a plain link carrying the
+        // file's identity in data-* attributes, because the display surface is sanitized HTML
+        // (DOMPurify), not a live React tree - a script-driven viewer would not survive there.
+        //
+        // `href` is the stored URL. The read link for a `files/…` object EXPIRES, so the
+        // server rewrites this attribute on every read (see
+        // lib/server/content/storage-read-urls.ts); the stored value is only what a surface
+        // that never passes through that rewrite would show.
+        const href = escapeHtmlAttr(sanitizeMediaUrl(String(node.attrs?.src ?? '')))
+        const name = escapeHtmlAttr(String(node.attrs?.name ?? ''))
+        if (!name) return ''
+        const fileId = escapeHtmlAttr(String(node.attrs?.fileId ?? ''))
+        const family = escapeHtmlAttr(String(node.attrs?.family ?? 'other'))
+        const contentType = escapeHtmlAttr(String(node.attrs?.contentType ?? ''))
+        const size = Number(node.attrs?.size ?? 0)
+        const idAttr = fileId ? ` data-file-id="${fileId}"` : ''
+        // No href renders the card without a link rather than as a dead anchor.
+        const hrefAttr = href ? ` href="${href}" target="_blank" rel="noopener noreferrer"` : ''
+        return `<a class="quackback-file-attachment" data-quackback-file="1"${idAttr} data-family="${family}" data-name="${name}" data-content-type="${contentType}" data-size="${Number.isFinite(size) ? size : 0}"${hrefAttr}>${name}</a>`
+      }
+
       case 'hardBreak':
         return '<br>'
 

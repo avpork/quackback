@@ -74,6 +74,14 @@ const DOMPURIFY_CONFIG = {
     'data-quackback-embed',
     'data-kind',
     'data-id',
+    // CT-503: an attached file's link carries these. Without them DOMPurify strips the
+    // attributes and the file loses its identity — which is what the server keys the
+    // read-time token rewrite and the ownership check on.
+    'data-quackback-file',
+    'data-file-id',
+    'data-family',
+    'data-content-type',
+    'data-size',
   ],
   ALLOW_DATA_ATTR: false,
   ADD_TAGS: ['iframe'],

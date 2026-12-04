@@ -41,6 +41,9 @@ const tiptapNodeSchema: z.ZodType<DbTiptapContent> = z.lazy(() =>
       'resizableImage',
       'youtube',
       'video',
+      // CT-503: an attached file (a PDF on a suggestion). Without this entry the node is
+      // rejected at validation and a post carrying one cannot be created or saved.
+      'fileAttachment',
       'horizontalRule',
       'hardBreak',
       'table',

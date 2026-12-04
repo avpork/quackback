@@ -336,6 +336,69 @@ export function withFilePreview(
   }
 }
 
+/**
+ * CT-503: gather the file ids an attached-file node names in a suggestion's content.
+ *
+ * Walks the doc rather than the serialized string: a file id inside a JSON string is not an
+ * attachment, and a regex over markdown would match one that a user typed. Only the
+ * `fileAttachment` node counts, which is the node the editor writes when a file is attached.
+ *
+ * Returns ids in document order, de-duplicated, so a doc that names the same file twice links
+ * it once.
+ */
+export function fileIdsInPostContent(content: unknown): FileId[] {
+  const found: string[] = []
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return
+    const record = node as { type?: unknown; attrs?: unknown; content?: unknown }
+    if (record.type === 'fileAttachment') {
+      const id = (record.attrs as { fileId?: unknown } | undefined)?.fileId
+      if (typeof id === 'string' && isValidTypeId(id, 'file')) found.push(id)
+    }
+    if (Array.isArray(record.content)) record.content.forEach(walk)
+  }
+  walk(content)
+  return [...new Set(found)] as FileId[]
+}
+
+/**
+ * Link a suggestion's attached files to it, so retention keeps them and the reader can be
+ * authorised (CT-503).
+ *
+ * MIRRORS `linkFilesToMessage`, and for the same reasons: the retention sweep claims a file
+ * with an UPDATE on the same row, so every file is read again under a row lock in the
+ * caller's transaction. Either the sweep claimed it first — and this throws `FILE_EXPIRED`
+ * rather than saving a post that points at bytes already scheduled for deletion — or the
+ * sweep waits and finds the file linked.
+ *
+ * A file that ALREADY has a post is left alone (the `isNull(files.postId)` predicate keeps a
+ * file from being moved between suggestions by re-saving), and a file already attached to a
+ * conversation message is left alone too: `attachedAt` is set for both, and re-pointing a
+ * conversation attachment at a post would break the message that carries it.
+ */
+export async function linkFilesToPost(
+  executor: Transaction | typeof db,
+  fileIds: FileId[],
+  postId: string
+): Promise<void> {
+  if (fileIds.length === 0) return
+  const live = await executor
+    .select({ id: files.id, messageId: files.messageId })
+    .from(files)
+    .where(and(inArray(files.id, fileIds), isNull(files.deletedAt)))
+    .for('no key update')
+  if (live.length < fileIds.length) throw fileExpiredError()
+
+  // A file the conversation already owns is not stolen by the post.
+  const claimable = live.filter((row) => row.messageId === null).map((row) => row.id)
+  if (claimable.length === 0) return
+
+  await executor
+    .update(files)
+    .set({ postId: postId as never, attachedAt: new Date() })
+    .where(and(inArray(files.id, claimable), isNull(files.postId)))
+}
+
 /** Count a viewer open, so usage by format is measurable. */
 export async function recordFileOpen(fileId: FileId): Promise<void> {
   await db

@@ -101,6 +101,36 @@ describe('withCurrentStorageReadTokens', () => {
     expect(rewritten.content?.[0]?.attrs?.src).toBe(src)
   })
 
+  // CT-503: an attached FILE is the opposite case to the inline chatImage above. Its pipeline
+  // link expires after 30 days, so it MUST be re-signed on read; without this a suggestion's
+  // PDF opens today and 403s next month. These two tests pin both halves of that rule.
+  it('re-signs the expired link of an attached file on a suggestion', () => {
+    const src = '/api/storage/files/2026/12/0b1c-vedomost.pdf?read=stale&exp=1'
+    const rewritten = withWorkspace(
+      'workspace-alpha',
+      () =>
+        withCurrentStorageReadTokens(
+          doc([{ type: 'fileAttachment', attrs: { src, name: 'vedomost.pdf', family: 'pdf' } }])
+        ),
+      { secrets: SHARED_SECRET }
+    )
+    const minted = withWorkspace(
+      'workspace-alpha',
+      () => getPublicUrlOrNull('files/2026/12/0b1c-vedomost.pdf'),
+      { secrets: SHARED_SECRET }
+    )
+    expect(rewritten.content?.[0]?.attrs?.src).toBe(minted)
+    expect(rewritten.content?.[0]?.attrs?.name).toBe('vedomost.pdf')
+  })
+
+  it('leaves an attached file with a foreign src untouched', () => {
+    const src = 'https://cdn.example.com/handbook.pdf'
+    const rewritten = withCurrentStorageReadTokens(
+      doc([{ type: 'fileAttachment', attrs: { src, name: 'handbook.pdf' } }])
+    )
+    expect(rewritten.content?.[0]?.attrs?.src).toBe(src)
+  })
+
   it('leaves a foreign CDN src untouched', () => {
     const rewritten = withCurrentStorageReadTokens(
       doc([{ type: 'image', attrs: { src: 'https://cdn.example.com/b.png' } }])

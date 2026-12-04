@@ -36,7 +36,14 @@ export interface AttachFileButtonProps {
   /** Receives the chosen file. The caller decides what to do with it. */
   onFile: (file: File) => void | Promise<void>
   disabled?: boolean
-  /** OS picker filter. Defaults to what a suggestion document can hold. */
+  /**
+   * OS picker filter.
+   *
+   * CT-503: defaults to `image/*,video/*,.pdf` - the three kinds a suggestion document can
+   * hold. The filter is ADVISORY (a user can switch the picker to "All files" and the server
+   * decides from the bytes what a file really is), so this narrows the common case rather
+   * than enforcing anything.
+   */
   accept?: string
   className?: string
 }
@@ -55,7 +62,7 @@ export interface AttachFileButtonProps {
 export function AttachFileButton({
   onFile,
   disabled,
-  accept = 'image/*,video/*',
+  accept = 'image/*,video/*,.pdf',
   className,
 }: AttachFileButtonProps) {
   const intl = useOptionalIntl()

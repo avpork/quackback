@@ -179,6 +179,8 @@
   "files.family.archive": "Архив",
   "files.family.other": "Файл",
   "files.card.open": "Открыть {name}",
+  "files.upload.failed": "Не удалось загрузить файл. Попробуйте ещё раз.",
+  "files.card.attachHint": "Прикреплённый файл. Нажмите, чтобы открыть.",
   "files.card.openWithMeta": "Открыть {name}, {detail}",
   "files.card.download": "Скачать {name}",
   "files.tray.remove": "Удалить {name}",

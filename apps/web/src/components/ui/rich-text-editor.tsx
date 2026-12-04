@@ -30,6 +30,7 @@ import { applySuggestionListKey } from './suggestion-list-keys'
 import { HighlightQuery, emojiSuggestionLabel } from './highlight-query'
 import { QuackbackEmbed } from './quackback-embed-extension'
 import { UploadedVideo } from './uploaded-video-node'
+import { FileAttachment, type FileAttachmentAttrs } from './uploaded-file-node'
 import { Markdown } from '@tiptap/markdown'
 import { Extension, getHTMLFromFragment } from '@tiptap/core'
 import type { Range } from '@tiptap/core'
@@ -47,6 +48,9 @@ import {
 import { cn } from '@/lib/shared/utils'
 import { resolveVideoMimeType, VIDEO_FILE_ACCEPT } from '@/lib/shared/storage-config'
 import { resizableImageInsertAttrs } from '@/lib/client/resizable-image-insert-attrs'
+// CT-503: the shape every file-upload route returns, so `onFileUpload` and the node it
+// inserts agree on what a stored attachment carries.
+import type { UploadedFile } from '@/lib/shared/conversation/types'
 // The emoji dataset + shortcode lookup live in their own module, which the
 // emoji node loads when an editor first needs it (see ./emoji-node).
 import type { EmojiItem } from '@/lib/shared/content-emoji'
@@ -215,6 +219,10 @@ export function buildExtensions(
     // Always register so previously saved native videos remain editable even
     // when uploads are disabled for the current viewer.
     UploadedVideo,
+    // CT-503: likewise for an attached file. A suggestion stores its attachment as this node,
+    // so every editor that may open that content must know it even where attaching is not
+    // offered — otherwise editing a post would silently drop its PDF.
+    FileAttachment,
     ...(features.codeBlocks
       ? [
           CodeBlockHighlight.configure({
@@ -1418,6 +1426,9 @@ export interface RichTextEditorHandle {
    *
    * Resolves to `false` when the file's kind is not one this editor can hold, so the
    * caller can tell a genuine refusal from a silent no-op.
+   *
+   * CT-503: also inserts an attached FILE when `onFileUpload` is provided - that is the path
+   * a PDF takes on a suggestion.
    */
   insertMedia: (file: File) => Promise<boolean>
 }
@@ -1454,6 +1465,19 @@ interface RichTextEditorProps {
   onImageUpload?: (file: File) => Promise<string>
   /** Callback for uploading an MP4/WebM/MOV/M4V recording. */
   onVideoUpload?: (file: File) => Promise<string>
+  /**
+   * CT-503: callback for attaching any other file (a PDF on a suggestion).
+   *
+   * Separate from `onImageUpload`/`onVideoUpload` because it returns the whole uploaded file
+   * (id, name, type, size, family) rather than a URL: the document node stores the file's
+   * IDENTITY, not just a link, since the read link expires. The host also chooses the endpoint
+   * here — an admin session and a portal visitor upload through different routes — so the
+   * editor never has to guess which identity it is running under.
+   *
+   * When absent, an unrecognised file is refused (insertMedia resolves `false`), which is the
+   * behaviour every surface had before this existed.
+   */
+  onFileUpload?: (file: File) => Promise<UploadedFile | null>
   /** When set, Enter submits (chat-send) instead of splitting the block and
    * Shift+Enter / Alt+Enter insert a line break. Yields to an open
    * slash/mention/emoji popover. MUST be a stable callback (wrap churning state
@@ -1488,6 +1512,7 @@ function RichTextEditorBase({
   features = {},
   onImageUpload,
   onVideoUpload,
+  onFileUpload,
   onSubmit,
   editorRef,
   mentionItem,
@@ -1658,29 +1683,55 @@ function RichTextEditorBase({
         // Same decision the toolbar buttons and the drop handler make, so a file that
         // one accepts is accepted by all three and refused identically.
         const kind = resolveEditorMediaKind(file, !!onImageUpload, !!onVideoUpload)
-        if (!kind) return false
-        const upload = kind === 'video' ? onVideoUpload : onImageUpload
-        if (!upload) return false
-        // `withLiveEditor` returns void and survives a torn-down editor, so the guard is
-        // repeated here: without it a call landing after unmount would resolve `true`
-        // while nothing was inserted.
+        if (kind) {
+          const upload = kind === 'video' ? onVideoUpload : onImageUpload
+          if (!upload) return false
+          // `withLiveEditor` returns void and survives a torn-down editor, so the guard is
+          // repeated here: without it a call landing after unmount would resolve `true`
+          // while nothing was inserted.
+          const live = editor && !editor.isDestroyed ? editor : null
+          if (!live) return false
+          const src = await upload(file)
+          // The editor can be destroyed WHILE the upload is in flight (StrictMode remount,
+          // a closed dialog), so liveness is checked again before touching commands.
+          if (live.isDestroyed) return false
+          if (kind === 'video') {
+            const mimeType = resolveVideoMimeType(file.type, file.name) ?? file.type
+            return live.commands.insertContent({
+              type: 'video',
+              attrs: { src, mimeType, title: file.name },
+            })
+          }
+          return live.commands.setResizableImage(await resizableImageInsertAttrs(src, file))
+        }
+
+        // CT-503: anything else the caller accepts becomes an attached file. This is the path
+        // a PDF takes on a suggestion. The upload goes through `onFileUpload`, which the host
+        // supplies because the right endpoint differs by surface (an admin session uses
+        // /api/upload/file, a portal visitor /api/portal/files) and the editor must not guess
+        // which identity it is running under.
+        if (!onFileUpload) return false
         const live = editor && !editor.isDestroyed ? editor : null
         if (!live) return false
-        const src = await upload(file)
-        // The editor can be destroyed WHILE the upload is in flight (StrictMode remount,
-        // a closed dialog), so liveness is checked again before touching commands.
-        if (live.isDestroyed) return false
-        if (kind === 'video') {
-          const mimeType = resolveVideoMimeType(file.type, file.name) ?? file.type
-          return live.commands.insertContent({
-            type: 'video',
-            attrs: { src, mimeType, title: file.name },
-          })
-        }
-        return live.commands.setResizableImage(await resizableImageInsertAttrs(src, file))
+        const uploaded = await onFileUpload(file)
+        if (!uploaded || live.isDestroyed) return false
+        // The file's identity comes from the SERVER's response, never from the File object:
+        // only the server knows the id the document must carry for the read-time token rewrite
+        // and the ownership check to work.
+        return live.commands.insertContent({
+          type: 'fileAttachment',
+          attrs: {
+            src: uploaded.url,
+            fileId: uploaded.fileId,
+            name: uploaded.name,
+            contentType: uploaded.contentType,
+            size: uploaded.size,
+            family: uploaded.family,
+          },
+        })
       },
     }),
-    [editor, onImageUpload, onVideoUpload]
+    [editor, onImageUpload, onVideoUpload, onFileUpload]
   )
 
   // The editor instance the value-sync below last ran for.
@@ -2038,6 +2089,9 @@ const MemoRichTextEditor = memo(RichTextEditorBase, (prev, next) => {
     prev.onDocumentChange !== next.onDocumentChange ||
     prev.onImageUpload !== next.onImageUpload ||
     prev.onVideoUpload !== next.onVideoUpload ||
+    // CT-503: without this line a changed file-upload callback would not re-render, and the
+    // editor would keep calling the previous render's closure.
+    prev.onFileUpload !== next.onFileUpload ||
     prev.onSubmit !== next.onSubmit ||
     prev.disabled !== next.disabled ||
     prev.placeholder !== next.placeholder ||

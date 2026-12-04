@@ -8,6 +8,7 @@ import { useCreatePost } from '@/lib/client/mutations/posts'
 import type { CreatePostInput } from '@/lib/shared/types'
 import { useSimilarPosts } from '@/lib/client/hooks/use-similar-posts'
 import { usePostMediaUpload } from '@/lib/client/hooks/use-image-upload'
+import { usePostFileUpload } from '@/lib/client/hooks/use-post-file-upload'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { FolderIcon, TagIcon, UserIcon } from '@heroicons/react/24/outline'
 import { LazyRichTextEditor } from '@/components/ui/lazy-rich-text-editor'
@@ -69,6 +70,9 @@ export function CreatePostDialogContent({
   const [contentJson, setContentJson] = useState<JSONContent | null>(null)
 
   const { upload: uploadMedia } = usePostMediaUpload()
+  // CT-503: a PDF attached here goes through the dashboard upload route (/api/upload/file),
+  // because this dialog runs under an admin session.
+  const uploadPostFile = usePostFileUpload({ scope: 'dashboard' })
   // The live editor, so the paperclip row can insert into the same document.
   const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const [authorPrincipalId, setAuthorPrincipalId] = useState(currentUser.principalId)
@@ -262,6 +266,7 @@ export function CreatePostDialogContent({
                             }}
                             onImageUpload={uploadMedia}
                             onVideoUpload={uploadMedia}
+                            onFileUpload={uploadPostFile}
                             editorRef={contentEditorRef}
                           />
                         </Suspense>

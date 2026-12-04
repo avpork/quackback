@@ -47,6 +47,9 @@ import { isTeamMember } from '@/lib/shared/roles'
 import { recordAuditEvent } from '@/lib/server/audit/log'
 import { markdownToTiptapJson, projectContentJsonToMarkdown } from '@/lib/server/markdown-tiptap'
 import { rehostExternalImages } from '@/lib/server/content/rehost-images'
+// CT-503: claim a suggestion's attached files so retention keeps them and reads can be
+// authorised against the post.
+import { fileIdsInPostContent, linkFilesToPost } from '@/lib/server/domains/files/files.service'
 import { subscribeToPost } from '@/lib/server/domains/subscriptions/subscription.service'
 import type { CreatePostInput, UpdatePostInput, CreatePostResult } from './post.types'
 import { createActivity } from '@/lib/server/domains/activity/activity.service'
@@ -327,6 +330,15 @@ export async function createPost(
       principalId: author.principalId,
     })
 
+    // CT-503: claim the files this suggestion attaches. Inside the transaction, under the
+    // same row lock the retention sweep takes, so a sweep and this save cannot both win: a
+    // file the sweep already claimed throws FILE_EXPIRED here instead of leaving the post
+    // pointing at bytes scheduled for deletion.
+    const attachedFileIds = fileIdsInPostContent(contentJson)
+    if (attachedFileIds.length > 0) {
+      await linkFilesToPost(tx, attachedFileIds, newPost.id)
+    }
+
     return newPost
   })
 
@@ -540,6 +552,14 @@ export async function updatePost(
         await tx
           .insert(postTagAssignments)
           .values(input.tagIds.map((tagId) => ({ postId: id, tagId })))
+      }
+    }
+    // CT-503: a file attached during an EDIT is claimed here too. The walk only reads the
+    // node, so a save that changed nothing about attachments is a no-op.
+    if (updateData.contentJson) {
+      const attachedFileIds = fileIdsInPostContent(updateData.contentJson)
+      if (attachedFileIds.length > 0) {
+        await linkFilesToPost(tx, attachedFileIds, id)
       }
     }
     return row

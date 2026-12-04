@@ -19,6 +19,7 @@ import { TitleInput } from '@/components/shared/title-input'
 import { AttachFileButton } from '@/components/shared/attach-file-button'
 import { toastError } from '@/lib/client/error-notice'
 import { usePostMediaUpload } from '@/lib/client/hooks/use-image-upload'
+import { usePostFileUpload } from '@/lib/client/hooks/use-post-file-upload'
 import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { JSONContent } from '@tiptap/react'
 import type { Board, PostTag, PostStatusEntity } from '@/lib/shared/db-types'
@@ -48,6 +49,8 @@ export function PostFormFields({
   videoEmbedsEnabled = true,
 }: PostFormFieldsProps) {
   const intl = useOptionalIntl()
+  // CT-503: this form is the admin edit surface, so it uploads with the dashboard identity.
+  const uploadPostFile = usePostFileUpload({ scope: 'dashboard' })
   // The live editor, so the paperclip row can insert into the same document.
   const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const selectedBoard = boards.find((b) => b.id === form.watch('boardId'))
@@ -209,6 +212,7 @@ export function PostFormFields({
                   }}
                   onImageUpload={richMediaEnabled ? uploadMedia : undefined}
                   onVideoUpload={richMediaEnabled ? uploadMedia : undefined}
+                  onFileUpload={richMediaEnabled ? uploadPostFile : undefined}
                   editorRef={contentEditorRef}
                 />
               </FormControl>

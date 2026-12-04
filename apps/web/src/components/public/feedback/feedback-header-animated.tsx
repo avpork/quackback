@@ -17,6 +17,7 @@ import {
   preloadRichTextEditor,
 } from '@/components/ui/lazy-rich-text-editor'
 import { usePortalMediaUpload } from '@/lib/client/hooks/use-image-upload'
+import { usePostFileUpload } from '@/lib/client/hooks/use-post-file-upload'
 import { useCreatePublicPost } from '@/lib/client/mutations/portal-posts'
 import { useAuthPopover } from '@/components/auth/auth-popover-context'
 import { useAuthBroadcast } from '@/lib/client/hooks/use-auth-broadcast'
@@ -139,6 +140,10 @@ export function FeedbackHeaderAnimated({
       ? { name: shownName(session.user.name, session.user.email), email: session.user.email }
       : user
   const { upload: uploadMedia } = usePortalMediaUpload()
+  // CT-503: a PDF attached here goes through the PORTAL upload route (/api/portal/files),
+  // because this composer runs under the visitor's own session - including an anonymous one,
+  // where that route applies the visitor rate limit and the blocked-person rules.
+  const uploadPostFile = usePostFileUpload({ scope: 'portal' })
   const uploadMediaWithSession = useCallback(
     async (file: File) => {
       if (!(await ensureAnonSession())) throw new Error('Could not create upload session')
@@ -519,6 +524,7 @@ export function FeedbackHeaderAnimated({
                   }}
                   onImageUpload={canUploadMedia ? uploadMediaWithSession : undefined}
                   onVideoUpload={canUploadMedia ? uploadMediaWithSession : undefined}
+                  onFileUpload={canUploadMedia ? uploadPostFile : undefined}
                   editorRef={contentEditorRef}
                 />
               </Suspense>
