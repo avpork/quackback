@@ -148,9 +148,16 @@ services:
       - quackback-network
 
   minio:
-    # The object store already holding this deployment's uploads. Published on
-    # all interfaces today, as above; the mapping matches live so `up -d` does
-    # not recreate it.
+    # The object store already holding this deployment's uploads.
+    #
+    # CT-503: PORTS ARE DELIBERATELY NOT PUBLISHED. They were (`9000:9000` and
+    # `9001:9001`, on all interfaces), which put the storage holding traders'
+    # private documents on the public internet: the bucket had an anonymous
+    # `download` policy, so anyone could list all 385 object names and fetch any
+    # file. Nothing needs those ports - the app reaches MinIO by service name over
+    # `quackback-network` (`S3_ENDPOINT=http://minio:9000`), and the console is an
+    # admin UI that has no business being reachable from outside. Publishing them
+    # again reopens the hole, so do not add them back.
     image: ${MINIO_IMAGE:-minio/minio:latest}
     container_name: quackback-minio
     restart: unless-stopped
@@ -158,9 +165,6 @@ services:
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER in .env}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD in .env}
-    ports:
-      - '9000:9000'
-      - '9001:9001'
     volumes:
       - minio_data:/data
     healthcheck:

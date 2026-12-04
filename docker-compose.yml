@@ -70,7 +70,21 @@ services:
       timeout: 5s
       retries: 5
 
-  # Creates the bucket and sets a public download policy on startup
+  # Creates the bucket. The bucket stays PRIVATE: files are served through the
+  # app's own /api/storage proxy (S3_PROXY), which authorises each request.
+  #
+  # CT-503: THIS SERVICE USED TO SET A PUBLIC POLICY, AND THAT WAS THE HOLE IN
+  # PRODUCTION. It ran `mc anonymous set download local/quackback`, which made every
+  # uploaded file - traders' screenshots, PDFs and videos - readable by anyone who
+  # knew the address, and the listing exposed all 385 original file names. A public
+  # policy must never be added back: if a file needs to be reachable, serve it
+  # through the app, not from the bucket.
+  #
+  # The credentials here stay `minioadmin` ON PURPOSE: this file is local
+  # development infrastructure (see the header), `bun run setup` copies
+  # `.env.example`, which does not define MINIO_ROOT_* , so requiring those
+  # variables would break `bun run dev`. Production is a different file
+  # (deploy/lite-invest/docker-compose.yml) and takes them from the server's .env.
   minio-init:
     image: ${SILO_CLIENT_IMAGE:-pgsty/mc:RELEASE.2026-09-16T00-00-00Z@sha256:cfc83108c3abb371f8fb84d99c1fdc88f8c237e022409b0081fb7c0a3be634dd}
     container_name: quackback-minio-init
@@ -81,7 +95,6 @@ services:
       /bin/sh -c "
       mc alias set local http://minio:9000 minioadmin minioadmin;
       mc mb local/quackback --ignore-existing;
-      mc anonymous set download local/quackback;
       exit 0;
       "
     restart: 'no'
