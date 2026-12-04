@@ -16,8 +16,7 @@ import {
   RichTextEditorPlaceholder,
   preloadRichTextEditor,
 } from '@/components/ui/lazy-rich-text-editor'
-import { usePortalMediaUpload } from '@/lib/client/hooks/use-image-upload'
-import { usePostFileUpload } from '@/lib/client/hooks/use-post-file-upload'
+import { usePortalMediaUpload, usePostFileUpload } from '@/lib/client/hooks/use-image-upload'
 import { useCreatePublicPost } from '@/lib/client/mutations/portal-posts'
 import { useAuthPopover } from '@/components/auth/auth-popover-context'
 import { useAuthBroadcast } from '@/lib/client/hooks/use-auth-broadcast'

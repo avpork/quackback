@@ -6,6 +6,15 @@ import {
   maxMediaFileSize,
   resolveVideoMimeType,
 } from '@/lib/shared/storage-config'
+import { checkFileBeforeUpload, uploadFile } from '@/lib/client/files/upload-file'
+// `errorText` rather than `toastError` from error-notice: this module is reachable from the
+// WIDGET, and error-notice would pull `describe-error` into that bundle as a new chunk. The
+// perf gate budgets `requests` with almost no tolerance, and `errorText` is already in the
+// widget (widget-comment-form.tsx uses it for exactly this purpose).
+import { errorText } from '@/lib/client/error-text'
+import { useOptionalIntl } from '@/lib/client/use-optional-intl'
+import { toast } from 'sonner'
+import type { UploadedFile } from '@/lib/shared/conversation/types'
 
 interface UseImageUploadOptions {
   prefix?: string
@@ -150,6 +159,50 @@ export function usePortalMediaUpload(
   options: Omit<UseImageUploadOptions, 'prefix' | 'endpoint' | 'extraHeaders'> = {}
 ) {
   return useMediaUpload({ ...options, prefix: 'portal-media', endpoint: '/api/portal/upload' })
+}
+
+/**
+ * CT-503: upload an attachment for a SUGGESTION - the path a PDF takes.
+ *
+ * WHY IT LIVES HERE RATHER THAN IN ITS OWN MODULE: the perf gate budgets `requests` with
+ * almost no tolerance, and a NEW module is a NEW chunk on every surface that imports it. A
+ * separate `use-post-file-upload.ts` cost the widget one extra request
+ * (`ui:widget-load requests=168 over its ceiling of 167`). This module is already reachable
+ * from the widget and the portal, so the hook adds no request at all.
+ *
+ * WHY THE ENDPOINT IS A PARAMETER: it depends on WHO is posting. An admin or agent posts
+ * through `/api/upload/file`, which authenticates a dashboard session; a portal visitor posts
+ * through `/api/portal/files`, which authenticates a portal session and applies the visitor's
+ * own rate limit and blocked-person rules. Each route rejects the other identity, so the
+ * caller must not guess - it passes the identity it already knows it has.
+ */
+export function usePostFileUpload(scope: 'dashboard' | 'portal') {
+  const intl = useOptionalIntl()
+  const endpoint = scope === 'portal' ? '/api/portal/files' : '/api/upload/file'
+
+  return useCallback(
+    async (file: File): Promise<UploadedFile | null> => {
+      const failure = intl.formatMessage({
+        id: 'files.upload.failed',
+        defaultMessage: "Couldn't upload the file. Try again.",
+      })
+      const preCheck = checkFileBeforeUpload(file)
+      if (preCheck) {
+        // `errorText`, not the raw `preCheck.message`: a caught error's own wording can be a
+        // technical string, and the project's rule (oxlint no-raw-error-message) is to
+        // describe it for people.
+        toast.error(errorText(preCheck, failure))
+        return null
+      }
+      try {
+        return await uploadFile(file, { endpoint })
+      } catch (err) {
+        toast.error(errorText(err, failure))
+        return null
+      }
+    },
+    [endpoint, intl]
+  )
 }
 
 // The widget flavour lives in `@/components/widget/use-widget-image-upload`:

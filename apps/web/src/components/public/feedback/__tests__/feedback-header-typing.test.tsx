@@ -46,6 +46,8 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/lib/client/hooks/use-image-upload', () => ({
   usePortalMediaUpload: () => ({ upload: vi.fn() }),
+  // CT-503: the attached-file uploader; the editor calls it for a non-image, non-video file.
+  usePostFileUpload: () => vi.fn().mockResolvedValue(null),
 }))
 vi.mock('@/lib/client/mutations/portal-posts', () => ({
   useCreatePublicPost: () => ({ mutateAsync: createPost, isPending: false }),
@@ -219,9 +221,9 @@ describe('feedback header title', () => {
 
     expect(editor.renders).toBe(0)
     expect(boardPicker.renders).toBe(0)
-    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Short suggestion name' }).value).toBe(
-      'Dark mode'
-    )
+    expect(
+      screen.getByRole<HTMLInputElement>('textbox', { name: 'Short suggestion name' }).value
+    ).toBe('Dark mode')
   })
 
   it('hands the similar-posts search every keystroke of the title', async () => {
