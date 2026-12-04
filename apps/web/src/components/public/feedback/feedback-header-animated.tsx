@@ -16,7 +16,7 @@ import {
   RichTextEditorPlaceholder,
   preloadRichTextEditor,
 } from '@/components/ui/lazy-rich-text-editor'
-import { usePortalMediaUpload, usePostFileUpload } from '@/lib/client/hooks/use-image-upload'
+import { usePortalMediaUpload } from '@/lib/client/hooks/use-image-upload'
 import { useCreatePublicPost } from '@/lib/client/mutations/portal-posts'
 import { useAuthPopover } from '@/components/auth/auth-popover-context'
 import { useAuthBroadcast } from '@/lib/client/hooks/use-auth-broadcast'
@@ -31,7 +31,7 @@ import { removeViewerScopedPortalQueries } from '@/lib/client/queries/portal'
 import { resolveSubmitState } from '@/components/public/feedback/submit-permission'
 import { PUBLIC_FEEDBACK_EDITOR_FEATURES } from '@/components/public/feedback/feedback-editor-features'
 import type { EditorDocument, RichTextEditorHandle } from '@/components/ui/rich-text-editor'
-import { AttachFileButton } from '@/components/shared/attach-file-button'
+import { AttachFileButton, usePostFileUpload } from '@/components/shared/attach-file-button'
 import { useSessionContext } from '@/lib/client/hooks/use-root-context'
 import { shownName } from '@/lib/shared/greeting-name'
 import {
@@ -142,7 +142,9 @@ export function FeedbackHeaderAnimated({
   // CT-503: a PDF attached here goes through the PORTAL upload route (/api/portal/files),
   // because this composer runs under the visitor's own session - including an anonymous one,
   // where that route applies the visitor rate limit and the blocked-person rules.
-  const uploadPostFile = usePostFileUpload({ scope: 'portal' })
+  const uploadPostFile = usePostFileUpload('/api/portal/files')
+  // CT-503: attach failures surface through the composer's existing sonner toast; the size
+  // and type checks already ran before the upload, so there is no raw error text to show.
   const uploadMediaWithSession = useCallback(
     async (file: File) => {
       if (!(await ensureAnonSession())) throw new Error('Could not create upload session')

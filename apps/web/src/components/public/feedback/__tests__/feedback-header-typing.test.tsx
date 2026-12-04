@@ -46,8 +46,6 @@ vi.mock('@tanstack/react-router', () => ({
 }))
 vi.mock('@/lib/client/hooks/use-image-upload', () => ({
   usePortalMediaUpload: () => ({ upload: vi.fn() }),
-  // CT-503: the attached-file uploader; the editor calls it for a non-image, non-video file.
-  usePostFileUpload: () => vi.fn().mockResolvedValue(null),
 }))
 vi.mock('@/lib/client/mutations/portal-posts', () => ({
   useCreatePublicPost: () => ({ mutateAsync: createPost, isPending: false }),

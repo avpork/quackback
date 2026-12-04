@@ -5356,7 +5356,7 @@
   "admin.feedback.postForm.detailsLabel": "Detailed description",
   "admin.feedback.postForm.detailsPlaceholderHint": "Describe what exactly you propose to change and why. Attach files if needed.",
   "common.attachFile": "Attach file",
-  "admin.feedback.postForm.attachUnsupported": "This file type cannot be added here",
+  "admin.feedback.postForm.attachUnsupported": "Couldn't attach the file. Try again.",
   "admin.feedback.postForm.detailsPlaceholder": "Add more details… Type / for commands",
   "admin.feedback.postModal.saveChanges": "Save changes",
   "admin.feedback.postModal.deleteDescription": "This will delete “{title}” from the portal. You can restore it within 30 days, after which it will be permanently deleted.",

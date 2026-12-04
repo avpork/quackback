@@ -24,8 +24,6 @@ vi.mock('@/lib/client/hooks/use-similar-posts', () => ({
 }))
 vi.mock('@/lib/client/hooks/use-image-upload', () => ({
   usePostMediaUpload: () => ({ upload: vi.fn() }),
-  // CT-503: the attached-file uploader; the editor calls it for a non-image, non-video file.
-  usePostFileUpload: () => vi.fn().mockResolvedValue(null),
 }))
 vi.mock('@/components/ui/lazy-rich-text-editor', () => ({ LazyRichTextEditor: () => null }))
 vi.mock('@/components/shared/author-selector', () => ({ AuthorSelector: () => null }))

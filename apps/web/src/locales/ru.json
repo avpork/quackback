@@ -5356,7 +5356,7 @@
   "admin.feedback.postForm.detailsLabel": "Подробное описание",
   "admin.feedback.postForm.detailsPlaceholderHint": "Опишите, что именно вы предлагаете изменить и почему. При необходимости приложите файлы.",
   "common.attachFile": "Прикрепить файл",
-  "admin.feedback.postForm.attachUnsupported": "Этот тип файла нельзя добавить сюда",
+  "admin.feedback.postForm.attachUnsupported": "Не удалось прикрепить файл. Попробуйте ещё раз.",
   "admin.feedback.postForm.detailsPlaceholder": "Добавьте подробностей… Введите / для команд",
   "admin.feedback.postModal.saveChanges": "Сохранить изменения",
   "admin.feedback.postModal.deleteDescription": "Предложение «{title}» будет удалено с портала. Восстановить его можно в течение 30 дней, после чего оно будет удалено навсегда.",

@@ -7,7 +7,7 @@ import { createPostSchema } from '@/lib/shared/schemas/posts'
 import { useCreatePost } from '@/lib/client/mutations/posts'
 import type { CreatePostInput } from '@/lib/shared/types'
 import { useSimilarPosts } from '@/lib/client/hooks/use-similar-posts'
-import { usePostMediaUpload, usePostFileUpload } from '@/lib/client/hooks/use-image-upload'
+import { usePostMediaUpload } from '@/lib/client/hooks/use-image-upload'
 import { DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { FolderIcon, TagIcon, UserIcon } from '@heroicons/react/24/outline'
 import { LazyRichTextEditor } from '@/components/ui/lazy-rich-text-editor'
@@ -28,7 +28,7 @@ import { Badge } from '@/components/ui/badge'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormError } from '@/components/shared/form-error'
 import { TitleInput } from '@/components/shared/title-input'
-import { AttachFileButton } from '@/components/shared/attach-file-button'
+import { AttachFileButton, usePostFileUpload } from '@/components/shared/attach-file-button'
 import { toastError } from '@/lib/client/error-notice'
 import { AuthorSelector, type NewAuthor } from '@/components/shared/author-selector'
 import { useCreatePortalUser, useUpdatePortalUser } from '@/lib/client/mutations'
@@ -71,7 +71,8 @@ export function CreatePostDialogContent({
   const { upload: uploadMedia } = usePostMediaUpload()
   // CT-503: a PDF attached here goes through the dashboard upload route (/api/upload/file),
   // because this dialog runs under an admin session.
-  const uploadPostFile = usePostFileUpload({ scope: 'dashboard' })
+  const uploadPostFile = usePostFileUpload('/api/upload/file')
+  // CT-503: attach failures are reported through 	oastError, which this dialog already uses.
   // The live editor, so the paperclip row can insert into the same document.
   const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const [authorPrincipalId, setAuthorPrincipalId] = useState(currentUser.principalId)
@@ -285,7 +286,7 @@ export function CreatePostDialogContent({
                                 new Error('unsupported'),
                                 intl.formatMessage({
                                   id: 'admin.feedback.postForm.attachUnsupported',
-                                  defaultMessage: 'This file type cannot be added here',
+                                  defaultMessage: "Couldn't attach the file. Try again.",
                                 })
                               )
                             }

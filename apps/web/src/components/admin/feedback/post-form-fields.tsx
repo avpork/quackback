@@ -16,9 +16,9 @@ import {
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { FormError } from '@/components/shared/form-error'
 import { TitleInput } from '@/components/shared/title-input'
-import { AttachFileButton } from '@/components/shared/attach-file-button'
+import { AttachFileButton, usePostFileUpload } from '@/components/shared/attach-file-button'
 import { toastError } from '@/lib/client/error-notice'
-import { usePostMediaUpload, usePostFileUpload } from '@/lib/client/hooks/use-image-upload'
+import { usePostMediaUpload } from '@/lib/client/hooks/use-image-upload'
 import { useOptionalIntl } from '@/components/ui/use-optional-intl'
 import type { JSONContent } from '@tiptap/react'
 import type { Board, PostTag, PostStatusEntity } from '@/lib/shared/db-types'
@@ -49,7 +49,8 @@ export function PostFormFields({
 }: PostFormFieldsProps) {
   const intl = useOptionalIntl()
   // CT-503: this form is the admin edit surface, so it uploads with the dashboard identity.
-  const uploadPostFile = usePostFileUpload({ scope: 'dashboard' })
+  const uploadPostFile = usePostFileUpload('/api/upload/file')
+  // CT-503: attach failures are reported through 	oastError, which this dialog already uses.
   // The live editor, so the paperclip row can insert into the same document.
   const contentEditorRef = useRef<RichTextEditorHandle | null>(null)
   const selectedBoard = boards.find((b) => b.id === form.watch('boardId'))
@@ -225,7 +226,7 @@ export function PostFormFields({
                           new Error('unsupported'),
                           intl.formatMessage({
                             id: 'admin.feedback.postForm.attachUnsupported',
-                            defaultMessage: 'This file type cannot be added here',
+                            defaultMessage: "Couldn't attach the file. Try again.",
                           })
                         )
                       }

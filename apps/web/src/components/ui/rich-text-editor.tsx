@@ -1713,7 +1713,15 @@ function RichTextEditorBase({
         if (!onFileUpload) return false
         const live = editor && !editor.isDestroyed ? editor : null
         if (!live) return false
-        const uploaded = await onFileUpload(file)
+        let uploaded: UploadedFile | null = null
+        try {
+          uploaded = await onFileUpload(file)
+        } catch (err) {
+          // The upload helpers REJECT on failure (and already surfaced a message on the
+          // caller's own surface). Catching here keeps that rejection from becoming an
+          // unhandled promise rejection, and the node is simply not inserted.
+          return false
+        }
         if (!uploaded || live.isDestroyed) return false
         // The file's identity comes from the SERVER's response, never from the File object:
         // only the server knows the id the document must carry for the read-time token rewrite
