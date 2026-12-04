@@ -398,6 +398,9 @@ describe('replayGateVerdict', () => {
       '0321_live_taxonomy_unique',
       '0322_session_two_factor_pending',
       '0323_clear_legacy_header_settings',
+      // CT-503: additive only - a nullable column and two indexes, no destructive DDL, so
+      // nothing here needs an operator replay.
+      '0324_files_post_id',
     ])
     const verdict = replayGateVerdict(before, verdictsFor(replaySetFor(before)), false)
     expect(verdict.ok).toBe(false)
