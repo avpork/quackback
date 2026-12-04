@@ -23,7 +23,39 @@ import { ReactNodeViewRenderer, NodeViewWrapper } from '@tiptap/react'
 // `useOptionalIntl`, not `useIntl`: the editor mounts in contexts without an IntlProvider
 // (unit tests, some shells), and `uploaded-video-node.tsx` follows the same rule.
 import { useOptionalIntl } from '@/components/ui/use-optional-intl'
-import { badgeLabel } from '@/lib/shared/files/file-types'
+
+/**
+ * The badge text for a file, derived from its NAME and the family the server recorded.
+ *
+ * WHY NOT `badgeLabel` FROM `lib/shared/files/file-types`: that module is 13.6 KB and carries
+ * the whole file-type registry. This node is registered in EVERY editor, so importing it put
+ * `file-types` into the WIDGET bundle and failed the perf gate
+ * (`ui:widget-load jsKB=763 over its ceiling of 747.9`, plus one extra request on three
+ * journeys). A badge is four letters; the registry is not worth a request on the public
+ * widget. `FAMILY_BADGE` mirrors the same labels `file-types.ts` uses, so a file reads the
+ * same here as on the conversation surfaces.
+ */
+const FAMILY_BADGE: Record<string, string> = {
+  image: 'IMG',
+  video: 'VID',
+  audio: 'AUD',
+  pdf: 'PDF',
+  document: 'DOC',
+  spreadsheet: 'XLS',
+  presentation: 'PPT',
+  csv: 'CSV',
+  text: 'TXT',
+  code: 'CODE',
+  archive: 'ZIP',
+  other: 'FILE',
+}
+
+function badgeForFile(name: string, family: string): string {
+  const dot = name.lastIndexOf('.')
+  const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+  if (ext && ext.length <= 4 && /^[a-z0-9]+$/.test(ext)) return ext.toUpperCase()
+  return FAMILY_BADGE[family] ?? FAMILY_BADGE.other!
+}
 
 /** What a stored attachment node carries. Kept flat: TipTap attrs must be JSON scalars. */
 export interface FileAttachmentAttrs {
@@ -47,7 +79,7 @@ function FileAttachmentView({ node }: { node: { attrs: FileAttachmentAttrs } }) 
   const intl = useOptionalIntl()
   const attrs = node.attrs as FileAttachmentAttrs
   const src = typeof attrs.src === 'string' ? attrs.src : ''
-  const label = badgeLabel(attrs.name ?? '', (attrs.family ?? 'other') as never)
+  const label = badgeForFile(attrs.name ?? '', attrs.family ?? 'other')
 
   return (
     <NodeViewWrapper className="not-prose my-4">
