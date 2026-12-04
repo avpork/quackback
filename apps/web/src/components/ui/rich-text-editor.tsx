@@ -1716,10 +1716,10 @@ function RichTextEditorBase({
         let uploaded: UploadedFile | null = null
         try {
           uploaded = await onFileUpload(file)
-        } catch (err) {
-          // The upload helpers REJECT on failure (and already surfaced a message on the
-          // caller's own surface). Catching here keeps that rejection from becoming an
-          // unhandled promise rejection, and the node is simply not inserted.
+        } catch {
+          // The upload helper reports its own failure on the caller's surface; catching here
+          // only keeps the rejection from becoming an unhandled promise rejection, and the
+          // node is simply not inserted.
           return false
         }
         if (!uploaded || live.isDestroyed) return false

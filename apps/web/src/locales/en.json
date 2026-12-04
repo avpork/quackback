@@ -179,8 +179,6 @@
   "files.family.archive": "Archive",
   "files.family.other": "File",
   "files.card.open": "Open {name}",
-  "files.upload.failed": "Couldn't upload the file. Try again.",
-  "files.card.attachHint": "Attached file. Click to open.",
   "files.card.openWithMeta": "Open {name}, {detail}",
   "files.card.download": "Download {name}",
   "files.tray.remove": "Remove {name}",
