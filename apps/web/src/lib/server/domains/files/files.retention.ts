@@ -13,6 +13,13 @@
  *    attachment), so it is removed only when no remaining message's
  *    attachments name it.
  *
+ *    CT-503: a file attached to a SUGGESTION is linked by `post_id` instead, so
+ *    the orphaned phase requires BOTH `message_id` and `post_id` to be null.
+ *    Without that, a PDF attached to a suggestion - which has `attached_at` set
+ *    and `message_id` null by design - would have been swept as an orphan.
+ *    Deleting the post clears `post_id` through its own foreign key, after which
+ *    the file does qualify, which is the intended lifecycle.
+ *
  * A send can link a file at any moment, so each file is CLAIMED before any
  * object goes: one UPDATE sets `deleted_at` only while the row still
  * qualifies, and a file a send linked first is left alone. From the claim on,
@@ -69,11 +76,19 @@ export interface FileRetentionResult {
 
 type Phase = 'unsent' | 'orphaned'
 
-/** What makes a file removable in a phase: unsent past the grace period, or orphaned. */
+/**
+ * What makes a file removable in a phase: unsent past the grace period, or orphaned.
+ *
+ * CT-503: the orphaned phase now requires BOTH links to be absent. A file attached to a
+ * suggestion sets `post_id` and leaves `message_id` null, which the previous condition read as
+ * "orphaned" - so a PDF attached to a suggestion would have been deleted by the next sweep.
+ * `post_id` is cleared by its own `ON DELETE set null` when a post is deleted, so a file whose
+ * post is gone still becomes orphaned here, which is the behaviour we want.
+ */
 function qualifies(phase: Phase, unsentBefore: Date): SQL | undefined {
   return phase === 'unsent'
     ? and(isNull(files.attachedAt), lt(files.createdAt, unsentBefore))
-    : and(isNotNull(files.attachedAt), isNull(files.messageId))
+    : and(isNotNull(files.attachedAt), isNull(files.messageId), isNull(files.postId))
 }
 
 function isPipelineKey(key: string | undefined | null): key is string {

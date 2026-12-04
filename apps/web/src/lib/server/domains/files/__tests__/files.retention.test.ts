@@ -5,7 +5,15 @@
  */
 import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest'
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
-import { conversationMessages, conversations, eq, files, principal } from '@/lib/server/db'
+import {
+  conversationMessages,
+  conversations,
+  eq,
+  files,
+  principal,
+  posts,
+  boards,
+} from '@/lib/server/db'
 import type { ConversationAttachment, FilePreviewMeta } from '@/lib/server/db'
 import type { FileId, PrincipalId } from '@quackback/ids'
 
@@ -81,6 +89,30 @@ async function newConversation() {
     .values({ visitorPrincipalId: p!.id as PrincipalId, channel: 'messenger' })
     .returning()
   return { conversationId: conversation!.id, principalId: p!.id as PrincipalId }
+}
+
+/**
+ * CT-503: a suggestion to attach a file to. Only the columns the file's foreign key needs.
+ */
+async function insertPost() {
+  const [p] = await testDb
+    .insert(principal)
+    .values({ role: 'user', type: 'anonymous', createdAt: new Date() })
+    .returning()
+  const [board] = await testDb
+    .insert(boards)
+    .values({ name: 'Board', slug: `board-${Date.now()}-${seq}`, createdAt: new Date() })
+    .returning()
+  const [post] = await testDb
+    .insert(posts)
+    .values({
+      boardId: board!.id,
+      principalId: p!.id as PrincipalId,
+      title: 'A suggestion',
+      content: 'x',
+    })
+    .returning()
+  return post!
 }
 
 async function insertMessage(attachments: ConversationAttachment[] | null) {
@@ -164,6 +196,38 @@ describe.skipIf(!fixture.available)('file retention sweep (real DB, rolled back)
 
       expect((await fileRow(row.id)).deletedAt).toBeNull()
       expect(deleted).toEqual([])
+    })
+
+    // CT-503: a file attached to a SUGGESTION has `attached_at` set and `message_id` null,
+    // which the orphan phase alone would have read as removable. This is the regression the
+    // post_id column exists to prevent.
+    it('leaves a file attached to a suggestion alone, however old it is', async () => {
+      const post = await insertPost()
+      const row = await insertFile({
+        createdAt: ago(400 * 24 * HOUR),
+        postId: post.id,
+        attachedAt: ago(400 * 24 * HOUR),
+      })
+
+      const result = await sweepFileRetention({ now: NOW })
+
+      expect((await fileRow(row.id)).deletedAt).toBeNull()
+      expect(deleted).toEqual([])
+      expect(result).toMatchObject({ removed: 0 })
+    })
+
+    it('still removes a post attachment once its post is deleted (post_id cleared)', async () => {
+      const post = await insertPost()
+      const row = await insertFile({ postId: post.id, attachedAt: ago(10 * 24 * HOUR) })
+
+      // Deleting the post is what clears `post_id`, through the column's own foreign key.
+      await testDb.delete(posts).where(eq(posts.id, post.id))
+
+      const result = await sweepFileRetention({ now: NOW })
+
+      expect((await fileRow(row.id)).deletedAt).toEqual(NOW)
+      expect(deleted).toEqual([row.storageKey])
+      expect(result).toMatchObject({ removed: 1 })
     })
   })
 
