@@ -12,7 +12,9 @@ import { toolDefinition } from '@tanstack/ai'
 import { eq } from 'drizzle-orm'
 import { db as defaultDb, connectors, type CachedConnectorTool } from '@/lib/server/db'
 import type { Executor } from '@/lib/server/domains/principals/principal.factory'
+import type { PrincipalId } from '@quackback/ids'
 import type { AssistantAgentKind as AgentKind } from '@/lib/shared/assistant/config'
+import type { OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js'
 import {
   connectorInitials,
   connectorToolName,
@@ -36,6 +38,52 @@ export const connectorToolOutputSchema = z.object({
   data: z.string(),
   note: z.string().optional(),
 })
+
+/**
+ * Which credential a turn runs with, and where its refreshed tokens must be written back.
+ *
+ * EXTRACTED SO IT CAN BE TESTED, because this choice IS the feature: the remote server answers
+ * about whoever the bearer token names, so picking the wrong one shows a person somebody else's
+ * account. The order is deliberate and both halves matter:
+ *
+ *   - the asking person's own authorization wins whenever they have one;
+ *   - the connector's workspace grant is the fallback, for a server that is not per-person and for
+ *     a connector nobody has authorized yet. Without that fallback this feature would have broken
+ *     every existing connector.
+ *
+ * `authProvider` travels with the token rather than being rebuilt by the caller, so a mid-call
+ * refresh cannot write a person's new token onto the connector's row, or the reverse.
+ */
+export async function resolveConnectorAuth(input: {
+  row: ConnectorRow
+  askingPrincipalId: PrincipalId | null
+}): Promise<{ token: string | null; authProvider: OAuthClientProvider | undefined }> {
+  const { row, askingPrincipalId } = input
+  if (row.authMode !== 'oauth') {
+    return { token: await getValidConnectorAccessToken(row), authProvider: undefined }
+  }
+
+  const { createConnectorUserOAuthProvider, getValidUserAccessToken } =
+    await import('./connector-user-tokens.oauth')
+  const { decryptUserSecrets, getUserTokenRow } = await import('./connector-user-tokens.service')
+  const { createConnectorOAuthProvider } = await import('./oauth-provider')
+
+  const personalRow = askingPrincipalId ? await getUserTokenRow(row.id, askingPrincipalId) : null
+  if (personalRow && askingPrincipalId) {
+    return {
+      token: await getValidUserAccessToken(row, askingPrincipalId),
+      authProvider: createConnectorUserOAuthProvider(
+        row,
+        askingPrincipalId,
+        decryptUserSecrets(personalRow.secrets)
+      ),
+    }
+  }
+  return {
+    token: await getValidConnectorAccessToken(row),
+    authProvider: createConnectorOAuthProvider(row),
+  }
+}
 
 export function jsonSchemaToZod(schema: Record<string, unknown> | undefined): z.ZodTypeAny {
   if (!schema || typeof schema !== 'object') return z.record(z.string(), z.unknown())
@@ -112,37 +160,12 @@ export function buildConnectorToolSpec(
     approvalPolicy: policy,
     definition,
     execute: async (args: unknown, ctx: AssistantToolContext) => {
-      const { ConnectorOAuthRedirect, createConnectorOAuthProvider } =
-        await import('./oauth-provider')
-      const { createConnectorUserOAuthProvider, getValidUserAccessToken } =
-        await import('./connector-user-tokens.oauth')
-      const { decryptUserSecrets, getUserTokenRow } =
-        await import('./connector-user-tokens.service')
+      const { ConnectorOAuthRedirect } = await import('./oauth-provider')
       // WHOSE token to use. The remote server answers about the asking person and reads whose
       // account from the bearer token (`get_balance` takes no arguments at all), so the asking
-      // person's own authorization must win whenever they have one. The connector's workspace
-      // token is the fallback for a server that is not per-person, and for a connector nobody
-      // has authorized yet - without it, this change would break every existing connector.
+      // person's own authorization must win whenever they have one. See `resolveConnectorAuth`.
       const askingPrincipalId = ctx.customerPrincipalId ?? ctx.actor?.principalId ?? null
-      const personalRow =
-        askingPrincipalId && row.authMode === 'oauth'
-          ? await getUserTokenRow(row.id, askingPrincipalId)
-          : null
-      const token = personalRow
-        ? await getValidUserAccessToken(row, askingPrincipalId!)
-        : await getValidConnectorAccessToken(row)
-      // The provider matters only when the SDK has to refresh or step up mid-call, and it must
-      // write back to the SAME place the token came from: the person's row, or the connector's.
-      const authProvider =
-        row.authMode !== 'oauth'
-          ? undefined
-          : personalRow && askingPrincipalId
-            ? createConnectorUserOAuthProvider(
-                row,
-                askingPrincipalId,
-                decryptUserSecrets(personalRow.secrets)
-              )
-            : createConnectorOAuthProvider(row)
+      const { token, authProvider } = await resolveConnectorAuth({ row, askingPrincipalId })
       try {
         let session = ctx.mcpConnectorSessions?.get(row.id)
         const owned = !session

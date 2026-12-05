@@ -1,0 +1,179 @@
+/**
+ * WHOSE token a trader's turn runs with.
+ *
+ * This is the feature. The remote MCP server answers about the person the bearer token names -
+ * its `get_balance` takes no arguments at all - so choosing the wrong credential shows one trader
+ * another trader's account. A live end-to-end run cannot prove the choice (it needs a model, a real
+ * server and a real account), but the choice itself is a pure decision over two rows, and that is
+ * what these tests pin down.
+ *
+ * The fallback is tested as carefully as the happy path: every connector that exists today was
+ * authorized before per-person tokens were possible, and breaking them would have been the easy
+ * mistake.
+ */
+process.env.SECRET_KEY ||= 'test-secret-key-for-per-user-tokens-abcdefgh'
+
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
+import { connectors } from '@/lib/server/db'
+import { createId, type PrincipalId } from '@quackback/ids'
+import { encrypt } from '@/lib/server/encryption'
+import { CONNECTOR_SECRETS_PURPOSE, type ConnectorRow } from '../connectors.service'
+import { CONNECTOR_USER_SECRETS_PURPOSE } from '../connector-user-tokens.service'
+import { connectorUserTokens } from '@/lib/server/db'
+
+vi.mock('@/lib/server/db', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/db')>()),
+  db: (await import('@/lib/server/__tests__/db-test-fixture')).testDb,
+}))
+
+vi.mock('@/lib/server/config', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/server/config')>()
+  return {
+    ...actual,
+    config: new Proxy(
+      {},
+      {
+        get: (_t, prop) =>
+          prop === 'secretKey'
+            ? 'test-secret-key-for-per-user-tokens-abcdefgh'
+            : (actual.config as unknown as Record<string | symbol, unknown>)[prop],
+      }
+    ),
+  }
+})
+
+// The outbound call is not what is under test; the credential selection is.
+vi.mock('../mcp-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../mcp-client')>()
+  return { ...actual, openConnectorSession: vi.fn() }
+})
+
+import { resolveConnectorAuth } from '../connector-tools'
+import { openConnectorSession } from '../mcp-client'
+
+const fixture = await createDbTestFixture({
+  probe: async (db) => {
+    await db.select({ id: connectors.id }).from(connectors).limit(0)
+  },
+})
+
+const WORKSPACE_TOKEN = 'workspace-level-token'
+const PERSONAL_TOKEN = 'this-persons-own-token'
+
+function connectorRow(overrides: Partial<ConnectorRow> = {}): ConnectorRow {
+  return {
+    id: createId('connector'),
+    name: 'Cassandra AI',
+    slug: 'cassandra-ai',
+    url: 'https://ai.example.test/mcp',
+    authMode: 'oauth',
+    secrets: encrypt(
+      JSON.stringify({ oauth: { accessToken: WORKSPACE_TOKEN } }),
+      CONNECTOR_SECRETS_PURPOSE
+    ),
+    status: 'connected',
+    tools: [],
+    toolPolicies: { groupDefaults: { read: 'always', write: 'approval' }, tools: {} },
+    assignments: { agent: true, copilot: true },
+    enabled: true,
+    lastSyncedAt: null,
+    lastCallAt: null,
+    lastError: null,
+    lastErrorAt: null,
+    errorCount: 0,
+    createdByPrincipalId: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...overrides,
+  }
+}
+
+describe.skipIf(!fixture.available)('resolveConnectorAuth', () => {
+  beforeEach(fixture.begin)
+  afterEach(fixture.rollback)
+  afterAll(fixture.close)
+
+  it("uses the asking person's own token when they have authorized", async () => {
+    const row = connectorRow()
+    await testDb.insert(connectors).values(row)
+    const principalId = createId('principal') as PrincipalId
+    await testDb.insert(connectorUserTokens).values({
+      connectorId: row.id,
+      principalId,
+      secrets: encrypt(
+        JSON.stringify({ accessToken: PERSONAL_TOKEN }),
+        CONNECTOR_USER_SECRETS_PURPOSE
+      ),
+    })
+
+    const { token } = await resolveConnectorAuth({ row, askingPrincipalId: principalId })
+    expect(token).toBe(PERSONAL_TOKEN)
+  })
+
+  /**
+   * The case that protects every existing deployment: a connector authorized before per-person
+   * tokens existed, consulted by someone who has not authorized. It must keep working exactly as it
+   * did, on the workspace grant.
+   */
+  it('falls back to the connector token when the person has not authorized', async () => {
+    const row = connectorRow()
+    await testDb.insert(connectors).values(row)
+    const stranger = createId('principal') as PrincipalId
+
+    const { token } = await resolveConnectorAuth({ row, askingPrincipalId: stranger })
+    expect(token).toBe(WORKSPACE_TOKEN)
+  })
+
+  it('falls back to the connector token when there is no asking person at all', async () => {
+    const row = connectorRow()
+    await testDb.insert(connectors).values(row)
+
+    const { token } = await resolveConnectorAuth({ row, askingPrincipalId: null })
+    expect(token).toBe(WORKSPACE_TOKEN)
+  })
+
+  /**
+   * Two people, one connector: each must get their own. This is the property the whole change
+   * exists for, and it fails loudly if the token is ever cached per connector rather than per pair.
+   */
+  it('gives two different people two different tokens', async () => {
+    const row = connectorRow()
+    await testDb.insert(connectors).values(row)
+    const alice = createId('principal') as PrincipalId
+    const bob = createId('principal') as PrincipalId
+    await testDb.insert(connectorUserTokens).values([
+      {
+        connectorId: row.id,
+        principalId: alice,
+        secrets: encrypt(
+          JSON.stringify({ accessToken: 'alice-token' }),
+          CONNECTOR_USER_SECRETS_PURPOSE
+        ),
+      },
+      {
+        connectorId: row.id,
+        principalId: bob,
+        secrets: encrypt(
+          JSON.stringify({ accessToken: 'bob-token' }),
+          CONNECTOR_USER_SECRETS_PURPOSE
+        ),
+      },
+    ])
+
+    const within = await resolveConnectorAuth({ row, askingPrincipalId: alice })
+    const second = await resolveConnectorAuth({ row, askingPrincipalId: bob })
+    expect(within.token).toBe('alice-token')
+    expect(second.token).toBe('bob-token')
+  })
+
+  it('attaches no OAuth provider to a connector that needs no credentials', async () => {
+    const row = connectorRow({ authMode: 'none', secrets: null })
+    await testDb.insert(connectors).values(row)
+
+    const { token, authProvider } = await resolveConnectorAuth({ row, askingPrincipalId: null })
+    expect(token).toBeNull()
+    expect(authProvider).toBeUndefined()
+    expect(openConnectorSession).not.toHaveBeenCalled()
+  })
+})
