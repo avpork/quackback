@@ -3,7 +3,11 @@
  * (encrypted, purpose connector-secrets). Refresh uses a 5-minute buffer and
  * flips the row to "needs attention" when it fails.
  */
-import { auth, type OAuthClientProvider } from '@modelcontextprotocol/sdk/client/auth.js'
+import {
+  auth,
+  discoverOAuthServerInfo,
+  type OAuthClientProvider,
+} from '@modelcontextprotocol/sdk/client/auth.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import type {
   OAuthClientInformationMixed,
@@ -129,6 +133,13 @@ export function createConnectorOAuthProvider(
       if (typeof tokens.expires_in === 'number') {
         oauth.expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString()
       }
+      // Recorded HERE, at the one moment the grant is fresh, because a later refresh needs it and
+      // the SDK does not hand it to the provider. Otherwise every connector would expire for good
+      // an hour after being connected.
+      if (!oauth.tokenEndpoint) {
+        const endpoint = await resolveTokenEndpoint(row.url)
+        if (endpoint) oauth.tokenEndpoint = endpoint
+      }
       await persist()
     },
     async redirectToAuthorization(authorizationUrl) {
@@ -162,6 +173,30 @@ export function createConnectorOAuthProvider(
   }
 }
 
+/**
+ * The server's token endpoint, read from its own OAuth metadata.
+ *
+ * WHY THIS IS NEEDED AT ALL. The SDK's `auth()` runs the authorization-code exchange, but it
+ * never tells the provider where the token endpoint was: `saveTokens` receives tokens only. So
+ * the endpoint has to be discovered separately for a LATER refresh to have somewhere to post.
+ * Without this the refresh path is unreachable, which is exactly what happened - a connector
+ * worked for one hour and then returned 401 for ever.
+ *
+ * Returns null rather than throwing when discovery fails: a missing endpoint only means the token
+ * cannot be refreshed, and the caller should still use what it has.
+ */
+export async function resolveTokenEndpoint(serverUrl: string): Promise<string | null> {
+  try {
+    const { authorizationServerMetadata } = await discoverOAuthServerInfo(serverUrl, {
+      fetchFn: safePinnedFetch,
+    })
+    return authorizationServerMetadata?.token_endpoint ?? null
+  } catch (err) {
+    log.warn({ err, serverUrl }, 'connector token endpoint discovery failed')
+    return null
+  }
+}
+
 export async function getValidConnectorAccessToken(
   row: ConnectorRow,
   execDb = defaultDb
@@ -169,6 +204,21 @@ export async function getValidConnectorAccessToken(
   const stored = readSecrets(row)
   const oauth = stored.oauth
   if (!oauth?.accessToken) return stored.bearerToken ?? null
+
+  // A ROW SAVED BEFORE THIS FIELD EXISTED. `saveTokens` only ever persisted the token, the
+  // refresh token and the expiry, so a connector connected by an earlier build has no
+  // `tokenEndpoint` - and the check below would then return the EXPIRED access token for ever,
+  // without ever trying to renew it. That is a silent, permanent 401. Rather than making every
+  // existing connector be reconnected by hand, the endpoint is rediscovered from the server's own
+  // metadata and written back, once.
+  if (!oauth.tokenEndpoint) {
+    const rediscovered = await resolveTokenEndpoint(row.url)
+    if (rediscovered) {
+      oauth.tokenEndpoint = rediscovered
+      await writeSecrets(row.id, { ...stored, oauth }, execDb)
+    }
+  }
+
   if (!oauth.refreshToken || !oauth.expiresAt || !oauth.tokenEndpoint) return oauth.accessToken
 
   const expiresAt = new Date(oauth.expiresAt).getTime()

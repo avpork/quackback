@@ -121,6 +121,14 @@ export function createConnectorUserOAuthProvider(
       if (typeof tokens.expires_in === 'number') {
         oauth.expiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString()
       }
+      // The endpoint a later refresh posts to. The SDK never gives it to the provider, so it is
+      // recorded here while the grant is fresh; without it the person's token would expire an hour
+      // after they connected and could never be renewed.
+      if (!oauth.tokenEndpoint) {
+        const { resolveTokenEndpoint } = await import('./oauth-provider')
+        const endpoint = await resolveTokenEndpoint(row.url)
+        if (endpoint) oauth.tokenEndpoint = endpoint
+      }
       await persist()
     },
     async redirectToAuthorization(authorizationUrl) {
@@ -170,6 +178,19 @@ export async function getValidUserAccessToken(
   if (!tokenRow) return null
   const oauth = decryptUserSecrets(tokenRow.secrets)
   if (!oauth.accessToken) return null
+
+  // The same repair the workspace-level grant performs: a row written before the endpoint was
+  // recorded has none, and without it the guard below returns an EXPIRED token for ever instead
+  // of renewing it.
+  if (!oauth.tokenEndpoint) {
+    const { resolveTokenEndpoint } = await import('./oauth-provider')
+    const endpoint = await resolveTokenEndpoint(row.url)
+    if (endpoint) {
+      oauth.tokenEndpoint = endpoint
+      await saveUserToken(row.id, principalId, oauth)
+    }
+  }
+
   if (!oauth.refreshToken || !oauth.expiresAt || !oauth.tokenEndpoint) {
     return oauth.accessToken
   }
