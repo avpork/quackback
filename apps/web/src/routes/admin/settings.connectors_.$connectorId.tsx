@@ -134,6 +134,9 @@ function ConnectorDetailPage() {
 
   const builtin = detail.data?.builtin
   const connector = detail.data?.connector
+  // How many people have connected their own account. Shown so an administrator can tell whether
+  // personalization is in use, and can point a trader at Settings -> Connections when it is not.
+  const connectedPeople = detail.data?.connectedPeople ?? 0
 
   if (detail.isPending) {
     return (
@@ -274,6 +277,32 @@ function ConnectorDetailPage() {
           ))}
         </SettingRows>
       </SettingsCard>
+
+      {connector.authMode === 'oauth' && (
+        <SettingsCard
+          title={intl.formatMessage({
+            id: 'admin.automation.connector.personalConnections',
+            defaultMessage: 'Personal connections',
+          })}
+        >
+          <SettingRows>
+            <SettingRow
+              label={intl.formatMessage({
+                id: 'admin.automation.connector.peopleConnected',
+                defaultMessage: 'People who connected their own account',
+              })}
+              description={intl.formatMessage(
+                {
+                  id: 'admin.automation.connector.peopleConnectedHint',
+                  defaultMessage:
+                    'This connector answers with the token of whoever asks, so each person connects their own account in Settings, Connections. Currently connected: {count}.',
+                },
+                { count: connectedPeople }
+              )}
+            />
+          </SettingRows>
+        </SettingsCard>
+      )}
 
       <SettingsCard
         title={intl.formatMessage({

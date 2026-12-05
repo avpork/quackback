@@ -344,7 +344,6 @@ Profiles: **Owner** = admin class + an admin-owned full API key (scoped keys hol
 | `lib/server/functions/connector-user-authorizations.ts`::listMyConnectorAuthorizationsFn | END_USER (any authenticated) |
 | `lib/server/functions/connector-user-authorizations.ts`::startMyConnectorAuthorizationFn | END_USER (any authenticated) |
 | `lib/server/functions/connector-user-authorizations.ts`::disconnectMyConnectorFn | END_USER (any authenticated) |
-| `lib/server/functions/connector-user-authorizations.ts`::countConnectorUserTokensFn | settings.manage |
 | `lib/server/functions/contact-email.ts`::getEmailChangeStateFn | END_USER (any authenticated) |
 | `lib/server/functions/contact-email.ts`::sendCurrentAddressCodeFn | END_USER (any authenticated) |
 | `lib/server/functions/contact-email.ts`::requestEmailChangeFn | END_USER (any authenticated) |
