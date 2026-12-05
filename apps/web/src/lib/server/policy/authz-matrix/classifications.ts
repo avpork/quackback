@@ -108,6 +108,23 @@ const SETTINGS_REGISTRY_PERMISSIONS = [
 ]
 
 export const BARE_GATE_CLASSIFICATIONS: Record<string, Classification> = {
+  // Per-person connector authorization. Self-service BY DESIGN, and the deliberate case is the
+  // portal user: they hold no team authority and cannot even create an API key, so gating this on
+  // a team permission would make the feature unreachable by exactly the people it exists for.
+  // What bounds it: the caller can only act on the principal taken from their own session, never
+  // one named in the request body, so the reachable set is "your own authorization, and nothing
+  // else". The listing returns only the caller's own status and never another person's.
+  'lib/server/functions/connector-user-authorizations.ts::listMyConnectorAuthorizationsFn':
+    END_USER(
+      "self-service read: the caller's own authorization status per OAuth connector; the principal comes from the session, so it can only ever describe the caller"
+    ),
+  'lib/server/functions/connector-user-authorizations.ts::startMyConnectorAuthorizationFn':
+    END_USER(
+      "self-service write: begins the caller's own OAuth authorization for one enabled connector and returns only a redirect URL; the token is written under the principal from the session, which is also carried inside the signed state"
+    ),
+  'lib/server/functions/connector-user-authorizations.ts::disconnectMyConnectorFn': END_USER(
+    "self-service write: deletes the caller's own authorization row for one connector and nothing else; the principal comes from the session"
+  ),
   // Personal API keys: any teammate manages their own keys. A personal key acts
   // as its creator, so it can never hold more than they do.
   'lib/server/functions/personal-api-keys.ts::fetchMyApiKeysFn': END_USER(

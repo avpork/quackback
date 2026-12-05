@@ -123,12 +123,11 @@ export const connectors = pgTable(
   ]
 )
 
-export const connectorsRelations = relations(connectors, ({ one, many }) => ({
+export const connectorsRelations = relations(connectors, ({ one }) => ({
   createdBy: one(principal, {
     fields: [connectors.createdByPrincipalId],
     references: [principal.id],
   }),
-  userTokens: many(connectorUserTokens),
 }))
 
 /**

@@ -59,6 +59,7 @@ import {
   workflowRunEvents,
   changelogSubscriptions,
   statusSubscriptions,
+  connectorUserTokens,
   principal,
   eq,
   and,
@@ -248,6 +249,24 @@ export const REPOINT_STEPS: RepointStep[] = [
     'principal_id',
     ['comment_id', 'emoji'],
     'Comment reactions; unique (comment_id, principal_id, emoji). Colliding anon reactions are dropped.'
+  ),
+  // A person's own authorizations of MCP connectors; unique (connector_id, principal_id).
+  //
+  // MERGE SEMANTICS CHOSEN DELIBERATELY. Re-pointing keeps the anon side's grant, and dropping the
+  // collision keeps the IDENTIFIED side's - which is the right way round for a CREDENTIAL. The
+  // token is not content that merely needs to survive; it is a live authorization to act as that
+  // person against a remote server. The identified principal is the one whose session actually
+  // obtained it, so its token is the one that is still theirs to use. Adopting the anonymous
+  // side's would hand the merged person a token minted for a throwaway identity that may already
+  // be revoked on the far side, while discarding the authorization they knowingly gave. Losing a
+  // token is also recoverable in one click (they authorize again); using the wrong person's is not
+  // something they could notice.
+  collisionRepoint(
+    'connector_user_tokens',
+    connectorUserTokens,
+    'principal_id',
+    ['connector_id'],
+    'Per-person MCP connector authorizations; unique (connector_id, principal_id). The identified side wins the collision: a token is a credential, and the identified principal is the one whose session obtained it.'
   ),
   {
     table: 'in_app_notifications',
