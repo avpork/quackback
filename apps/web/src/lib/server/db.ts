@@ -499,6 +499,10 @@ export {
   assistantGuidanceRules,
   connectors,
   connectorsRelations,
+  // Per-person authorization of a connector (a token per connector+principal).
+  connectorUserTokens,
+  connectorUserTokensRelations,
+  type ConnectorUserTokenStatus,
   type CachedConnectorTool,
   type ConnectorToolPolicies,
   type ConnectorAssignments,

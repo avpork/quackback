@@ -194,6 +194,13 @@ export function mockDbModule(): Record<string, unknown> {
       principalId: 'statusSubscriptions.principalId',
       __name: 'status_subscriptions',
     },
+    // CT-503: per-person connector authorizations. Repointed on merge like the subscriptions
+    // above; the collision column is connectorId, so the mock names both columns the step reads.
+    connectorUserTokens: {
+      principalId: 'connectorUserTokens.principalId',
+      connectorId: 'connectorUserTokens.connectorId',
+      __name: 'connector_user_tokens',
+    },
     principal: {
       id: 'principal.id',
       userId: 'principal.userId',

@@ -13,6 +13,7 @@
  * the session and never from the request body.
  */
 import { createServerFn } from '@tanstack/react-start'
+import { getRequestHeaders } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { requireAuth } from '@/lib/server/functions/auth-helpers'
 import { PERMISSIONS } from '@/lib/shared/permissions'
@@ -62,12 +63,19 @@ export const listMyConnectorAuthorizationsFn = createServerFn({ method: 'GET' })
 /** Begin this person's authorization; returns the URL the browser should open. */
 export const startMyConnectorAuthorizationFn = createServerFn({ method: 'POST' })
   .validator(z.object({ connectorId: z.string().min(1) }))
-  .handler(async ({ data, request }) => {
+  .handler(async ({ data }) => {
     const auth = await requireAuth()
     const row = await getConnector(data.connectorId as ConnectorId)
     if (!row || !row.enabled || row.status === 'disabled') {
       return { authorizationUrl: null as string | null, error: 'connector_unavailable' as const }
     }
+    // The callback URL comes from the request's own headers, exactly as the admin's connector
+    // flow builds it: it must match what the remote server has registered, so deriving it from
+    // anything but the live host would produce a redirect_uri the server rejects.
+    const headers = getRequestHeaders()
+    const host = headers.get('x-forwarded-host') ?? headers.get('host') ?? 'localhost'
+    const proto = headers.get('x-forwarded-proto') ?? 'https'
+    const request = new Request(`${proto}://${host}/oauth/connector/callback`, { headers })
     const { authorizationUrl } = await startConnectorUserOAuth(row.id, auth.principal.id, request)
     return { authorizationUrl, error: null }
   })
