@@ -15,7 +15,7 @@ process.env.SECRET_KEY ||= 'test-secret-key-for-per-user-tokens-abcdefgh'
 
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
-import { connectors, principal } from '@/lib/server/db'
+import { connectors, principal, user } from '@/lib/server/db'
 import { createId, type PrincipalId, type UserId } from '@quackback/ids'
 import { encrypt } from '@/lib/server/encryption'
 import { CONNECTOR_SECRETS_PURPOSE, type ConnectorRow } from '../connectors.service'
@@ -62,15 +62,24 @@ const WORKSPACE_TOKEN = 'workspace-level-token'
 const PERSONAL_TOKEN = 'this-persons-own-token'
 
 /**
- * The token table carries a real foreign key to `principal`, so a person must exist before their
- * authorization can. This inserts one and returns its id, the same shape the sibling assistant
- * suites use.
+ * A person, with the two rows the schema actually requires.
+ *
+ * `connector_user_tokens` has a real foreign key to `principal`, and `principal` in turn has one to
+ * `user`, so all three levels must exist before an authorization can be written. Inserting them in
+ * order is not incidental - it is what the schema enforces, and skipping a level is exactly how the
+ * first attempt at this test failed.
  */
 async function createPerson(role: 'user' | 'admin' | 'member' = 'user'): Promise<PrincipalId> {
+  const userId = createId('user') as UserId
+  await testDb.insert(user).values({
+    id: userId,
+    name: 'Test Person',
+    email: `${userId}@example.test`,
+  })
   const id = createId('principal') as PrincipalId
   await testDb.insert(principal).values({
     id,
-    userId: createId('user') as UserId,
+    userId,
     role,
     type: 'user',
     createdAt: new Date(),
