@@ -141,15 +141,18 @@ describe.skipIf(!fixture.available)('getValidConnectorAccessToken', () => {
     })
     await testDb.insert(connectors).values({ ...existing })
 
-    // Discovery answers the metadata document; the refresh then answers new tokens.
+    // Discovery answers the metadata document; the refresh then answers new tokens. The metadata
+    // carries every field the SDK's schema requires (issuer, both endpoints, response_types),
+    // because a partial document is rejected and the test would then pass for the wrong reason.
     vi.mocked(safePinnedFetch).mockImplementation(async (input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-      if (url.includes('oauth-authorization-server') || url.includes('well-known')) {
+      if (url.includes('well-known')) {
         return new Response(
           JSON.stringify({
             issuer: 'https://example.test',
             authorization_endpoint: 'https://example.test/oauth/authorize',
             token_endpoint: 'https://example.test/oauth/token',
+            response_types_supported: ['code'],
           }),
           { status: 200, headers: { 'content-type': 'application/json' } }
         )
