@@ -2157,6 +2157,7 @@
   "portal.settings.password.setting": "Setting...",
   "portal.settings.nav.personal": "Personal",
   "portal.settings.nav.apiKeys": "API keys",
+  "portal.settings.nav.connections": "Connections",
   "portal.settings.connections.title": "Connections",
   "portal.settings.connections.description": "Connect your own account to an assistant so its answers describe your data, not someone else's.",
   "portal.settings.connections.empty": "Nothing to connect yet.",

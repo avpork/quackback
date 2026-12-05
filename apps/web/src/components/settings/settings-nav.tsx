@@ -17,8 +17,13 @@ const navItems = [
   // A person's own connections to the workspace's AI connectors. Shown to EVERY signed-in
   // person, not just teammates: the whole point is that a portal user can authorize
   // themselves, and their answers are the ones that need personalizing.
+  //
+  // The LABEL lives under `portal.settings.nav.`, i.e. in the `settings` area, not in the page's
+  // own `myConnections` area: this file is imported by the portal settings layout and by the
+  // api-keys page, so a label under the page-only prefix would make those modules users of an area
+  // they are not allowed to touch. The page's own strings stay in its own area either way.
   {
-    label: { id: 'portal.settings.connections.title', defaultMessage: 'Connections' },
+    label: { id: 'portal.settings.nav.connections', defaultMessage: 'Connections' },
     to: '/settings/connections',
     icon: LinkIcon,
   },

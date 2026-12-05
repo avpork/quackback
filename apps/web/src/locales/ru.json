@@ -2157,6 +2157,7 @@
   "portal.settings.password.setting": "Установка...",
   "portal.settings.nav.personal": "Личное",
   "portal.settings.nav.apiKeys": "API-ключи",
+  "portal.settings.nav.connections": "Подключения",
   "portal.settings.connections.title": "Подключения",
   "portal.settings.connections.description": "Подключите свой аккаунт к ассистенту, чтобы его ответы были о ваших данных, а не о чужих.",
   "portal.settings.connections.empty": "Пока нечего подключать.",

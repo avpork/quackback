@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { defineMessages, useIntl } from 'react-intl'
+import { defineMessage, defineMessages, useIntl, type MessageValue } from 'react-intl'
 import { LinkIcon } from '@heroicons/react/24/solid'
 import { PortalPageHeader } from '@/components/public/portal-page-header'
 import { RowIcon, SettingsList, SettingsListRow } from '@/components/admin/settings/settings-list'
@@ -39,18 +39,21 @@ const m = defineMessages({
     id: 'portal.settings.connections.needsAttention',
     defaultMessage: 'Needs attention',
   },
-  connectedOn: {
+  // Messages WITH arguments are `defineMessage<{...}>`: a plain `defineMessages` entry types its
+  // values as `{}`, which `formatMessage` then rejects as incompatible with the message's own
+  // placeholder.
+  connectedOn: defineMessage<{ time: MessageValue }>({
     id: 'portal.settings.connections.connectedOn',
     defaultMessage: 'Connected {time}',
-  },
+  }),
   connectFailed: {
     id: 'portal.settings.connections.connectFailed',
     defaultMessage: 'Could not start the connection. Try again.',
   },
-  disconnectTitle: {
+  disconnectTitle: defineMessage<{ name: MessageValue }>({
     id: 'portal.settings.connections.disconnectTitle',
     defaultMessage: 'Disconnect {name}?',
-  },
+  }),
   disconnectBody: {
     id: 'portal.settings.connections.disconnectBody',
     defaultMessage:
@@ -63,7 +66,11 @@ export interface MyConnectorAuthorization {
   name: string
   status: 'connected' | 'error' | 'unconnected'
   lastError: string | null
-  connectedAt: string | null
+  /**
+   * A Date over the wire from the loader (TanStack serializes it), not a string: typing it as
+   * `string` made the loader's value unassignable. `TimeAgo` accepts both.
+   */
+  connectedAt: Date | string | null
 }
 
 /**
