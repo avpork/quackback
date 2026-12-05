@@ -15,8 +15,8 @@ process.env.SECRET_KEY ||= 'test-secret-key-for-per-user-tokens-abcdefgh'
 
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
-import { connectors } from '@/lib/server/db'
-import { createId, type PrincipalId } from '@quackback/ids'
+import { connectors, principal } from '@/lib/server/db'
+import { createId, type PrincipalId, type UserId } from '@quackback/ids'
 import { encrypt } from '@/lib/server/encryption'
 import { CONNECTOR_SECRETS_PURPOSE, type ConnectorRow } from '../connectors.service'
 import { CONNECTOR_USER_SECRETS_PURPOSE } from '../connector-user-tokens.service'
@@ -61,6 +61,23 @@ const fixture = await createDbTestFixture({
 const WORKSPACE_TOKEN = 'workspace-level-token'
 const PERSONAL_TOKEN = 'this-persons-own-token'
 
+/**
+ * The token table carries a real foreign key to `principal`, so a person must exist before their
+ * authorization can. This inserts one and returns its id, the same shape the sibling assistant
+ * suites use.
+ */
+async function createPerson(role: 'user' | 'admin' | 'member' = 'user'): Promise<PrincipalId> {
+  const id = createId('principal') as PrincipalId
+  await testDb.insert(principal).values({
+    id,
+    userId: createId('user') as UserId,
+    role,
+    type: 'user',
+    createdAt: new Date(),
+  })
+  return id
+}
+
 function connectorRow(overrides: Partial<ConnectorRow> = {}): ConnectorRow {
   return {
     id: createId('connector'),
@@ -97,7 +114,7 @@ describe.skipIf(!fixture.available)('resolveConnectorAuth', () => {
   it("uses the asking person's own token when they have authorized", async () => {
     const row = connectorRow()
     await testDb.insert(connectors).values(row)
-    const principalId = createId('principal') as PrincipalId
+    const principalId = await createPerson()
     await testDb.insert(connectorUserTokens).values({
       connectorId: row.id,
       principalId,
@@ -119,7 +136,7 @@ describe.skipIf(!fixture.available)('resolveConnectorAuth', () => {
   it('falls back to the connector token when the person has not authorized', async () => {
     const row = connectorRow()
     await testDb.insert(connectors).values(row)
-    const stranger = createId('principal') as PrincipalId
+    const stranger = await createPerson()
 
     const { token } = await resolveConnectorAuth({ row, askingPrincipalId: stranger })
     expect(token).toBe(WORKSPACE_TOKEN)
@@ -140,8 +157,8 @@ describe.skipIf(!fixture.available)('resolveConnectorAuth', () => {
   it('gives two different people two different tokens', async () => {
     const row = connectorRow()
     await testDb.insert(connectors).values(row)
-    const alice = createId('principal') as PrincipalId
-    const bob = createId('principal') as PrincipalId
+    const alice = await createPerson()
+    const bob = await createPerson()
     await testDb.insert(connectorUserTokens).values([
       {
         connectorId: row.id,
