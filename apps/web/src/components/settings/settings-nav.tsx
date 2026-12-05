@@ -1,7 +1,6 @@
 import { Link, useHydrated, useRouterState } from '@tanstack/react-router'
 import { FormattedMessage } from 'react-intl'
-import { UserIcon, Cog6ToothIcon } from '@heroicons/react/24/solid'
-import { LinkIcon } from '@heroicons/react/24/outline'
+import { UserIcon, Cog6ToothIcon, LinkIcon } from '@heroicons/react/24/solid'
 import { cn } from '@/lib/shared/utils'
 
 const navItems = [

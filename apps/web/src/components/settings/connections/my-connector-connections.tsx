@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { defineMessages, useIntl } from 'react-intl'
-import { LinkIcon } from '@heroicons/react/24/outline'
+import { LinkIcon } from '@heroicons/react/24/solid'
 import { PortalPageHeader } from '@/components/public/portal-page-header'
 import { RowIcon, SettingsList, SettingsListRow } from '@/components/admin/settings/settings-list'
 import { Badge } from '@/components/ui/badge'
@@ -18,8 +18,10 @@ const m = defineMessages({
   title: { id: 'portal.settings.connections.title', defaultMessage: 'Connections' },
   description: {
     id: 'portal.settings.connections.description',
+    // Straight apostrophe, matching the English catalog: the copy-parity guard compares this
+    // default against the catalog string word for word, so a typographic apostrophe here fails.
     defaultMessage:
-      'Connect your own account to an assistant so its answers describe your data, not someone else\u2019s.',
+      "Connect your own account to an assistant so its answers describe your data, not someone else's.",
   },
   empty: {
     id: 'portal.settings.connections.empty',
