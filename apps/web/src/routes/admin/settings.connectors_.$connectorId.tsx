@@ -291,14 +291,14 @@ function ConnectorDetailPage() {
                 id: 'admin.automation.connector.peopleConnected',
                 defaultMessage: 'People who connected their own account',
               })}
-              description={intl.formatMessage(
-                {
-                  id: 'admin.automation.connector.peopleConnectedHint',
-                  defaultMessage:
-                    'This connector answers with the token of whoever asks, so each person connects their own account in Settings, Connections. Currently connected: {count}.',
-                },
-                { count: connectedPeople }
-              )}
+              description={intl.formatMessage({
+                id: 'admin.automation.connector.peopleConnectedHint',
+                defaultMessage:
+                  'This connector answers with the token of whoever asks, so each person connects their own account in Settings, Connections.',
+              })}
+              // A read-only figure, not a control: `SettingRow` always renders something on the
+              // right, so the count goes there as plain text.
+              control={<span className="text-sm font-medium tabular-nums">{connectedPeople}</span>}
             />
           </SettingRows>
         </SettingsCard>

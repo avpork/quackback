@@ -6029,7 +6029,7 @@
   "admin.automation.connector.availableTo": "Available to",
   "admin.automation.connector.personalConnections": "Personal connections",
   "admin.automation.connector.peopleConnected": "People who connected their own account",
-  "admin.automation.connector.peopleConnectedHint": "This connector answers with the token of whoever asks, so each person connects their own account in Settings, Connections. Currently connected: {count}.",
+  "admin.automation.connector.peopleConnectedHint": "This connector answers with the token of whoever asks, so each person connects their own account in Settings, Connections.",
   "admin.automation.connector.customerFacingApprovalsLandAsInboxCardsForYour": "Customer-facing. Approvals land as inbox cards for your team.",
   "admin.automation.connector.teammateFacingApprovalsAppearInlineInTheCopilo": "Teammate-facing. Approvals appear inline in the Copilot panel.",
   "admin.automation.connector.toolPermissions": "Tool permissions",
