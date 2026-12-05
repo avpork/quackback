@@ -17,7 +17,9 @@ export const Route = createFileRoute('/_portal/settings/connections')({
       await import('@/lib/server/functions/connector-user-authorizations')
     const [{ connectors }, messages] = await Promise.all([
       listMyConnectorAuthorizationsFn(),
-      seedAreaMessages(context.acceptLanguageLocale ?? DEFAULT_LOCALE, 'settings'),
+      // Its OWN area, not `settings`: these strings belong to this page alone, and seeding the
+      // shared settings area would ship them in the catalog every page loads.
+      seedAreaMessages(context.acceptLanguageLocale ?? DEFAULT_LOCALE, 'myConnections'),
     ])
     return { connectors, messages }
   },
@@ -33,7 +35,7 @@ const MyConnectorConnections = lazy(() =>
 function ConnectionsPage() {
   const { connectors, messages } = Route.useLoaderData()
   return (
-    <AreaMessages area="settings" messages={messages}>
+    <AreaMessages area="myConnections" messages={messages}>
       <Suspense fallback={null}>
         <MyConnectorConnections connectors={connectors} />
       </Suspense>

@@ -27,9 +27,16 @@ const AREAS: Record<MessageArea, { users: RegExp; importers: RegExp | null }> = 
     users: /^components\/settings\/api-keys\//,
     importers: /^(components\/settings\/api-keys\/|routes\/_portal\/settings\.api-keys\.tsx$)/,
   },
+  // One page's own strings, kept out of the shared settings catalog so every other page (and the
+  // widget) does not carry text it never renders.
+  myConnections: {
+    users: /^components\/settings\/connections\//,
+    importers:
+      /^(components\/settings\/connections\/|routes\/_portal\/settings\.connections\.tsx$)/,
+  },
   settings: {
     users:
-      /^(components\/settings\/(email-field|password-form|profile-form|settings-nav|two-factor-section)\.tsx|components\/settings\/connections\/[^/]+\.tsx|routes\/_portal\/settings\.[a-z-]+\.tsx)$/,
+      /^(components\/settings\/(email-field|password-form|profile-form|settings-nav|two-factor-section)\.tsx|routes\/_portal\/settings\.[a-z-]+\.tsx)$/,
     importers: /^(components\/settings\/|routes\/_portal\/settings(\.[a-z-]+)?\.tsx$)/,
   },
   helpCenter: {

@@ -221,6 +221,11 @@ export const AREA_MESSAGE_PREFIXES = {
   notificationPreferences: ['portal.settings.notifications.'],
   // A teammate's own API keys page (/settings/api-keys).
   personalApiKeys: ['portal.settings.apiKeys.'],
+  // A person's own connections page (/settings/connections). Its own area, like `personalApiKeys`
+  // and for the same reason: these strings belong to one page, so putting them in the shared
+  // `settings` area would ship them in the catalog every page seeds - including the widget - and
+  // each page's JS budget would grow for text it never renders.
+  myConnections: ['portal.settings.connections.'],
   settings: ['portal.settings.'],
   helpCenter: ['portal.hc.'],
   twoFactor: ['portal.auth.twoFactor.'],
