@@ -16,9 +16,9 @@ process.env.SECRET_KEY ||= 'test-secret-key-for-per-user-wiring-abcdefgh'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDbTestFixture, testDb } from '@/lib/server/__tests__/db-test-fixture'
 import { connectors, principal, user, connectorUserTokens } from '@/lib/server/db'
-import { createId, type ConnectorId, type PrincipalId, type UserId } from '@quackback/ids'
+import { createId, type PrincipalId, type UserId } from '@quackback/ids'
 import { encrypt } from '@/lib/server/encryption'
-import { CONNECTOR_SECRETS_PURPOSE } from '../connectors.service'
+import { CONNECTOR_SECRETS_PURPOSE, type ConnectorRow } from '../connectors.service'
 import { CONNECTOR_USER_SECRETS_PURPOSE } from '../connector-user-tokens.service'
 
 vi.mock('@/lib/server/db', async (importOriginal) => ({
@@ -78,12 +78,14 @@ async function createPerson(): Promise<PrincipalId> {
   return id
 }
 
-/** A connector row ready to insert, with whatever catalog and policies a case needs. */
-function connectorRowFor(
-  overrides: Partial<typeof connectors.$inferInsert> = {}
-): typeof connectors.$inferInsert {
+/**
+ * A connector row ready to insert, matching the shape the sibling suite uses: typed as
+ * `ConnectorRow` (the select type), which inserts cleanly. `$inferInsert` would type every id as a
+ * placeholder-or-branded template literal and reject the real TypeIDs these values are.
+ */
+function connectorRowFor(overrides: Partial<ConnectorRow> = {}): ConnectorRow {
   return {
-    id: createId('connector') as ConnectorId,
+    id: createId('connector'),
     name: 'Cassandra AI',
     slug: 'cassandra-ai',
     url: 'https://ai.example.test/mcp',
@@ -105,7 +107,12 @@ function connectorRowFor(
     toolPolicies: { groupDefaults: { read: 'always', write: 'always' }, tools: {} },
     assignments: { agent: true, copilot: true },
     enabled: true,
+    lastSyncedAt: null,
+    lastCallAt: null,
+    lastError: null,
+    lastErrorAt: null,
     errorCount: 0,
+    createdByPrincipalId: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -113,8 +120,10 @@ function connectorRowFor(
 }
 
 describe.skipIf(!fixture.available)('a trader turn reaches the wire with their own token', () => {
+  // Passed as a REFERENCE, not called inside a callback: the fixture needs the returned promise
+  // awaited by the runner, and wrapping it in an async arrow loses that.
+  beforeEach(fixture.begin)
   beforeEach(() => {
-    fixture.begin()
     opened.calls.length = 0
   })
   afterEach(fixture.rollback)
@@ -134,8 +143,9 @@ describe.skipIf(!fixture.available)('a trader turn reaches the wire with their o
       ),
     })
 
+    // The spec is built from the row exactly as the runtime builds it, then executed against a
+    // customer-support context whose `customerPrincipalId` is the trader who asked.
     const spec = buildConnectorToolSpec(row as never, row.tools![0]!, 'always')
-    // A customer-support turn about this trader's thread: `customerPrincipalId` is the trader.
     const ctx = makeAssistantToolContext({
       db: testDb as never,
       assistantPrincipalId: createId('principal') as PrincipalId,
@@ -145,7 +155,9 @@ describe.skipIf(!fixture.available)('a trader turn reaches the wire with their o
       customerPrincipalId: trader,
     })
 
-    const result = await spec.execute({} as never, ctx)
+    // `row as never` erases the tool's output type, so the result is narrowed by hand; the shape
+    // is asserted rather than assumed.
+    const result = (await spec.execute({} as never, ctx)) as { ok: boolean }
     expect(result.ok).toBe(true)
 
     expect(opened.calls).toHaveLength(1)
