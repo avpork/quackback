@@ -1,6 +1,7 @@
 import { Link, useHydrated, useRouterState } from '@tanstack/react-router'
 import { FormattedMessage } from 'react-intl'
 import { UserIcon, Cog6ToothIcon } from '@heroicons/react/24/solid'
+import { LinkIcon } from '@heroicons/react/24/outline'
 import { cn } from '@/lib/shared/utils'
 
 const navItems = [
@@ -13,6 +14,14 @@ const navItems = [
     label: { id: 'portal.settings.preferences.title', defaultMessage: 'Preferences' },
     to: '/settings/preferences',
     icon: Cog6ToothIcon,
+  },
+  // A person's own connections to the workspace's AI connectors. Shown to EVERY signed-in
+  // person, not just teammates: the whole point is that a portal user can authorize
+  // themselves, and their answers are the ones that need personalizing.
+  {
+    label: { id: 'portal.settings.connections.title', defaultMessage: 'Connections' },
+    to: '/settings/connections',
+    icon: LinkIcon,
   },
 ]
 
