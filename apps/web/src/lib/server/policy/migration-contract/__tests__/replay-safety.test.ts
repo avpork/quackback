@@ -330,6 +330,11 @@ describe('the real corpus', () => {
     // only while the header_display_name column comment it writes in the same
     // block is absent, so a second run does nothing and never clears a value
     // saved afterwards, on an old row or a new one.
+    // 0325 creates connector_user_tokens and adds its two foreign keys, both
+    // guarded by IF NOT EXISTS on the constraint name, so a second run finds the
+    // table and both constraints and runs no DDL at all. It reads and rewrites
+    // nothing, which is why it stores no credentials of its own invention: the
+    // rows appear only when a person authorizes, so a replay cannot lose one.
     const vouching = files.filter(
       (f) => assessReplaySafety(f, readFileSync(join(MIGRATIONS_DIR, f), 'utf8')).vouched.length > 0
     )
@@ -363,6 +368,7 @@ describe('the real corpus', () => {
       '0313_email_senders.sql',
       '0316_personal_key_reply_cutoff.sql',
       '0323_clear_legacy_header_settings.sql',
+      '0325_connector_user_tokens.sql',
     ])
   })
 
