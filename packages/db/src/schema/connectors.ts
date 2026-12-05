@@ -147,12 +147,12 @@ export const connectorsRelations = relations(connectors, ({ one }) => ({
 export const connectorUserTokens = pgTable(
   'connector_user_tokens',
   {
-    connectorId: typeIdColumn('connector')('connector_id').references(() => connectors.id, {
-      onDelete: 'cascade',
-    }),
-    principalId: typeIdColumn('principal')('principal_id').references(() => principal.id, {
-      onDelete: 'cascade',
-    }),
+    connectorId: typeIdColumn('connector')('connector_id')
+      .notNull()
+      .references(() => connectors.id, { onDelete: 'cascade' }),
+    principalId: typeIdColumn('principal')('principal_id')
+      .notNull()
+      .references(() => principal.id, { onDelete: 'cascade' }),
     /** Encrypted JSON. Never selected into a client DTO. */
     secrets: text('secrets').notNull(),
     status: text('status', { enum: CONNECTOR_USER_TOKEN_STATUSES }).notNull().default('connected'),
@@ -163,7 +163,13 @@ export const connectorUserTokens = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.connectorId, table.principalId] }),
+    // Named explicitly, as the other composite-key tables do (page_views, channel_identities,
+    // slack_user_links): an unnamed key lets drizzle derive a name of its own, which then differs
+    // from the migration's and shows up as schema drift.
+    primaryKey({
+      name: 'connector_user_tokens_pkey',
+      columns: [table.connectorId, table.principalId],
+    }),
     index('connector_user_tokens_principal_idx').on(table.principalId),
     check('connector_user_tokens_status_check', sql`${table.status} IN ('connected', 'error')`),
   ]
