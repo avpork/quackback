@@ -401,6 +401,10 @@ describe('replayGateVerdict', () => {
       // CT-503: additive only - a nullable column and two indexes, no destructive DDL, so
       // nothing here needs an operator replay.
       '0324_files_post_id',
+      // CT-503 follow-up: a new table with its own foreign keys. Additive in the same sense -
+      // nothing existing is read, rewritten or dropped, so a replay creates what is missing and
+      // touches nothing else.
+      '0325_connector_user_tokens',
     ])
     const verdict = replayGateVerdict(before, verdictsFor(replaySetFor(before)), false)
     expect(verdict.ok).toBe(false)

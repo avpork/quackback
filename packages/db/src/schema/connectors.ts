@@ -16,9 +16,10 @@ import {
   index,
   uniqueIndex,
   check,
+  primaryKey,
 } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
-import { typeIdWithDefault, typeIdColumnNullable } from '@quackback/ids/drizzle'
+import { typeIdWithDefault, typeIdColumn, typeIdColumnNullable } from '@quackback/ids/drizzle'
 import { principal } from './auth'
 
 export const CONNECTOR_AUTH_MODES = ['none', 'bearer', 'oauth'] as const
@@ -26,6 +27,14 @@ export type ConnectorAuthMode = (typeof CONNECTOR_AUTH_MODES)[number]
 
 export const CONNECTOR_STATUSES = ['connected', 'error', 'disabled'] as const
 export type ConnectorStatus = (typeof CONNECTOR_STATUSES)[number]
+
+/**
+ * Health of one PERSON's authorization for a connector. Deliberately narrower than
+ * `CONNECTOR_STATUSES`: a person cannot "disable" the server, so `disabled` has no meaning here
+ * and offering it would invite a state no code path can reach.
+ */
+export const CONNECTOR_USER_TOKEN_STATUSES = ['connected', 'error'] as const
+export type ConnectorUserTokenStatus = (typeof CONNECTOR_USER_TOKEN_STATUSES)[number]
 
 export const CONNECTOR_TOOL_POLICIES = ['always', 'approval', 'never'] as const
 export type ConnectorToolPolicy = (typeof CONNECTOR_TOOL_POLICIES)[number]
@@ -114,9 +123,60 @@ export const connectors = pgTable(
   ]
 )
 
-export const connectorsRelations = relations(connectors, ({ one }) => ({
+export const connectorsRelations = relations(connectors, ({ one, many }) => ({
   createdBy: one(principal, {
     fields: [connectors.createdByPrincipalId],
+    references: [principal.id],
+  }),
+  userTokens: many(connectorUserTokens),
+}))
+
+/**
+ * A person's own authorization for one connector.
+ *
+ * The remote server answers about the ASKING PERSON and reads whose account from the bearer
+ * token, so a single connector-wide token can only ever describe one person. One row per
+ * (connector, person) is what makes the answer personal.
+ *
+ * `secrets` stores ciphertext only, under purpose `connector-user-secrets` - a different purpose
+ * from the connector's own, so the two kinds of secret do not share a derived key.
+ *
+ * Both foreign keys cascade: a token is a credential, not content. When the connector or the
+ * person goes, the token must go with it rather than sit in the table as a live secret with no
+ * owner.
+ */
+export const connectorUserTokens = pgTable(
+  'connector_user_tokens',
+  {
+    connectorId: typeIdColumn('connector')('connector_id').references(() => connectors.id, {
+      onDelete: 'cascade',
+    }),
+    principalId: typeIdColumn('principal')('principal_id').references(() => principal.id, {
+      onDelete: 'cascade',
+    }),
+    /** Encrypted JSON. Never selected into a client DTO. */
+    secrets: text('secrets').notNull(),
+    status: text('status', { enum: CONNECTOR_USER_TOKEN_STATUSES }).notNull().default('connected'),
+    lastError: text('last_error'),
+    lastErrorAt: timestamp('last_error_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    connectedAt: timestamp('connected_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.connectorId, table.principalId] }),
+    index('connector_user_tokens_principal_idx').on(table.principalId),
+    check('connector_user_tokens_status_check', sql`${table.status} IN ('connected', 'error')`),
+  ]
+)
+
+export const connectorUserTokensRelations = relations(connectorUserTokens, ({ one }) => ({
+  connector: one(connectors, {
+    fields: [connectorUserTokens.connectorId],
+    references: [connectors.id],
+  }),
+  principal: one(principal, {
+    fields: [connectorUserTokens.principalId],
     references: [principal.id],
   }),
 }))

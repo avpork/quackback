@@ -112,9 +112,37 @@ export function buildConnectorToolSpec(
     approvalPolicy: policy,
     definition,
     execute: async (args: unknown, ctx: AssistantToolContext) => {
-      const { createConnectorOAuthProvider, ConnectorOAuthRedirect } =
+      const { ConnectorOAuthRedirect, createConnectorOAuthProvider } =
         await import('./oauth-provider')
-      const token = await getValidConnectorAccessToken(row)
+      const { createConnectorUserOAuthProvider, getValidUserAccessToken } =
+        await import('./connector-user-tokens.oauth')
+      const { decryptUserSecrets, getUserTokenRow } =
+        await import('./connector-user-tokens.service')
+      // WHOSE token to use. The remote server answers about the asking person and reads whose
+      // account from the bearer token (`get_balance` takes no arguments at all), so the asking
+      // person's own authorization must win whenever they have one. The connector's workspace
+      // token is the fallback for a server that is not per-person, and for a connector nobody
+      // has authorized yet - without it, this change would break every existing connector.
+      const askingPrincipalId = ctx.customerPrincipalId ?? ctx.actor?.principalId ?? null
+      const personalRow =
+        askingPrincipalId && row.authMode === 'oauth'
+          ? await getUserTokenRow(row.id, askingPrincipalId)
+          : null
+      const token = personalRow
+        ? await getValidUserAccessToken(row, askingPrincipalId!)
+        : await getValidConnectorAccessToken(row)
+      // The provider matters only when the SDK has to refresh or step up mid-call, and it must
+      // write back to the SAME place the token came from: the person's row, or the connector's.
+      const authProvider =
+        row.authMode !== 'oauth'
+          ? undefined
+          : personalRow && askingPrincipalId
+            ? createConnectorUserOAuthProvider(
+                row,
+                askingPrincipalId,
+                decryptUserSecrets(personalRow.secrets)
+              )
+            : createConnectorOAuthProvider(row)
       try {
         let session = ctx.mcpConnectorSessions?.get(row.id)
         const owned = !session
@@ -126,7 +154,7 @@ export function buildConnectorToolSpec(
               bearerToken: row.authMode === 'bearer' ? (token ?? undefined) : undefined,
               accessToken: row.authMode === 'oauth' ? (token ?? undefined) : undefined,
             },
-            authProvider: row.authMode === 'oauth' ? createConnectorOAuthProvider(row) : undefined,
+            authProvider,
           })
           ctx.mcpConnectorSessions?.set(row.id, session)
         }
