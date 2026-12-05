@@ -54,24 +54,12 @@ export const getConnectorFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     assertAnyPermission(await requireAuth(), AI_ANY_PERMISSIONS)
     if (data.id === 'quackback') {
-      return { builtin: await loadBuiltinConnector(), connector: null, connectedPeople: 0 }
+      return { builtin: await loadBuiltinConnector(), connector: null }
     }
     const { getConnector, toConnectorDTO } =
       await import('@/lib/server/domains/assistant/connectors/connectors.service')
     const row = await getConnector(data.id as ConnectorId)
-    if (!row) return { builtin: null, connector: null, connectedPeople: 0 }
-    // How many people have authorized this connector themselves, so the admin can see whether the
-    // per-person path is in use. A COUNT, never a name list: an administrator may need to know that
-    // personalization is active without learning which trader connected when.
-    //
-    // Folded into this response rather than exposed as its own function: this call already requires
-    // AI_ANY_PERMISSIONS - the same gate the page uses - so a separate SETTINGS_MANAGE function
-    // would have been unusable by an admin who can see the page but lacks that other permission,
-    // and it would have cost a second request on a page with a JS budget.
-    const { countUserTokens } =
-      await import('@/lib/server/domains/assistant/connectors/connector-user-tokens.service')
-    const connectedPeople = await countUserTokens(row.id)
-    return { builtin: null, connector: toConnectorDTO(row), connectedPeople }
+    return { builtin: null, connector: row ? toConnectorDTO(row) : null }
   })
 
 export const createConnectorFn = createServerFn({ method: 'POST' })

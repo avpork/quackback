@@ -16,11 +16,15 @@ import { createServerFn } from '@tanstack/react-start'
 import { getRequestHeaders } from '@tanstack/react-start/server'
 import { z } from 'zod'
 import { requireAuth } from '@/lib/server/functions/auth-helpers'
+import { PERMISSIONS } from '@/lib/shared/permissions'
 import {
   getConnector,
   listConnectors,
 } from '@/lib/server/domains/assistant/connectors/connectors.service'
-import { getUserTokenRow } from '@/lib/server/domains/assistant/connectors/connector-user-tokens.service'
+import {
+  countUserTokens,
+  getUserTokenRow,
+} from '@/lib/server/domains/assistant/connectors/connector-user-tokens.service'
 import {
   disconnectConnectorUser,
   startConnectorUserOAuth,
@@ -88,10 +92,16 @@ export const disconnectMyConnectorFn = createServerFn({ method: 'POST' })
   })
 
 /**
- * NOTE: the admin's "how many people connected" count is NOT a function here.
+ * How many people have authorized a connector, for the admin's own screen.
  *
- * It lives inside `getConnectorFn`'s response instead, because that call already requires
- * AI_ANY_PERMISSIONS - the same gate the connector page uses. A separate function gated on
- * SETTINGS_MANAGE would be unusable by an administrator who may see the page without holding that
- * other permission, and a second request would cost budget on a page that has a JS ceiling.
+ * A COUNT, never a name list: an administrator may need to know whether personalization is in
+ * use, and does not thereby need to learn which trader connected when.
  */
+export const countConnectorUserTokensFn = createServerFn({ method: 'GET' })
+  .validator(z.object({ connectorId: z.string().min(1) }))
+  .handler(async ({ data }) => {
+    await requireAuth({ permission: PERMISSIONS.SETTINGS_MANAGE })
+    const row = await getConnector(data.connectorId as ConnectorId)
+    if (!row) return { count: 0 }
+    return { count: await countUserTokens(row.id) }
+  })
