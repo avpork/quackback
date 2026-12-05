@@ -105,7 +105,7 @@ Profiles: **Owner** = admin class + an admin-owned full API key (scoped keys hol
 
 ## 2. Surfaces and their enforced authorization
 
-### Server functions (`requireAuth`) — 770 surfaces
+### Server functions (`requireAuth`) — 774 surfaces
 
 | Surface | Enforces |
 | --- | --- |
@@ -341,6 +341,10 @@ Profiles: **Owner** = admin class + an admin-owned full API key (scoped keys hol
 | `lib/server/functions/company-attributes.ts`::createCompanyAttributeFn | company.manage |
 | `lib/server/functions/company-attributes.ts`::updateCompanyAttributeFn | company.manage |
 | `lib/server/functions/company-attributes.ts`::deleteCompanyAttributeFn | company.manage |
+| `lib/server/functions/connector-user-authorizations.ts`::listMyConnectorAuthorizationsFn | END_USER (any authenticated) |
+| `lib/server/functions/connector-user-authorizations.ts`::startMyConnectorAuthorizationFn | END_USER (any authenticated) |
+| `lib/server/functions/connector-user-authorizations.ts`::disconnectMyConnectorFn | END_USER (any authenticated) |
+| `lib/server/functions/connector-user-authorizations.ts`::countConnectorUserTokensFn | settings.manage |
 | `lib/server/functions/contact-email.ts`::getEmailChangeStateFn | END_USER (any authenticated) |
 | `lib/server/functions/contact-email.ts`::sendCurrentAddressCodeFn | END_USER (any authenticated) |
 | `lib/server/functions/contact-email.ts`::requestEmailChangeFn | END_USER (any authenticated) |
@@ -1097,7 +1101,7 @@ Key scopes are enforced: an API key holds exactly its stored scopes (owner permi
 
 ## 4. Entry points without a requireAuth/key gate
 
-239 of 1116 entry points hold no `requireAuth` / `withApiKeyAuth` / `requireTeamAuth` gate.
+239 of 1120 entry points hold no `requireAuth` / `withApiKeyAuth` / `requireTeamAuth` gate.
 Each is expected to be intentionally public, a pre-auth flow, a signature-verified webhook, or a handler that delegates auth (e.g. the MCP route).
 **Adding a row here is an access-control change** — confirm the new entry point is meant to be reachable without a gate.
 
