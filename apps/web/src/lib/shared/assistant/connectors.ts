@@ -13,7 +13,25 @@ export const CONNECTOR_URL_MAX_LENGTH = 2_000
 export const CONNECTOR_BEARER_TOKEN_MAX_LENGTH = 4_000
 export const CONNECTOR_RESPONSE_CHAR_LIMIT = 4_000
 export const CONNECTOR_REQUEST_TIMEOUT_MS = 10_000
-export const CONNECTOR_MAX_RESPONSE_BYTES = 256 * 1024
+/**
+ * Ceiling on one connector response, enforced by `safePinnedFetch` with
+ * `onOverflow: 'error'` (a partial body is worse than none: a truncated JSON-RPC
+ * reply does not parse).
+ *
+ * Raised from 256 KiB after measuring a real MCP server: its `tools/list` answers
+ * 461,744 bytes for 116 tools, so discovery failed with
+ * `safeFetch: response body exceeded 262144 bytes`, the connector sat in `error`
+ * with an empty catalog, and none of its tools were ever offered to a turn. That
+ * is a whole feature lost to a limit sized for smaller catalogs.
+ *
+ * 2 MiB keeps four times the measured size, because a catalog grows with every
+ * tool the server adds and this number is not one to revisit on each change. The
+ * OTHER limit in this path is untouched and still does the real work: the request
+ * timeout stays at 10s (the same call answered in 191ms), so a slow peer is cut
+ * off by time rather than by size. Only connector traffic passes through
+ * `safePinnedFetch`, so nothing else in the app inherits this ceiling.
+ */
+export const CONNECTOR_MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 export const CONNECTOR_TOOL_NAME_MAX = 64
 
 /** Two-letter mark from a connector name. Schema-reachable names are min(1). */

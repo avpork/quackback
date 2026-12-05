@@ -7,6 +7,7 @@ import {
   stableToolHash,
   toolGroupFromAnnotations,
   DEFAULT_CONNECTOR_TOOL_POLICIES,
+  CONNECTOR_MAX_RESPONSE_BYTES,
   connectorCreateInputSchema,
   connectorAssignmentsSchema,
 } from '../connectors'
@@ -52,6 +53,23 @@ describe('resolveToolPolicy', () => {
     expect(toolGroupFromAnnotations({})).toBe('write')
     expect(toolGroupFromAnnotations({ readOnlyHint: true })).toBe('read')
     expect(DEFAULT_CONNECTOR_TOOL_POLICIES.groupDefaults.write).toBe('approval')
+  })
+})
+
+describe('CONNECTOR_MAX_RESPONSE_BYTES', () => {
+  /**
+   * A real MCP server answered `tools/list` with 461,744 bytes, so the old 256 KiB ceiling
+   * failed discovery with `ResponseTooLargeError` and the connector kept an empty catalog -
+   * every tool it offered was silently unavailable. The ceiling has to clear a catalog of that
+   * size with room for the server to grow, because this number is not one to revisit whenever
+   * a remote adds tools.
+   */
+  it('leaves room for a measured 461 KB tool catalog', () => {
+    expect(CONNECTOR_MAX_RESPONSE_BYTES).toBeGreaterThanOrEqual(461_744 * 2)
+  })
+
+  it('stays a bound rather than an unbounded read', () => {
+    expect(CONNECTOR_MAX_RESPONSE_BYTES).toBeLessThanOrEqual(8 * 1024 * 1024)
   })
 })
 
