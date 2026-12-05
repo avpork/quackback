@@ -139,18 +139,26 @@ describe.skipIf(!fixture.available)('resolveConnectorAuth', () => {
 
   /**
    * The case that protects every existing deployment: a connector authorized before per-person
-   * tokens existed, consulted by someone who has not authorized. It must keep working exactly as it
-   * did, on the workspace grant.
+   * tokens existed, consulted by someone who has not authorized. Nobody has a personal row here, so
+   * the connector is not per-person and it must keep working exactly as it did.
+   *
+   * Contrast with `refuses the connector grant ...` below: that case has a personal row present,
+   * which is what makes the fallback unsafe there and safe here.
    */
-  it('falls back to the connector token when the person has not authorized', async () => {
+  it('falls back to the connector token when the connector is not per-person', async () => {
     const row = connectorRow()
     await testDb.insert(connectors).values(row)
     const stranger = await createPerson()
 
-    const { token } = await resolveConnectorAuth({ row, askingPrincipalId: stranger })
+    const { token, refusal } = await resolveConnectorAuth({ row, askingPrincipalId: stranger })
+    expect(refusal).toBeUndefined()
     expect(token).toBe(WORKSPACE_TOKEN)
   })
 
+  /**
+   * Same rule from the no-person angle: with nobody connected personally the connector is not
+   * per-person either, so its grant is still the credential.
+   */
   it('falls back to the connector token when there is no asking person at all', async () => {
     const row = connectorRow()
     await testDb.insert(connectors).values(row)
@@ -191,6 +199,50 @@ describe.skipIf(!fixture.available)('resolveConnectorAuth', () => {
     const second = await resolveConnectorAuth({ row, askingPrincipalId: bob })
     expect(within.token).toBe('alice-token')
     expect(second.token).toBe('bob-token')
+  })
+
+  /**
+   * THE DISCLOSURE CASE. Measured on the live stand: the connector's own stored token describes
+   * whoever connected it (there, `mail@avp-i.ru`). So on a connector that IS per-person, handing
+   * that grant to someone who has not connected would answer their balance question with the
+   * OWNER's account and present it as theirs.
+   *
+   * The refusal is the point of the test: returning the workspace token here would be a
+   * cross-account leak that looks like a working feature.
+   */
+  it('refuses the connector grant for an unconnected person on a per-person connector', async () => {
+    const row = connectorRow()
+    await testDb.insert(connectors).values(row)
+    // Somebody else has connected, which is what makes this connector per-person.
+    const connected = await createPerson()
+    await testDb.insert(connectorUserTokens).values({
+      connectorId: row.id,
+      principalId: connected,
+      secrets: encrypt(
+        JSON.stringify({ accessToken: 'someone-elses-token' }),
+        CONNECTOR_USER_SECRETS_PURPOSE
+      ),
+    })
+    const stranger = await createPerson()
+
+    const { token, refusal } = await resolveConnectorAuth({ row, askingPrincipalId: stranger })
+    expect(refusal).toBe('not-connected')
+    expect(token).toBeNull()
+  })
+
+  /**
+   * The other half of the same rule, and the reason it is a rule about the CONNECTOR rather than
+   * about people: a connector nobody has connected personally keeps its old behaviour. Without
+   * this, the refusal above would have broken every pre-existing connector.
+   */
+  it('still uses the connector grant when NOBODY is connected personally', async () => {
+    const row = connectorRow()
+    await testDb.insert(connectors).values(row)
+    const stranger = await createPerson()
+
+    const { token, refusal } = await resolveConnectorAuth({ row, askingPrincipalId: stranger })
+    expect(refusal).toBeUndefined()
+    expect(token).toBe(WORKSPACE_TOKEN)
   })
 
   it('attaches no OAuth provider to a connector that needs no credentials', async () => {

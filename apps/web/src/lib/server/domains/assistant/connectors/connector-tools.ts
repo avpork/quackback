@@ -44,12 +44,18 @@ export const connectorToolOutputSchema = z.object({
  *
  * EXTRACTED SO IT CAN BE TESTED, because this choice IS the feature: the remote server answers
  * about whoever the bearer token names, so picking the wrong one shows a person somebody else's
- * account. The order is deliberate and both halves matter:
+ * account. The order is deliberate and all three cases matter:
  *
- *   - the asking person's own authorization wins whenever they have one;
- *   - the connector's workspace grant is the fallback, for a server that is not per-person and for
- *     a connector nobody has authorized yet. Without that fallback this feature would have broken
- *     every existing connector.
+ *   1. the asking person's own authorization wins whenever they have one;
+ *   2. the connector's workspace grant is the fallback for a connector NOBODY has authorized
+ *      personally - which is every connector that existed before per-person tokens, and how they
+ *      keep working;
+ *   3. a connector that IS per-person (it has at least one personal authorization) must NOT hand
+ *      its own grant to someone who has not connected. On a per-person server that grant names
+ *      whoever connected it, so the fallback would answer a trader's balance question with that
+ *      person's account and present it as theirs. Measured on the live stand: the connector's
+ *      stored token describes `mail@avp-i.ru`, the owner. That is a cross-account disclosure, so
+ *      it is refused rather than served.
  *
  * `authProvider` travels with the token rather than being rebuilt by the caller, so a mid-call
  * refresh cannot write a person's new token onto the connector's row, or the reverse.
@@ -57,7 +63,15 @@ export const connectorToolOutputSchema = z.object({
 export async function resolveConnectorAuth(input: {
   row: ConnectorRow
   askingPrincipalId: PrincipalId | null
-}): Promise<{ token: string | null; authProvider: OAuthClientProvider | undefined }> {
+}): Promise<{
+  token: string | null
+  authProvider: OAuthClientProvider | undefined
+  /**
+   * Set when no credential may be used for this person. The caller must NOT call the server: doing
+   * so would describe whoever the connector's own token belongs to.
+   */
+  refusal?: 'not-connected'
+}> {
   const { row, askingPrincipalId } = input
   if (row.authMode !== 'oauth') {
     return { token: await getValidConnectorAccessToken(row), authProvider: undefined }
@@ -65,7 +79,8 @@ export async function resolveConnectorAuth(input: {
 
   const { createConnectorUserOAuthProvider, getValidUserAccessToken } =
     await import('./connector-user-tokens.oauth')
-  const { decryptUserSecrets, getUserTokenRow } = await import('./connector-user-tokens.service')
+  const { decryptUserSecrets, getUserTokenRow, countUserTokens } =
+    await import('./connector-user-tokens.service')
   const { createConnectorOAuthProvider } = await import('./oauth-provider')
 
   const personalRow = askingPrincipalId ? await getUserTokenRow(row.id, askingPrincipalId) : null
@@ -79,6 +94,13 @@ export async function resolveConnectorAuth(input: {
       ),
     }
   }
+
+  // Is this connector per-person at all? A single personal authorization proves it, because the
+  // only reason one can exist is that the server keys identity on the token.
+  if ((await countUserTokens(row.id)) > 0) {
+    return { token: null, authProvider: undefined, refusal: 'not-connected' }
+  }
+
   return {
     token: await getValidConnectorAccessToken(row),
     authProvider: createConnectorOAuthProvider(row),
@@ -165,7 +187,22 @@ export function buildConnectorToolSpec(
       // account from the bearer token (`get_balance` takes no arguments at all), so the asking
       // person's own authorization must win whenever they have one. See `resolveConnectorAuth`.
       const askingPrincipalId = ctx.customerPrincipalId ?? ctx.actor?.principalId ?? null
-      const { token, authProvider } = await resolveConnectorAuth({ row, askingPrincipalId })
+      const { token, authProvider, refusal } = await resolveConnectorAuth({
+        row,
+        askingPrincipalId,
+      })
+      // Refused rather than falling back to the connector's own grant: on a per-person server that
+      // grant names whoever connected it, so using it here would answer this person's question with
+      // somebody else's account. Better to say nothing and offer the way to connect.
+      if (refusal === 'not-connected') {
+        return {
+          ok: false,
+          data: '',
+          note:
+            `${row.name} needs to be connected to your own account before it can answer about ` +
+            `your data. Open your connector settings and connect it, then ask again.`,
+        }
+      }
       try {
         let session = ctx.mcpConnectorSessions?.get(row.id)
         const owned = !session
