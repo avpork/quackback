@@ -411,6 +411,85 @@ describe('<InboxDetailPanel> contact name', () => {
   })
 })
 
+describe('<InboxDetailPanel> Capex account number', () => {
+  beforeEach(() => {
+    routeContextState.permissions = ['conversation.view', 'people.view']
+    panelShown = true
+  })
+  afterEach(() => {
+    vi.mocked(getPortalUserFn).mockResolvedValue(null)
+    routeContextState.permissions = undefined
+    panelShown = false
+  })
+
+  /** The panel reads the number from the profile's `metadata`; the rest is filler. */
+  function profileWith(metadata: string | null) {
+    vi.mocked(getPortalUserFn).mockResolvedValue({
+      name: 'Виктория Я.',
+      email: 'victoria@example.com',
+      emailVerified: true,
+      segments: [],
+      postCount: 0,
+      commentCount: 0,
+      voteCount: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+      metadata,
+    } as never)
+  }
+
+  it('shows the number beside the name when the attribute is filled', async () => {
+    routeContextState.principal = undefined
+    profileWith(JSON.stringify({ capex_account_number: 'S0149' }))
+
+    renderPanel()
+
+    expect(await screen.findByText('S0149')).toBeInTheDocument()
+    expect(screen.getByText('Capex account')).toBeInTheDocument()
+  })
+
+  it('shows no row at all when the attribute is absent', async () => {
+    routeContextState.principal = undefined
+    // The common case: most people have no value, and an empty label would be noise.
+    profileWith(JSON.stringify({ _onboarding: { tourSeenAt: '2026-01-01T00:00:00.000Z' } }))
+
+    renderPanel()
+
+    expect(await screen.findByText('Виктория Я.')).toBeInTheDocument()
+    expect(screen.queryByText('Capex account')).not.toBeInTheDocument()
+  })
+
+  it('shows no row when the profile has no metadata at all', async () => {
+    routeContextState.principal = undefined
+    profileWith(null)
+
+    renderPanel()
+
+    expect(await screen.findByText('Виктория Я.')).toBeInTheDocument()
+    expect(screen.queryByText('Capex account')).not.toBeInTheDocument()
+  })
+
+  it('survives malformed metadata without breaking the panel', async () => {
+    routeContextState.principal = undefined
+    // `user.metadata` is a TEXT column written by several code paths; a broken
+    // value must leave the card working, not throw inside it.
+    profileWith('{"capex_account_number":')
+
+    renderPanel()
+
+    expect(await screen.findByText('Виктория Я.')).toBeInTheDocument()
+    expect(screen.queryByText('Capex account')).not.toBeInTheDocument()
+  })
+
+  it('upper-cases a lower-case stored value so it reads as one account', async () => {
+    routeContextState.principal = undefined
+    profileWith(JSON.stringify({ capex_account_number: 's0149' }))
+
+    renderPanel()
+
+    expect(await screen.findByText('S0149')).toBeInTheDocument()
+  })
+})
+
 describe('<InboxDetailPanel> Files section', () => {
   afterEach(() => {
     panelShown = false
