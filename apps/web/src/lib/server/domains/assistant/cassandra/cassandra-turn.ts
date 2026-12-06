@@ -25,7 +25,7 @@
  * during the OIDC flow that already exists. What Quackback stores is the resulting token, which the
  * identity provider can revoke.
  */
-import { db, principal, eq } from '@/lib/server/db'
+import { db } from '@/lib/server/db'
 import { logger } from '@/lib/server/logger'
 import { appendAssistantReply } from '@/lib/server/domains/conversation/conversation.service'
 import type { ConversationId } from '@quackback/ids'
@@ -35,7 +35,7 @@ import { loginWithCassandraToken, checkCassandraSession } from './cassandra-auth
 import {
   getCassandraCredential,
   getProviderEndpoints,
-  updateStoredAccessToken,
+  persistRefreshedToken,
   type CassandraCredential,
 } from './cassandra-credentials'
 import { refreshCassandraToken, resolveTokenEndpoint } from './cassandra-token-refresh'
@@ -68,6 +68,57 @@ export interface CassandraTurnDeps {
   fetchImpl?: typeof fetch
   /** Overrides the reply posting, so a test can assert what would be posted. */
   postReply?: (conversationId: ConversationId, text: string) => Promise<void>
+  /** Overrides the database handle, for tests that exercise a refresh without a live database. */
+  execDb?: typeof db
+}
+
+/**
+ * Whether this turn should be answered from Cassandra, and if so, do it.
+ *
+ * THE ENTRY POINT THE ORCHESTRATOR CALLS. It lives here rather than in the orchestrator for two reasons:
+ * the decision and the work belong together, and the orchestrator sits under a 400-line lint ceiling
+ * that this logic would have pushed past.
+ *
+ * WHY IT RUNS BEFORE THE MODEL GATES. ai.iieasy.ru accepts a question and returns an answer, running its
+ * own model and tools; the trader's own token decides whose data is described. So there is nothing for a
+ * language model here, and `isAssistantConfigured()` must not gate it: that gate exists to refuse a turn
+ * when no OpenAI key is set, which is precisely the install this feature is for.
+ *
+ * ORDER MATTERS FOR COST. The cheapest decisive check runs first: whether the person has a Cassandra
+ * sign-in at all. Most widget conversations belong to someone who does not, and for them this returns
+ * after one indexed lookup, without reading the thread.
+ *
+ * Returns true when this path handled the turn (whether or not it produced an answer), so the caller
+ * stops rather than falling through to the model and answering twice.
+ */
+export async function tryCassandraAnswer(
+  conversationId: ConversationId,
+  opts?: { surface?: 'widget' | 'workflow_step' },
+  deps: CassandraTurnDeps = {}
+): Promise<boolean> {
+  // A workflow graph that asked Quinn to answer wants Quinn, not this.
+  if ((opts?.surface ?? 'widget') !== 'widget') return false
+
+  // THE CHEAPEST DECISIVE GATE FIRST, and the order is deliberate: one indexed lookup, no settings
+  // round trip. Most widget conversations belong to someone with no Cassandra account, and for them
+  // this returns before reading any workspace configuration - so the messenger-config read below still
+  // happens, as before, only when a turn could actually be answered.
+  const { hasCassandraCredential } = await import('./cassandra-credentials')
+  if (!(await hasCassandraCredential(conversationId))) return false
+
+  const { getMessengerConfig } = await import('@/lib/server/domains/settings/settings.widget')
+  const messenger = await getMessengerConfig()
+  if (messenger.assistant?.respond !== true) return false
+
+  const result = await runCassandraAnswerForConversation(conversationId, undefined, deps)
+
+  // A credential existed a moment ago but produced no answer, and nothing was posted. Falling through
+  // lets a configured model try; if there is none, the thread simply stays with the team.
+  if (result.outcome === 'failed') {
+    log.info({ conversationId, error: result.error }, 'cassandra turn produced no answer')
+    return false
+  }
+  return true
 }
 
 /**
@@ -243,21 +294,16 @@ async function renew(
   })
   if (!refreshed.ok || !refreshed.accessToken) return null
 
-  // The credential carries the principal, not the user id, so resolve it for the write.
-  const [owner] = await db
-    .select({ userId: principal.userId })
-    .from(principal)
-    .where(eq(principal.id, credential.principalId))
-    .limit(1)
-  if (owner?.userId) {
-    await updateStoredAccessToken({
-      userId: owner.userId,
-      registrationId: credential.registrationId,
-      accessToken: refreshed.accessToken,
-      refreshToken: refreshed.refreshToken,
-      expiresAt: refreshed.expiresAt,
-    })
-  }
+  // The credential carries the principal; the credentials module owns the principal -> account
+  // translation, so this path never touches the database itself.
+  await persistRefreshedToken({
+    principalId: credential.principalId,
+    registrationId: credential.registrationId,
+    accessToken: refreshed.accessToken,
+    refreshToken: refreshed.refreshToken,
+    expiresAt: refreshed.expiresAt,
+    execDb: deps.execDb,
+  })
   return refreshed.accessToken
 }
 

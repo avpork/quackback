@@ -54,6 +54,16 @@ vi.mock('@/lib/server/domains/assistant', () => assistantMock)
 const getMessengerConfig = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/server/domains/settings/settings.widget', () => ({ getMessengerConfig }))
 
+// The Cassandra path is a SEPARATE answer source that runs before the model gates (it needs no
+// language model, so `isAssistantConfigured` must not block it). These cases are about the Quinn
+// wiring, so it is stubbed to decline - `tryCassandraAnswer` returning false is exactly "not my turn".
+// Its own behaviour is covered by cassandra/__tests__/cassandra-turn.test.ts, and the hand-off point
+// between the two by the case at the end of this file.
+const mockTryCassandraAnswer = vi.hoisted(() => vi.fn(async () => false))
+vi.mock('@/lib/server/domains/assistant/cassandra/cassandra-turn', () => ({
+  tryCassandraAnswer: mockTryCassandraAnswer,
+}))
+
 const mockEnforceAiTokenBudget = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@/lib/server/domains/settings/tier-enforce', () => ({
   enforceAiTokenBudget: mockEnforceAiTokenBudget,
@@ -331,6 +341,10 @@ beforeEach(() => {
   assistantMock.getLatestInvolvement.mockResolvedValue(null)
   assistantMock.openInvolvement.mockResolvedValue({ id: 'assistant_involvement_1' })
   getMessengerConfig.mockResolvedValue({ assistant: { respond: true, name: 'Quinn' } })
+  // Cassandra declines by default, so every existing case still exercises the Quinn wiring. A case may
+  // override it with `mockResolvedValueOnce`; the default is re-set here because `clearAllMocks` clears
+  // calls rather than implementations.
+  mockTryCassandraAnswer.mockResolvedValue(false)
   mockEnforceAiTokenBudget.mockResolvedValue(undefined)
   setFeatureState('included', 'aiAssistant')
   mockIsFeatureEnabled.mockResolvedValue(false)
@@ -440,6 +454,42 @@ describe('runAssistantTurnForConversation gate', () => {
     expect(getMessengerConfig).not.toHaveBeenCalled()
     expect(assistantMock.runAssistantTurn).not.toHaveBeenCalled()
     expect(insertedMessages).toHaveLength(0)
+  })
+
+  // The hand-off between the two answer sources. This is the whole reason the Cassandra path sits
+  // ABOVE the model gates: it needs no language model, so `isAssistantConfigured()` - which would be
+  // false on an install with no OpenAI key - must not be able to stop it.
+  describe('cassandra path takes precedence', () => {
+    it('answers from Cassandra and never reaches the model, even with no AI configured', async () => {
+      mockTryCassandraAnswer.mockResolvedValueOnce(true)
+      assistantMock.isAssistantConfigured.mockReturnValue(false)
+
+      await runAssistantTurnForConversation(CONV)
+
+      // The model was never consulted...
+      expect(assistantMock.runAssistantTurn).not.toHaveBeenCalled()
+      // ...and Cassandra was asked with the widget surface.
+      expect(mockTryCassandraAnswer).toHaveBeenCalledWith(CONV, undefined)
+    })
+
+    it('falls through to the model when Cassandra declines', async () => {
+      mockTryCassandraAnswer.mockResolvedValueOnce(false)
+      assistantMock.runAssistantTurn.mockResolvedValue(answered({}))
+
+      await runAssistantTurnForConversation(CONV)
+
+      expect(assistantMock.runAssistantTurn).toHaveBeenCalledOnce()
+    })
+
+    it('still answers when the Cassandra path throws, rather than failing the message', async () => {
+      mockTryCassandraAnswer.mockRejectedValueOnce(new Error('ai.iieasy.ru unreachable'))
+      assistantMock.runAssistantTurn.mockResolvedValue(answered({}))
+
+      await expect(runAssistantTurnForConversation(CONV)).resolves.toBeUndefined()
+
+      // The failure was swallowed and the existing behaviour carried the turn.
+      expect(assistantMock.runAssistantTurn).toHaveBeenCalledOnce()
+    })
   })
 
   it('propagates a non-tier-limit error from the budget check', async () => {

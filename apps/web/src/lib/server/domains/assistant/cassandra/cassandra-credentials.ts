@@ -195,20 +195,34 @@ export async function hasCassandraCredential(conversationId: ConversationId): Pr
 }
 
 /**
- * Replace a stored access token, after a successful refresh.
+ * Persist a refreshed token for the person behind a credential.
  *
- * Only the two token columns and the expiry move; nothing else on the row is touched, so the auth
- * library's own bookkeeping stays intact. The refresh token is written only when the provider rotated
- * it - overwriting a good one with null would break the next refresh.
+ * The credential carries the PRINCIPAL, while the token lives on the account row keyed by USER, so the
+ * translation happens here - the one place that already knows both tables. Keeping it here also means
+ * the turn logic never touches `db` directly, which is what lets the whole chain be tested with the
+ * credentials module mocked.
+ *
+ * Only the two token columns and the expiry move, so the auth library's own bookkeeping is untouched.
+ * The refresh token is written only when the provider ROTATED it: overwriting a good one with null
+ * would break the next refresh.
  */
-export async function updateStoredAccessToken(input: {
-  userId: string
+export async function persistRefreshedToken(input: {
+  principalId: PrincipalId
   registrationId: string
   accessToken: string
   refreshToken?: string | null
   expiresAt?: Date | null
+  execDb?: typeof db
 }): Promise<void> {
-  await db
+  const exec = input.execDb ?? db
+  const [owner] = await exec
+    .select({ userId: principal.userId })
+    .from(principal)
+    .where(eq(principal.id, input.principalId))
+    .limit(1)
+  if (!owner?.userId) return
+
+  await exec
     .update(account)
     .set({
       accessToken: input.accessToken,
@@ -216,7 +230,8 @@ export async function updateStoredAccessToken(input: {
       accessTokenExpiresAt: input.expiresAt ?? null,
       updatedAt: new Date(),
     })
-    .where(and(eq(account.userId, input.userId), eq(account.providerId, input.registrationId)))
+    .where(and(eq(account.userId, owner.userId), eq(account.providerId, input.registrationId)))
+
   // Deliberately no token material in the log line - only that the row was refreshed.
   log.info({ registrationId: input.registrationId }, 'cassandra access token refreshed')
 }
