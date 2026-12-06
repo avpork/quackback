@@ -114,13 +114,23 @@ export async function tryCassandraAnswer(
 
   const result = await runCassandraAnswerForConversation(conversationId, undefined, deps)
 
-  // A credential existed a moment ago but produced no answer, and nothing was posted. Falling through
-  // lets a configured model try; if there is none, the thread simply stays with the team.
-  if (result.outcome === 'failed') {
-    log.info({ conversationId, error: result.error }, 'cassandra turn produced no answer')
-    return false
-  }
-  return true
+  // WHICH OUTCOMES END THE TURN, and why the distinction matters.
+  //
+  //   answered         -> a reply was posted; the turn is done.
+  //   stale_credential -> a reply explaining the expiry was posted; also done.
+  //   no_credential    -> NOTHING was posted. This is a "not applicable" answer, so the turn must be
+  //                       left to whatever else the workspace has (the model), not consumed.
+  //   failed           -> nothing was posted and no explanation was owed; likewise fall through.
+  //
+  // Only the two that actually spoke may end the turn. Returning true for `no_credential` used to
+  // swallow a message silently when the cheap gate and the real lookup disagreed - for instance when
+  // the account row changed between the two reads.
+  if (result.outcome === 'answered' || result.outcome === 'stale_credential') return true
+  log.info(
+    { conversationId, outcome: result.outcome },
+    'cassandra turn not applicable; falling through'
+  )
+  return false
 }
 
 /**
@@ -183,9 +193,19 @@ export async function runCassandraAnswerForConversation(
   }
 
   if (!session.ok) {
-    log.warn({ conversationId, error: session.error }, 'cassandra turn: session exchange failed')
-    await postReply(conversationId, STALE_CREDENTIAL_REPLY, deps)
-    return { outcome: 'stale_credential' }
+    // DISTINGUISH "YOUR CREDENTIAL IS DEAD" FROM "THE SERVER DID NOT ANSWER". Both are `!ok`, but only
+    // the first is the person's to fix. Telling someone to sign in again because a host was briefly
+    // unreachable is a false diagnosis, and it also suppressed the fallback model, since
+    // `stale_credential` is treated as having spoken.
+    if (session.error === 'token_rejected') {
+      log.warn({ conversationId }, 'cassandra turn: the stored credential was rejected')
+      await postReply(conversationId, STALE_CREDENTIAL_REPLY, deps)
+      return { outcome: 'stale_credential' }
+    }
+    // Unreachable, timed out, or a server fault: nothing the person can act on, and no explanation is
+    // owed for a transient condition. Fall through so a configured model can still answer.
+    log.warn({ conversationId, error: session.error }, 'cassandra turn: could not reach the server')
+    return { outcome: 'failed', error: session.error ?? 'unreachable' }
   }
 
   const answer = await askCassandra({

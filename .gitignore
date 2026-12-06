@@ -75,3 +75,6 @@ docs/superpowers/
 
 # Local scratch
 scratchpad/
+
+# Commit-message scratch files (the narrative belongs in the commit itself).
+.cmcp*.txt

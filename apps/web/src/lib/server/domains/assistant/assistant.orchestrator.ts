@@ -171,31 +171,41 @@ export async function runAssistantTurnForConversation(
     stepInstructions?: string | null
   }
 ): Promise<void> {
-  // Cassandra answers FIRST, and deliberately before the model gates below.
-  //
-  // The trader's own server (ai.iieasy.ru) accepts a question and returns an answer, running its own
-  // model and tools. So this path needs NO language model on our side, and none of the gates below
-  // apply to it: `isAssistantConfigured()` would otherwise refuse to answer simply because no OpenAI
-  // key is set, which is exactly the wrong reason. See domains/assistant/cassandra/cassandra-turn.ts.
-  //
-  // Wrapped, because this is an ADDITION to the turn and must never be able to break an install that
-  // does not use it: any failure here - an unreachable server, a missing table, a bad provider row -
-  // falls through to the existing behaviour rather than failing the trader's message.
-  try {
-    const { tryCassandraAnswer } = await import('./cassandra/cassandra-turn')
-    if (await tryCassandraAnswer(conversationId, opts)) return
-  } catch (err) {
-    log.warn({ err, conversationId }, 'cassandra answer path failed; falling back to the assistant')
-  }
-
-  if (!isAssistantConfigured()) return
-
-  // The plan gate, kept live through the plan limits grace. Without it the
-  // conversation stays with the team.
+  // The plan gate FIRST, before either answer source. The AI assistant is an entitlement, and this
+  // orchestrator is its documented chokepoint: a workspace whose plan excludes it - or that is in the
+  // paused state this gate exists for - must not be answered from the third-party server either. The
+  // token-budget check below stays after this, since it budgets OUR model tokens and the Cassandra path
+  // spends none of them.
   if (!(await isFeatureLive('aiAssistant'))) {
     log.info({ conversationId }, 'assistant turn skipped: ai assistant not on this plan')
     return
   }
+
+  // Cassandra answers next, and deliberately before the `isAssistantConfigured()` gate below.
+  //
+  // The trader's own server (ai.iieasy.ru) accepts a question and returns an answer, running its own
+  // model and tools. So this path needs NO language model on our side, and that gate would otherwise
+  // refuse to answer simply because no OpenAI key is set - which is exactly the wrong reason. See
+  // domains/assistant/cassandra/cassandra-turn.ts.
+  //
+  // Wrapped, because this is an ADDITION to the turn and must never be able to break an install that
+  // does not use it: any failure here - an unreachable server, a missing table, a bad provider row -
+  // falls through to the existing behaviour rather than failing the trader's message.
+  //
+  // The error is logged by NAME, not whole: a database error can carry its statement's parameters in
+  // its message, and one of those parameters is a token. The logger redacts by key, so it cannot help
+  // with a value embedded in a string.
+  try {
+    const { tryCassandraAnswer } = await import('./cassandra/cassandra-turn')
+    if (await tryCassandraAnswer(conversationId, opts)) return
+  } catch (err) {
+    log.warn(
+      { conversationId, errorName: err instanceof Error ? err.name : 'unknown' },
+      'cassandra answer path failed; falling back to the assistant'
+    )
+  }
+
+  if (!isAssistantConfigured()) return
 
   try {
     await enforceAiTokenBudget()

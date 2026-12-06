@@ -122,7 +122,11 @@ export async function refreshCassandraToken(input: {
     }
 
     if (!response.ok || !data.access_token) {
-      log.warn({ status: response.status, error: data.error }, 'cassandra token refresh refused')
+      // The server's own `error` text is NOT logged, deliberately, and this comment used to claim that
+      // while the code did otherwise. A token endpoint behind a proxy or a misconfigured IdP can reflect
+      // request parameters in its error string, and this request carries `refresh_token` and
+      // `client_secret`. The status alone identifies the fault without risking the secret.
+      log.warn({ status: response.status }, 'cassandra token refresh refused')
       return {
         ok: false,
         error: response.status === 400 ? 'refresh_rejected' : `http_${response.status}`,

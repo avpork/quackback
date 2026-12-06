@@ -22,14 +22,22 @@ const CONV = 'conversation_1' as ConversationId
 /** The credential lookup, stubbed per test. */
 const credsMock = vi.hoisted(() => ({
   getCassandraCredential: vi.fn(),
+  hasCassandraCredential: vi.fn(async () => true),
   getProviderEndpoints: vi.fn(),
   findCassandraProviderRegistrationId: vi.fn(),
   resolveVisitorUserId: vi.fn(),
   persistRefreshedToken: vi.fn(),
+  updateStoredAccessToken: vi.fn(),
   CASSANDRA_PROVIDER_REGISTRATION_ID: 'oidc_test',
   CASSANDRA_DISCOVERY_HOST: 'cassandra.example',
 }))
 vi.mock('../cassandra-credentials', () => credsMock)
+
+// `tryCassandraAnswer` reads the workspace's own toggle before doing anything.
+const getMessengerConfigMock = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/server/domains/settings/settings.widget', () => ({
+  getMessengerConfig: getMessengerConfigMock,
+}))
 
 const posted = vi.hoisted(() => [] as { conversationId: string; text: string }[])
 vi.mock('@/lib/server/domains/conversation/conversation.service', () => ({
@@ -72,7 +80,7 @@ const loggerMock = vi.hoisted(() => {
 })
 vi.mock('@/lib/server/logger', () => loggerMock)
 
-import { runCassandraAnswerForConversation } from '../cassandra-turn'
+import { runCassandraAnswerForConversation, tryCassandraAnswer } from '../cassandra-turn'
 
 /** A fetch that answers the two calls the chain makes, and records what it was asked. */
 function chainFetch(
@@ -145,6 +153,8 @@ beforeEach(() => {
   involvementMock.mockResolvedValue(null)
   threadMock.mockResolvedValue([{ senderType: 'visitor', content: 'Биржа работет?' }])
   providerCreds.mockResolvedValue(null)
+  credsMock.hasCassandraCredential.mockResolvedValue(true)
+  getMessengerConfigMock.mockResolvedValue({ assistant: { respond: true } })
 })
 
 describe('runCassandraAnswerForConversation', () => {
@@ -334,6 +344,46 @@ describe('runCassandraAnswerForConversation', () => {
     expect(posted[0]!.text).toMatch(/истёк/i)
   })
 
+  // A credential the server REFUSED and a server that never ANSWERED are both `!session.ok`, but only
+  // the first is the person's to fix. This distinction was wrong at first: an unreachable host produced
+  // "your access has expired, sign in again" - a false diagnosis - and also suppressed the fallback
+  // model, because `stale_credential` counts as having spoken.
+  it('treats an unreachable server as a failure, NOT as an expired credential', async () => {
+    const fetchImpl = (async () => {
+      throw new Error('getaddrinfo ENOTFOUND ai.iieasy.ru')
+    }) as unknown as typeof fetch
+
+    const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
+
+    expect(result).toEqual({ outcome: 'failed', error: 'network' })
+    // Nothing posted: the trader is not told to re-authenticate because a host was briefly down.
+    expect(posted).toHaveLength(0)
+  })
+
+  it('does not call a 500 from the server an expired credential either', async () => {
+    const fetchImpl = (async (url: string | URL | Request) => {
+      const u = String(url)
+      if (u.includes('/api/v1/auth/sso')) {
+        return { ok: false, status: 500, json: async () => ({}) } as Response
+      }
+      // OpenID discovery also fails, so no refresh can be attempted.
+      return { ok: false, status: 503, json: async () => ({}) } as Response
+    }) as unknown as typeof fetch
+
+    credsMock.getProviderEndpoints.mockResolvedValue({
+      tokenUrl: 'https://c.example/t',
+      issuer: null,
+      discoveryUrl: null,
+      authMethod: null,
+    })
+    providerCreds.mockResolvedValue({ clientId: 'c', clientSecret: 's', discoveryUrl: null })
+
+    const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
+
+    expect(result.outcome).toBe('failed')
+    expect(posted).toHaveLength(0)
+  })
+
   it('does not post an empty message when the server returns no reply text', async () => {
     const { fetchImpl } = chainFetch({
       sso: okSso,
@@ -366,5 +416,64 @@ describe('runCassandraAnswerForConversation', () => {
     expect(JSON.stringify(result)).not.toContain('the-traders-own-token')
     expect(JSON.stringify(result)).not.toContain('session-abc')
     expect(posted.map((p) => p.text).join(' ')).not.toContain('the-traders-own-token')
+  })
+})
+
+/**
+ * The turn-level decision: which outcomes END a turn, and which hand it back.
+ *
+ * This matters because `no_credential` posts NOTHING. Treating it as "handled" would consume the turn
+ * silently - no Cassandra answer, no model answer, no message - which is exactly what happened when the
+ * cheap gate and the real lookup disagreed (for instance when the account row changed between the two
+ * reads). Only an outcome that actually SPOKE may end the turn.
+ */
+describe('tryCassandraAnswer', () => {
+  it('ends the turn when an answer was posted', async () => {
+    credsMock.getCassandraCredential.mockResolvedValue({
+      accessToken: 't',
+      refreshToken: null,
+      expiresAt: new Date(Date.now() + 3600_000),
+      principalId: 'principal_trader',
+      registrationId: 'oidc_test',
+    })
+    const { fetchImpl } = chainFetch({ sso: okSso, chat: okChat })
+
+    const handled = await tryCassandraAnswer(CONV, undefined, { fetchImpl })
+
+    expect(handled).toBe(true)
+    expect(posted).toHaveLength(1)
+  })
+
+  it('hands the turn back when there is nothing to answer with', async () => {
+    // The gate saw a credential a moment ago; the real lookup no longer finds one.
+    credsMock.getCassandraCredential.mockResolvedValue(null)
+
+    const handled = await tryCassandraAnswer(CONV)
+
+    // False is what lets the model path try instead of the thread going silent.
+    expect(handled).toBe(false)
+    expect(posted).toHaveLength(0)
+  })
+
+  it('hands the turn back when the question cannot be answered, having posted nothing', async () => {
+    credsMock.getCassandraCredential.mockResolvedValue({
+      accessToken: 't',
+      refreshToken: null,
+      expiresAt: new Date(Date.now() + 3600_000),
+      principalId: 'principal_trader',
+      registrationId: 'oidc_test',
+    })
+    threadMock.mockResolvedValue([{ senderType: 'agent', content: 'здравствуйте' }])
+
+    const handled = await tryCassandraAnswer(CONV)
+
+    expect(handled).toBe(false)
+    expect(posted).toHaveLength(0)
+  })
+
+  it('skips a workflow surface entirely - a graph asking Quinn wants Quinn', async () => {
+    const handled = await tryCassandraAnswer(CONV, { surface: 'workflow_step' })
+    expect(handled).toBe(false)
+    expect(credsMock.getCassandraCredential).not.toHaveBeenCalled()
   })
 })

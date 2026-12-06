@@ -96,6 +96,11 @@ export async function findCassandraProviderRegistrationId(): Promise<string | nu
     .select({ registrationId: identityProvider.registrationId })
     .from(identityProvider)
     .where(like(identityProvider.discoveryUrl, `%${CASSANDRA_DISCOVERY_HOST}%`))
+    // Deterministic, because the same lookup is made twice per turn (the cheap gate, then the real
+    // read). Without an ordering, a workspace with two matching provider rows could pick a different
+    // one each time - and the two reads would then disagree about whether a credential exists, which
+    // is how a message could be swallowed with nothing posted.
+    .orderBy(desc(identityProvider.createdAt))
     .limit(1)
   return row?.registrationId ?? null
 }
@@ -221,15 +226,33 @@ export async function persistRefreshedToken(input: {
     .limit(1)
   if (!owner?.userId) return
 
-  await exec
-    .update(account)
-    .set({
-      accessToken: input.accessToken,
-      ...(input.refreshToken ? { refreshToken: input.refreshToken } : {}),
-      accessTokenExpiresAt: input.expiresAt ?? null,
-      updatedAt: new Date(),
-    })
-    .where(and(eq(account.userId, owner.userId), eq(account.providerId, input.registrationId)))
+  try {
+    await exec
+      .update(account)
+      .set({
+        accessToken: input.accessToken,
+        ...(input.refreshToken ? { refreshToken: input.refreshToken } : {}),
+        // Only overwrite the expiry when the provider actually stated one. Writing null would erase a
+        // known expiry and stop `isNearExpiry` from ever refreshing proactively again.
+        ...(input.expiresAt ? { accessTokenExpiresAt: input.expiresAt } : {}),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(account.userId, owner.userId), eq(account.providerId, input.registrationId)))
+  } catch (err) {
+    // THE ERROR IS NOT RE-LOGGED WITH ITS MESSAGE. A drizzle driver error is thrown as
+    // `DrizzleQueryError`, whose message embeds the statement AND ITS PARAMETERS - and one parameter
+    // here is the fresh access token. The logger's redaction is key-based, so it cannot match a value
+    // embedded in a message. Only the error's name is kept, which is enough to tell a connection fault
+    // from a constraint violation without risking the secret.
+    log.warn(
+      {
+        registrationId: input.registrationId,
+        errorName: err instanceof Error ? err.name : 'unknown',
+      },
+      'storing the refreshed cassandra token failed'
+    )
+    return
+  }
 
   // Deliberately no token material in the log line - only that the row was refreshed.
   log.info({ registrationId: input.registrationId }, 'cassandra access token refreshed')
