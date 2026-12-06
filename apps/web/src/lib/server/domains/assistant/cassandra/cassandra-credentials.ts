@@ -19,8 +19,7 @@
  */
 import { db, account, principal, conversations, and, eq, desc, like } from '@/lib/server/db'
 import { logger } from '@/lib/server/logger'
-import type { ConversationId } from '@quackback/ids'
-import type { PrincipalId } from '@quackback/ids'
+import type { ConversationId, PrincipalId, UserId } from '@quackback/ids'
 
 const log = logger.child({ component: 'cassandra-credentials' })
 
@@ -65,7 +64,7 @@ export interface CassandraCredential {
  */
 export async function resolveVisitorUserId(
   conversationId: ConversationId
-): Promise<{ principalId: PrincipalId; userId: string | null } | null> {
+): Promise<{ principalId: PrincipalId; userId: UserId | null } | null> {
   const [row] = await db
     .select({
       principalId: conversations.visitorPrincipalId,

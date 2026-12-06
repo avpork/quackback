@@ -25,7 +25,9 @@
  * during the OIDC flow that already exists. What Quackback stores is the resulting token, which the
  * identity provider can revoke.
  */
-import { db } from '@/lib/server/db'
+// Type-only: this module never queries the database itself, it passes a handle to the credentials
+// module, which owns the principal -> account translation.
+import type { db } from '@/lib/server/db'
 import { logger } from '@/lib/server/logger'
 import { appendAssistantReply } from '@/lib/server/domains/conversation/conversation.service'
 import type { ConversationId } from '@quackback/ids'

@@ -282,7 +282,8 @@ describe('runCassandraAnswerForConversation', () => {
     credsMock.getProviderEndpoints.mockResolvedValue({
       tokenUrl: null,
       issuer: null,
-      discoveryUrl: 'https://c.example/d',
+      // The stub fetch keys off the discovery path, so this must carry it.
+      discoveryUrl: 'https://c.example/.well-known/openid-configuration',
       authMethod: null,
     })
     providerCreds.mockResolvedValue({
@@ -326,7 +327,9 @@ describe('runCassandraAnswerForConversation', () => {
     const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
 
     expect(result.outcome).toBe('stale_credential')
-    expect(ssoAttempts).toBe(2)
+    // ONE exchange only. A refresh that failed leaves the same Cassandra token in hand, so repeating
+    // the exchange with it would ask the same question twice and get the same refusal.
+    expect(ssoAttempts).toBe(1)
     expect(posted).toHaveLength(1)
     expect(posted[0]!.text).toMatch(/истёк/i)
   })
