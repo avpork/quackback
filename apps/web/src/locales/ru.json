@@ -5496,6 +5496,7 @@
   "admin.inbox.contact.previousConversations": "Предыдущие обращения",
   "admin.inbox.contact.onThisIssue": "По этой задаче",
   "admin.inbox.contact.blocked": "Заблокирован",
+  "admin.inbox.contact.capexAccountNumber": "Счёт Capex",
   "admin.inbox.ticketCard.ticketDetails": "Сведения о тикете",
   "admin.inbox.ticketCard.linkedTicket": "Связанный тикет",
   "admin.inbox.ticketCard.stage": "Этап",

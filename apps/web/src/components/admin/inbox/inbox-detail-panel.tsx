@@ -47,6 +47,7 @@ import { TONE_CLASSES } from '@/components/admin/conversation/sla-chip'
 import { CompanyCard } from '@/components/admin/conversation/company-card'
 import { CopilotPanel } from '@/components/admin/conversation/copilot-panel'
 import { supportContactName } from '@/lib/shared/support-contact-name'
+import { capexAccountNumberFrom } from '@/lib/shared/capex-account'
 import { usePersonBlockStatus } from '@/components/admin/users/block-person-control'
 import { TicketStageChip, TicketTypeBadge } from '@/components/admin/inbox/ticket-chips'
 import {
@@ -444,6 +445,10 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
   const convoCount = history?.conversations.length ?? 0
   const convoMore = history?.hasMore ?? false
   const firstSeen = detail?.createdAt ?? conversation?.createdAt
+  // The trader's Capex account number, when the attribute is filled. It arrives
+  // through OIDC (see drizzle/0327) and lives in user.metadata; absent for most
+  // people, so the row below renders only when there is something to show.
+  const capexAccountNumber = capexAccountNumberFrom(detail?.metadata)
   const isClosedConversation = !isTicketItem && conversation?.status === 'closed'
   const endReasonLabel =
     !isTicketItem && conversation?.endReason
@@ -549,6 +554,22 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
                 )}
               </div>
             </div>
+
+            {/* Capex account number, when the attribute is filled. A trader's account id is the first thing
+                support asks for, so it sits with the name rather than behind a profile page. */}
+            {capexAccountNumber && (
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="text-muted-foreground">
+                  {intl.formatMessage({
+                    id: 'admin.inbox.contact.capexAccountNumber',
+                    defaultMessage: 'Capex account',
+                  })}
+                </span>
+                <span className="min-w-0 truncate font-medium tabular-nums text-foreground">
+                  {capexAccountNumber}
+                </span>
+              </div>
+            )}
 
             {/* Segments (identified visitors only). */}
             {detail && detail.segments.length > 0 && (
