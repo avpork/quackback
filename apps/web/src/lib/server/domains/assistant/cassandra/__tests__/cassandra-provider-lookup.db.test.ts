@@ -41,6 +41,8 @@ if (fixture.available) {
 const REAL = {
   registrationId: 'oidc_real0001',
   label: 'Cassandra',
+  // `client_id` is NOT NULL on this table, so a fixture row must supply one.
+  clientId: 'quackback',
   discoveryUrl: 'https://api-cassandra.lite-invest.com/.well-known/openid-configuration',
   enabled: true,
 }
@@ -48,6 +50,7 @@ const REAL = {
 const TEST_PROVIDER = {
   registrationId: 'oidc_test0002',
   label: 'LiteInvest SSO (Test)',
+  clientId: 'quackback',
   discoveryUrl: 'https://test-cassandra.lite-invest.com/.well-known/openid-configuration',
   enabled: false,
 }
@@ -55,13 +58,27 @@ const TEST_PROVIDER = {
 const OTHER = {
   registrationId: 'oidc_other003',
   label: 'LiteInvest',
+  clientId: 'quackback',
   discoveryUrl: 'https://lk.lite-invest.com/oidc/.well-known/openid-configuration',
   enabled: true,
 }
 
+/**
+ * Insert providers one at a time, in an explicit order.
+ *
+ * Sequentially rather than as one array: the ordering-sensitive case below needs the TEST row created
+ * LAST, since that is what made the original bug deterministic, and the insert order is part of the
+ * setup. Each row is typed as the table's own insert shape so the branded columns line up.
+ */
+async function insertProviders(...rows: (typeof identityProvider.$inferInsert)[]): Promise<void> {
+  for (const row of rows) {
+    await testDb.insert(identityProvider).values(row)
+  }
+}
+
 describe.skipIf(!fixture.available)('findCassandraProviderRegistrationId', () => {
   it('picks the real provider, not the disabled one whose host contains the same text', async () => {
-    await testDb.insert(identityProvider).values([REAL, TEST_PROVIDER, OTHER])
+    await insertProviders(REAL, TEST_PROVIDER, OTHER)
 
     expect(await findCassandraProviderRegistrationId()).toBe(REAL.registrationId)
   })
@@ -69,14 +86,13 @@ describe.skipIf(!fixture.available)('findCassandraProviderRegistrationId', () =>
   it('still picks the real provider when the TEST row is the NEWEST', async () => {
     // The original bug was made deterministic by an ordering on creation time: the newest row won, and
     // the test provider sat later than the real one. Inserting it last reproduces exactly that.
-    await testDb.insert(identityProvider).values([REAL, OTHER])
-    await testDb.insert(identityProvider).values(TEST_PROVIDER)
+    await insertProviders(REAL, OTHER, TEST_PROVIDER)
 
     expect(await findCassandraProviderRegistrationId()).toBe(REAL.registrationId)
   })
 
   it('never returns a disabled provider, even as the only near match', async () => {
-    await testDb.insert(identityProvider).values([TEST_PROVIDER, OTHER])
+    await insertProviders(TEST_PROVIDER, OTHER)
 
     // No enabled Cassandra provider exists, so the answer is null and the caller uses its constant -
     // rather than quietly answering with a disabled provider's dead tokens.
