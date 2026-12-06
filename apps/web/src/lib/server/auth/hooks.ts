@@ -62,6 +62,7 @@ import { readSsoClaims, readSsoClaimsWithProvenance, type ClaimRead } from './re
 import { applyClaimAttributesAfter } from './apply-claim-attributes'
 import type { ResolvedProfile } from './resolved-claims-stash'
 import { profileSyncEnabled } from '@/lib/shared/oidc-claim-mapping'
+import { shortenPersonName } from '@/lib/shared/person-name'
 import { forgetRequestIdentity } from './request-session'
 import { logger } from '@/lib/server/logger'
 
@@ -1209,7 +1210,15 @@ async function refreshSsoProfile(
   }
 
   // A blank name is never written over a real one.
-  const providerName = profile.name?.trim() ? profile.name : undefined
+  //
+  // The provider's name is put through the workspace's display rule BEFORE it is compared or stored, and it
+  // must be: what sign-up wrote to `user.name` is the SHORTENED form (see finalizeProfileOutcome), so
+  // comparing the raw "Фамилия Имя Отчество" against it would find them different and put the long form
+  // back on every sign-in that has sync on. Shortening here keeps both sides in the same vocabulary, and
+  // because the rule is idempotent it also quietly migrates a row that still holds the long form.
+  const providerRawName = profile.name?.trim() ? profile.name : undefined
+  const providerName =
+    providerRawName === undefined ? undefined : shortenPersonName(providerRawName)
   const providerImage = profile.image
   const imageEmpty = !owner.image?.trim()
   const nameProviderSet = recorded

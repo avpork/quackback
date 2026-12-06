@@ -5,6 +5,7 @@
 
 import type { JsonValue } from './json'
 import { getClaimByPath } from './oidc-claim-mapping'
+import { shortenPersonName } from './person-name'
 import type { BindingState, FieldProvenance, ResolveWarning } from './sso-claim-binder'
 
 export type ProfileOutcomeKind =
@@ -130,12 +131,24 @@ export function finalizeProfileOutcome(
   }
   const name = identity.name ?? synthesizeName(acceptedClaims, identity.id, opts.usernameClaim)
   const nameSynthesized = identity.name === undefined
+  // THE WORKSPACE'S NAME RULE, applied at the one point where the stored name is decided.
+  //
+  // A provider sends "Фамилия Имя Отчество"; the business shows people as "<Имя> Ф." (see person-name.ts).
+  // Doing it HERE rather than in a later cleanup means a new sign-up arrives already correct, and it covers
+  // every caller at once: production sign-in, the admin mapping preview, and the connection test all read
+  // the name they should expect to be stored.
+  //
+  // `nameSynthesized` is deliberately computed from `identity.name` BEFORE the shortening: a name the
+  // provider sent is still provider-set after the rule touches it, and profile sync relies on that
+  // distinction to know which values it may refresh. The rule is idempotent, so a caller that already
+  // shortened the name is unaffected.
+  const displayName = shortenPersonName(name)
   if (!identity.email) {
     return {
       ...base,
       kind: opts.allowMissingEmail ? 'placeholder_required' : 'missing_email',
       id: identity.id,
-      name,
+      name: displayName,
       nameSynthesized,
       emailVerified: false,
       placeholderEmail: opts.allowMissingEmail,
@@ -146,7 +159,7 @@ export function finalizeProfileOutcome(
     kind: 'identity',
     id: identity.id,
     email: normalizeBoundEmail(identity.email),
-    name,
+    name: displayName,
     nameSynthesized,
     emailVerified: identity.emailVerified,
     placeholderEmail: false,

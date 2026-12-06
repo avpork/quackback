@@ -206,4 +206,69 @@ describe('profile outcome username and avatar', () => {
     expect(outcome.username).toBeUndefined()
     expect(outcome.image).toBeUndefined()
   })
+
+  /**
+   * THE WORKSPACE NAME RULE, at the point where the stored name is decided.
+   *
+   * The provider sends "Фамилия Имя Отчество"; the business shows "<Имя> Ф.". These prove a NEW sign-up
+   * arrives already shortened, which is the whole point of doing it here rather than in a later cleanup.
+   */
+  it('shortens the provider full name to "<Имя> Ф." at finalization', () => {
+    const bound = finishBinding(
+      replayClaimMapping({ mapping: { sources: ['idToken'] } }, [
+        {
+          source: 'idToken',
+          claims: {
+            sub: 's',
+            email: 'trader@example.com',
+            name: 'Прохоров Андрей Викторович',
+          },
+        },
+      ])
+    )
+    const outcome = finalizeProfileOutcome(bound, { allowMissingEmail: false })
+    expect(outcome.name).toBe('Андрей П.')
+    // A name the PROVIDER sent stays provider-set after the rule touches it: profile sync relies on this
+    // flag to know which values it may refresh, so shortening must not claim the name was synthesized.
+    expect(outcome.nameSynthesized).toBe(false)
+  })
+
+  it('strips the ХАКАТОН marker from a provider name', () => {
+    const bound = finishBinding(
+      replayClaimMapping({ mapping: { sources: ['idToken'] } }, [
+        {
+          source: 'idToken',
+          claims: { sub: 's', email: 'h@example.com', name: 'ХАКАТОН Мазитов Рустем Тагирович' },
+        },
+      ])
+    )
+    expect(finalizeProfileOutcome(bound, { allowMissingEmail: false }).name).toBe('Рустем М.')
+  })
+
+  it('still reports nameSynthesized for a name the workspace made up', () => {
+    // The synthesized fallback keeps its flag, and the rule runs on it too - a handle is never three
+    // Cyrillic words, so it passes through unchanged.
+    const bound = finishBinding(
+      replayClaimMapping({ mapping: { sources: ['idToken'] } }, [
+        {
+          source: 'idToken',
+          claims: { sub: 's', email: 'e@x.com', preferred_username: 'SomePilot' },
+        },
+      ])
+    )
+    const outcome = finalizeProfileOutcome(bound, { allowMissingEmail: false })
+    expect(outcome.name).toBe('SomePilot')
+    expect(outcome.nameSynthesized).toBe(true)
+  })
+
+  it('applies the rule on the missing-email path too, so a placeholder account is consistent', () => {
+    const bound = finishBinding(
+      replayClaimMapping({ mapping: { sources: ['idToken'] } }, [
+        { source: 'idToken', claims: { sub: 'steam-1', name: 'Глушко Анна Юрьевна' } },
+      ])
+    )
+    const outcome = finalizeProfileOutcome(bound, { allowMissingEmail: true })
+    expect(outcome.kind).toBe('placeholder_required')
+    expect(outcome.name).toBe('Анна Г.')
+  })
 })
