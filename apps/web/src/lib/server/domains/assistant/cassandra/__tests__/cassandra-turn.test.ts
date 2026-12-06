@@ -27,7 +27,7 @@ const credsMock = vi.hoisted(() => ({
   resolveVisitorUserId: vi.fn(),
   updateStoredAccessToken: vi.fn(),
   CASSANDRA_PROVIDER_REGISTRATION_ID: 'oidc_test',
-  CASSANDRA_ISSUER: 'https://cassandra.example',
+  CASSANDRA_DISCOVERY_HOST: 'cassandra.example',
 }))
 vi.mock('../cassandra-credentials', () => credsMock)
 

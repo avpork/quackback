@@ -17,7 +17,7 @@
  *  - It does not decide who the person is. The principal comes from the conversation, which is the
  *    only trustworthy source; a caller-supplied principal id is never accepted.
  */
-import { db, account, principal, conversations, and, eq, desc } from '@/lib/server/db'
+import { db, account, principal, conversations, and, eq, desc, like } from '@/lib/server/db'
 import { logger } from '@/lib/server/logger'
 import type { ConversationId } from '@quackback/ids'
 import type { PrincipalId } from '@quackback/ids'
@@ -33,8 +33,16 @@ const log = logger.child({ component: 'cassandra-credentials' })
  */
 export const CASSANDRA_PROVIDER_REGISTRATION_ID = 'oidc_zl2dzmxg'
 
-/** The issuer api-cassandra tokens carry; used to recognise the right provider when discovering it. */
-export const CASSANDRA_ISSUER = 'https://cassandra.lite-invest.com'
+/**
+ * The host that appears in the Cassandra provider's discovery URL.
+ *
+ * The provider is matched on this rather than on `issuer`, because the live row's `issuer` column is
+ * NULL while `discovery_url` is set - so discovery is the address that cannot fail to be found.
+ *
+ * The tokens themselves carry `iss: https://cassandra.lite-invest.com`; that value is deliberately not
+ * compared against, since it lives inside a JWT rather than in our configuration.
+ */
+export const CASSANDRA_DISCOVERY_HOST = 'cassandra.lite-invest.com'
 
 export interface CassandraCredential {
   /** The person's api-cassandra access token. Server-only; never logged, never sent to a client. */
@@ -72,18 +80,23 @@ export async function resolveVisitorUserId(
 }
 
 /**
- * The Cassandra provider's registration id, found by matching the provider's issuer.
+ * The Cassandra provider's registration id, discovered from the workspace's own configuration.
  *
- * Reading it beats hardcoding: an admin re-adding the provider gets a NEW registration id, and a
- * constant would then point at a row with no tokens. Falls back to the known constant only when
- * nothing matches, so a workspace with the expected provider still works if its issuer column is empty.
+ * WHY NOT MATCH ON `issuer`. Measured on the live stand, the provider row carries `discovery_url`
+ * ONLY - its `issuer` column is NULL. An earlier version of this compared `issuer` and would therefore
+ * never have matched, silently falling back to the constant every time. So discovery is matched here,
+ * which is the column that actually holds the address.
+ *
+ * Reading the id beats hardcoding: an admin who removes and re-adds the provider gets a NEW
+ * registration id, and a constant would then point at a row with no tokens. The constant remains the
+ * last resort, for an install whose row predates or omits the discovery URL.
  */
 export async function findCassandraProviderRegistrationId(): Promise<string | null> {
   const { identityProvider } = await import('@/lib/server/db')
   const [row] = await db
     .select({ registrationId: identityProvider.registrationId })
     .from(identityProvider)
-    .where(eq(identityProvider.issuer, CASSANDRA_ISSUER))
+    .where(like(identityProvider.discoveryUrl, `%${CASSANDRA_DISCOVERY_HOST}%`))
     .limit(1)
   return row?.registrationId ?? null
 }
