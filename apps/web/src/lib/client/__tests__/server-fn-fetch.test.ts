@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { UNEXPECTED_ERROR_MESSAGE } from '@/lib/shared/error-reference'
 import { describeError } from '@/lib/shared/describe-error'
 import { STALE_BUILD_HEADER, STALE_BUILD_MESSAGE } from '@/lib/shared/stale-build'
-import { serverFnFetch } from '../server-fn-fetch'
+import { serverFnFetch, isStaleChunkError } from '../server-fn-fetch'
 
 function answer(response: Response) {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response))
@@ -16,6 +16,16 @@ const json = (body: unknown, status: number, headers: Record<string, string> = {
   })
 
 afterEach(() => vi.unstubAllGlobals())
+
+// Shared by both halves of the stale-build behaviour: the server-function path below, and the failed
+// lazy chunk at the end of this file.
+const reload = vi.fn()
+
+beforeEach(() => {
+  sessionStorage.clear()
+  reload.mockReset()
+  vi.stubGlobal('location', { ...window.location, reload })
+})
 
 describe('serverFnFetch', () => {
   it('fails a call the server failed before reaching the function', async () => {
@@ -67,18 +77,11 @@ describe('serverFnFetch', () => {
 })
 
 describe('serverFnFetch on a call from an older build', () => {
-  const reload = vi.fn()
   const stale = () =>
     new Response(STALE_BUILD_MESSAGE, {
       status: 409,
       headers: { 'content-type': 'text/plain', [STALE_BUILD_HEADER]: '1' },
     })
-
-  beforeEach(() => {
-    sessionStorage.clear()
-    reload.mockReset()
-    vi.stubGlobal('location', { ...window.location, reload })
-  })
 
   it('reloads the page once and fails the call', async () => {
     answer(stale())
@@ -140,6 +143,73 @@ describe('serverFnFetch on a call from an older build', () => {
     const conflict = json({ ok: false }, 409)
     answer(conflict)
     await expect(serverFnFetch('/_serverFn/x')).resolves.toBe(conflict)
+    expect(reload).not.toHaveBeenCalled()
+  })
+})
+
+/**
+ * The other half of the same problem: a LAZY CHUNK from an older build.
+ *
+ * The failure seen live: an admin clicked an image in a support thread, the file viewer is a lazy chunk
+ * whose name carries a content hash, the page had been open since before a deploy, the hash no longer
+ * existed, and the only thing shown was the generic error page - while the image itself served fine.
+ * Reloading fixed it, so the reload is what these assert.
+ */
+describe('stale chunk recovery', () => {
+  it.each([
+    'Failed to fetch dynamically imported module: https://app.example/assets/file-viewer-abc.js',
+    'error loading dynamically imported module',
+    'Importing a module script failed.',
+    'Loading chunk 42 failed.',
+  ])('recognises the browser wording a replaced chunk produces: %s', (message) => {
+    expect(isStaleChunkError(new Error(message))).toBe(true)
+  })
+
+  it.each(['Network request failed', 'Cannot read properties of undefined', 'Aborted'])(
+    'does not treat an ordinary failure as a replaced chunk: %s',
+    (message) => {
+      // Reloading on application errors would loop and would hide real bugs.
+      expect(isStaleChunkError(new Error(message))).toBe(false)
+    }
+  )
+
+  it('ignores a non-Error rejection', () => {
+    expect(isStaleChunkError('a string')).toBe(false)
+    expect(isStaleChunkError(undefined)).toBe(false)
+  })
+
+  it('reloads for a rejected chunk import', () => {
+    const event = new Event('unhandledrejection') as Event & { reason?: unknown }
+    event.reason = new Error(
+      'Failed to fetch dynamically imported module: /assets/file-viewer-x.js'
+    )
+    window.dispatchEvent(event)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('reloads for the event Vite raises when a preload fails', () => {
+    const event = new Event('vite:preloadError', { cancelable: true })
+    window.dispatchEvent(event)
+
+    expect(reload).toHaveBeenCalledTimes(1)
+    // Vite must not also throw, or the error page appears despite the recovery.
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('reloads once when several chunks fail together', () => {
+    // A page load can fail several lazy imports at once; one reload is enough for all of them.
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
+    window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
+
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not reload for an unrelated rejection', () => {
+    const event = new Event('unhandledrejection') as Event & { reason?: unknown }
+    event.reason = new Error('Cannot read properties of undefined (reading id)')
+    window.dispatchEvent(event)
+
     expect(reload).not.toHaveBeenCalled()
   })
 })
