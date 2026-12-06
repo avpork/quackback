@@ -46,10 +46,18 @@ let installed = false
 /**
  * Install the recovery. Idempotent, so calling it twice is harmless.
  *
+ * `target` is resolved INSIDE the function rather than as a default parameter. A default would be
+ * evaluated when the module is imported, and this module is reachable from the client entry, so on the
+ * server it would touch `window` at import time and throw. Passing it in also gives the tests a plain
+ * object to observe.
+ *
  * Returns a disposer, which the tests use and which production never needs.
  */
-export function installStaleChunkRecovery(target: Window = window): () => void {
-  if (installed) return () => {}
+export function installStaleChunkRecovery(target?: Window): () => void {
+  const win = target ?? (typeof window === 'undefined' ? null : window)
+  // Nothing to recover where there is no browser: a server render cannot be stale, and a reload is a
+  // browser action.
+  if (!win || installed) return () => {}
   installed = true
 
   // Vite's own signal: it fires when a preloaded module fails to load, and it is the earliest, most
@@ -66,13 +74,13 @@ export function installStaleChunkRecovery(target: Window = window): () => void {
     if (isStaleChunkError(event.reason)) reloadForNewBuild()
   }
 
-  target.addEventListener('vite:preloadError', onPreloadError)
-  target.addEventListener('unhandledrejection', onUnhandledRejection as EventListener)
+  win.addEventListener('vite:preloadError', onPreloadError)
+  win.addEventListener('unhandledrejection', onUnhandledRejection as EventListener)
 
   return () => {
     installed = false
-    target.removeEventListener('vite:preloadError', onPreloadError)
-    target.removeEventListener('unhandledrejection', onUnhandledRejection as EventListener)
+    win.removeEventListener('vite:preloadError', onPreloadError)
+    win.removeEventListener('unhandledrejection', onUnhandledRejection as EventListener)
   }
 }
 

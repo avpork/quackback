@@ -1,9 +1,14 @@
+// @vitest-environment happy-dom
 /**
  * The stale-chunk recovery, tested against the exact failure seen live.
  *
  * The bug this prevents: an admin clicked an image in a support thread, the viewer is a LAZY chunk, the
  * page had been open since before a deploy, the chunk's hash no longer existed, and the only thing shown
  * was the generic "Something went wrong" page. Reloading fixed it - so the reload is what is tested here.
+ *
+ * The environment directive matters: this file exercises a browser API - `sessionStorage`, through
+ * `reloadForNewBuild` - and the suite's default environment is node, where it does not exist. The
+ * sibling test that also touches it opens with the same directive.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
