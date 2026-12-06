@@ -283,9 +283,21 @@ async function readLatestVisitorQuestion(conversationId: ConversationId): Promis
 /**
  * Attempt a genuine refresh and persist the result.
  *
- * The client secret is read from Quackback's own encrypted store, so this module holds no secret and
- * needs no new environment variable. Returns the new access token, or null when a refresh is not
- * possible - a missing refresh token, a missing secret, or a refused exchange.
+ * THE CREDENTIALS COME FROM TWO PLACES, and getting that wrong is why refresh never worked here. Measured
+ * on the live install, the stored blob at `platform_credentials` key `auth_<registrationId>` holds
+ * `clientSecret` and NOTHING else:
+ *
+ *     keys in the stored blob: [ "clientSecret" ]     (40 chars)
+ *     identity_provider.client_id: quackback          (a COLUMN)
+ *
+ * `getIdentityProviderCredentials` returns exactly what the blob holds, so its `clientId` is always
+ * undefined - its own docblock says to read `clientId` from the provider COLUMNS and use that function
+ * only for the secret. The first version of this code tested `!provider.clientId` and therefore refused
+ * to refresh every single time, while a perfectly good secret sat one lookup away. The guard now checks
+ * only what each source actually owns.
+ *
+ * No secret is held in this module and no environment variable is needed: the value is read from
+ * Quackback's own encrypted store. Returns the new access token, or null when a refresh is not possible.
  */
 async function renew(
   credential: CassandraCredential,
@@ -293,12 +305,25 @@ async function renew(
 ): Promise<string | null> {
   if (!credential.refreshToken) return null
 
+  // The provider row carries the client id and the endpoints. Read FIRST, because it is the source of
+  // truth for `clientId`.
+  const providerRow = await getProviderEndpoints(credential.registrationId)
+  if (!providerRow) {
+    log.warn({ registrationId: credential.registrationId }, 'no provider row for the credential')
+    return null
+  }
+  if (!providerRow.clientId) {
+    log.warn({ registrationId: credential.registrationId }, 'the provider row carries no client id')
+    return null
+  }
+
   // Imported lazily: the settings service pulls in a large auth graph that the chat path does not
-  // otherwise need, and this runs only on the stale-token branch.
+  // otherwise need, and this runs only on the stale-token branch. Used ONLY for the secret, which is
+  // the one thing the blob holds.
   const { getIdentityProviderCredentials } =
     await import('@/lib/server/domains/settings/identity-providers.service')
-  const provider = await getIdentityProviderCredentials(credential.registrationId)
-  if (!provider?.clientId || !provider.clientSecret) {
+  const stored = await getIdentityProviderCredentials(credential.registrationId)
+  if (!stored?.clientSecret) {
     log.warn(
       { registrationId: credential.registrationId },
       'no client secret stored for the Cassandra provider'
@@ -309,12 +334,6 @@ async function renew(
   // The token endpoint comes from OpenID discovery. Measured on the live stand, the provider row
   // carries `discovery_url` ONLY (its token_url/issuer columns are null), so discovery is the route
   // that actually works - and it follows the provider if it ever moves.
-  const providerRow = await getProviderEndpoints(credential.registrationId)
-  if (!providerRow) {
-    log.warn({ registrationId: credential.registrationId }, 'no provider row for the credential')
-    return null
-  }
-
   let tokenEndpoint = providerRow.tokenUrl
   if (!tokenEndpoint && providerRow.discoveryUrl) {
     const resolved = await resolveTokenEndpoint(providerRow.discoveryUrl, deps.fetchImpl)
@@ -331,8 +350,10 @@ async function renew(
 
   const refreshed = await refreshCassandraToken({
     tokenEndpoint,
-    clientId: provider.clientId,
-    clientSecret: provider.clientSecret,
+    // The id from the provider COLUMN and the secret from the encrypted blob: each from the source that
+    // actually holds it. See the note above `renew` for why mixing them up disabled refresh entirely.
+    clientId: providerRow.clientId,
+    clientSecret: stored.clientSecret,
     refreshToken: credential.refreshToken,
     fetchImpl: deps.fetchImpl,
   })

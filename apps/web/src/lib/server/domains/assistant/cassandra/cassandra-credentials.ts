@@ -176,8 +176,14 @@ export async function getProviderEndpoints(registrationId: string): Promise<{
   tokenUrl: string | null
   issuer: string | null
   discoveryUrl: string | null
-  /** Better Auth's name for how the secret reaches the endpoint ('post' | 'basic'). */
-  authMethod: string | null
+  /**
+   * The OIDC client id, which lives on this ROW rather than in the encrypted blob.
+   *
+   * This is the field whose absence broke token refresh: the blob at `auth_<registrationId>` holds only
+   * `clientSecret` (measured: `keys -> ["clientSecret"]`), so a reader that expects the blob to supply
+   * the client id finds nothing and gives up. The column is where it actually belongs.
+   */
+  clientId: string | null
 } | null> {
   const { identityProvider } = await import('@/lib/server/db')
   const [row] = await db
@@ -185,7 +191,7 @@ export async function getProviderEndpoints(registrationId: string): Promise<{
       tokenUrl: identityProvider.tokenUrl,
       issuer: identityProvider.issuer,
       discoveryUrl: identityProvider.discoveryUrl,
-      authMethod: identityProvider.tokenEndpointAuthMethod,
+      clientId: identityProvider.clientId,
     })
     .from(identityProvider)
     .where(eq(identityProvider.registrationId, registrationId))

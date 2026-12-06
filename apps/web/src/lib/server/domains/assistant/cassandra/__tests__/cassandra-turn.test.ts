@@ -146,7 +146,7 @@ beforeEach(() => {
     tokenUrl: null,
     issuer: null,
     discoveryUrl: 'https://cassandra.example/.well-known/openid-configuration',
-    authMethod: null,
+    clientId: 'quackback',
   })
   // `clearAllMocks` clears CALLS, not implementations, so the per-test overrides are reset here.
   // Without this, a test that marks a thread handed off would leak into the next one.
@@ -294,13 +294,13 @@ describe('runCassandraAnswerForConversation', () => {
       issuer: null,
       // The stub fetch keys off the discovery path, so this must carry it.
       discoveryUrl: 'https://c.example/.well-known/openid-configuration',
-      authMethod: null,
+      clientId: 'quackback',
     })
     providerCreds.mockResolvedValue({
       clientId: 'c',
       clientSecret: 's',
       discoveryUrl: null,
-      authMethod: null,
+      clientId: 'quackback',
     })
 
     const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
@@ -329,13 +329,13 @@ describe('runCassandraAnswerForConversation', () => {
       tokenUrl: 'https://c.example/t',
       issuer: null,
       discoveryUrl: null,
-      authMethod: null,
+      clientId: 'quackback',
     })
     providerCreds.mockResolvedValue({
       clientId: 'c',
       clientSecret: 's',
       discoveryUrl: null,
-      authMethod: null,
+      clientId: 'quackback',
     })
 
     const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
@@ -362,7 +362,7 @@ describe('runCassandraAnswerForConversation', () => {
       tokenUrl: 'https://cassandra.example/connect/token',
       issuer: null,
       discoveryUrl: null,
-      authMethod: null,
+      clientId: 'quackback',
     })
     providerCreds.mockResolvedValue({ clientId: 'c', clientSecret: 's', discoveryUrl: null })
 
@@ -420,7 +420,7 @@ describe('runCassandraAnswerForConversation', () => {
       tokenUrl: 'https://c.example/t',
       issuer: null,
       discoveryUrl: null,
-      authMethod: null,
+      clientId: 'quackback',
     })
     providerCreds.mockResolvedValue({ clientId: 'c', clientSecret: 's', discoveryUrl: null })
 
