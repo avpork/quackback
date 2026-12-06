@@ -6,6 +6,7 @@ import { DefaultErrorPage, NotFoundPage } from '@/components/shared/error-page'
 import { RoutePendingComponent } from '@/components/shared/route-pending'
 import { expireRouteContextOnInvalidate } from '@/lib/client/route-context-memo'
 import { createAutosaveMutationCache } from '@/lib/client/autosave'
+import { installStaleChunkRecovery } from '@/lib/client/stale-chunk-recovery'
 import { sectionHomeRewrite } from '@/lib/shared/section-home-rewrite'
 
 // The small client helpers that lazily loaded chunks share. Reachable from
@@ -15,6 +16,13 @@ import { sectionHomeRewrite } from '@/lib/shared/section-home-rewrite'
 export { useOpenedOnce } from '@/lib/client/hooks/use-opened-once'
 export { lazyWithPreload } from '@/lib/client/lazy-with-preload'
 export { createValueStore, useStoreValue, useDebouncedStoreValue } from '@/lib/client/value-store'
+
+// A tab left open across a deploy asks for chunks this build no longer has, and the failing import
+// surfaces as the generic error page (an admin hit exactly this opening an image in a support thread,
+// where reloading the page fixed it). Registered here because this module is in the entry's static
+// closure, so the handler is in place before any lazy chunk can be requested. Server-side there is
+// nothing to recover, and a reload is a browser action, so it is installed only in the browser.
+if (typeof window !== 'undefined') installStaleChunkRecovery()
 
 export function getRouter() {
   const queryClient = new QueryClient({
