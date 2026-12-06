@@ -409,6 +409,10 @@ describe('replayGateVerdict', () => {
       // (ADD COLUMN IF NOT EXISTS ... NOT NULL DEFAULT false): a replay adds the column and rewrites no
       // existing row, because the default is applied by the catalog rather than by a data pass.
       '0326_conversation_ai_disabled',
+      // CT-503: the Capex account number. Additive - a claim mapping on two provider rows and the attribute
+      // value filled from tokens the users already have. Nothing is dropped and no existing attribute is
+      // rewritten: the write requires the metadata key to be absent, so a replay matches nothing.
+      '0327_capex_account_number',
     ])
     const verdict = replayGateVerdict(before, verdictsFor(replaySetFor(before)), false)
     expect(verdict.ok).toBe(false)
