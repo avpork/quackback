@@ -225,16 +225,15 @@ describe('runCassandraAnswerForConversation', () => {
       registrationId: 'oidc_test',
     })
     // The provider's own columns are null on the live install; discovery is what supplies the endpoint.
+    // `clientId` comes from THIS row, because that is where it actually lives - see cassandra-refresh.test.ts.
     credsMock.getProviderEndpoints.mockResolvedValue({
       tokenUrl: null,
       issuer: null,
       discoveryUrl: 'https://cassandra.example/.well-known/openid-configuration',
-    })
-    providerCreds.mockResolvedValue({
       clientId: 'quackback',
-      clientSecret: 'shh',
-      discoveryUrl: null,
     })
+    // The blob holds ONLY the secret, as it does on the live install.
+    providerCreds.mockResolvedValue({ clientSecret: 'shh' })
 
     const { fetchImpl, calls } = chainFetch({
       discovery: {
@@ -300,7 +299,6 @@ describe('runCassandraAnswerForConversation', () => {
       clientId: 'c',
       clientSecret: 's',
       discoveryUrl: null,
-      clientId: 'quackback',
     })
 
     const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
@@ -335,7 +333,6 @@ describe('runCassandraAnswerForConversation', () => {
       clientId: 'c',
       clientSecret: 's',
       discoveryUrl: null,
-      clientId: 'quackback',
     })
 
     const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
