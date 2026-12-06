@@ -21,7 +21,7 @@
  * parameter here, not state anywhere.
  */
 import { logger } from '@/lib/server/logger'
-import { CASSANDRA_CHAT_BASE_URL, CASSANDRA_CHAT_TIMEOUT_MS } from './cassandra-chat.client'
+import { CASSANDRA_CHAT_BASE_URL, CASSANDRA_CHAT_TIMEOUT_MS } from './cassandra-chat.http'
 
 const log = logger.child({ component: 'cassandra-auth' })
 

@@ -8,7 +8,7 @@
  * No network: `fetchImpl` is injected, which is also why the client takes one.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { askCassandra, cassandraProgress, CASSANDRA_CHAT_BASE_URL } from '../cassandra-chat.client'
+import { askCassandra, cassandraProgress, CASSANDRA_CHAT_BASE_URL } from '../cassandra-chat.http'
 
 /** Build a fetch that answers with one canned response and records what it was called with. */
 function fakeFetch(response: { status?: number; body?: unknown; throwErr?: Error }): {

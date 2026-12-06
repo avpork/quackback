@@ -1,0 +1,16 @@
+fix(Assistant):CT-503 переименовать серверные клиенты из .client в .http
+
+Сборка отказала по-настоящему, и по делу:
+
+  [import-protection] Import denied in server environment
+  Denied by file pattern: **/*.client.*
+  Importer: cassandra-turn.ts:115  Import: ./cassandra-auth.client
+
+В этом репозитории суффикс `.client.` означает «только для браузера» - так устроена защита
+от протаскивания клиентского кода на сервер. Мои файлы - наоборот, СЕРВЕРНЫЕ HTTP-клиенты
+к ai.iieasy.ru, и названы были неверно. Переименованы в `.http.`:
+
+  cassandra-chat.client.ts -> cassandra-chat.http.ts
+  cassandra-auth.client.ts -> cassandra-auth.http.ts  (+ тест)
+
+Импорты обновлены в cassandra-turn.ts и в тестах. Логика не менялась.

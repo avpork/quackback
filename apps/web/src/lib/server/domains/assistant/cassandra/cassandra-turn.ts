@@ -30,8 +30,8 @@ import { logger } from '@/lib/server/logger'
 import { appendAssistantReply } from '@/lib/server/domains/conversation/conversation.service'
 import type { ConversationId } from '@quackback/ids'
 import { ensureAssistantPrincipal } from '../assistant.principal'
-import { askCassandra } from './cassandra-chat.client'
-import { loginWithCassandraToken, checkCassandraSession } from './cassandra-auth.client'
+import { askCassandra } from './cassandra-chat.http'
+import { loginWithCassandraToken, checkCassandraSession } from './cassandra-auth.http'
 import {
   getCassandraCredential,
   getProviderEndpoints,
