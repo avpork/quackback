@@ -185,6 +185,16 @@ const setInboxTranslationEnabledSchema = z.object({
   enabled: z.boolean(),
 })
 
+/**
+ * The per-conversation AI switch. `aiDisabled` rather than `enabled` so the value sent from the client
+ * means exactly what the column stores - no inversion between the wire and the row, which is where a
+ * switch like this most easily ends up backwards.
+ */
+const setConversationAiDisabledSchema = z.object({
+  conversationId: z.string(),
+  aiDisabled: z.boolean(),
+})
+
 const startConversationSchema = z.object({
   targetPrincipalId: z.string(),
   content: z.string().max(MAX_CONVERSATION_MESSAGE_LENGTH).default(''),
@@ -1869,4 +1879,30 @@ export const dismissInboxTranslationSuggestionFn = createServerFn({ method: 'POS
       await import('@/lib/server/domains/conversation/conversation-translation.service')
     await dismissInboxTranslationSuggestion(data.conversationId as ConversationId, actor)
     return { ok: true }
+  })
+
+/**
+ * Silence or restore the AI answerer for ONE conversation.
+ *
+ * The permission is `CONVERSATION_REPLY`, the same one the composer needs: whoever may answer this
+ * customer may also decide whether the assistant does. A settings-level permission would leave the
+ * specialist who just saw a bad AI answer unable to stop it, which is the situation this switch exists
+ * for. The service re-checks the actor and the conversation's visibility, so the permission here is the
+ * cheap first gate rather than the only one.
+ */
+export const setConversationAiDisabledFn = createServerFn({ method: 'POST' })
+  .validator(setConversationAiDisabledSchema)
+  .handler(async ({ data }) => {
+    const ctx = await requireAuth({ permission: PERMISSIONS.CONVERSATION_REPLY })
+    const actor = await policyActorFromAuth(ctx)
+    const { setConversationAiDisabled } =
+      await import('@/lib/server/domains/conversation/conversation-ai.service')
+    const conversation = await setConversationAiDisabled(
+      data.conversationId as ConversationId,
+      data.aiDisabled,
+      actor
+    )
+    // The updated conversation comes back so the button can render the state the server actually
+    // stored, rather than the optimistic guess the client made.
+    return { ok: true, conversation }
   })

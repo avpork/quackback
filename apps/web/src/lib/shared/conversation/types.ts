@@ -393,6 +393,15 @@ export interface ConversationDTO {
    *  applicable. Agent-only — stripped (null) on visitor-facing payloads so
    *  the customer widget never sees it (it has no UI for this feature). */
   translation: ConversationTranslationStateDTO | null
+  /**
+   * Whether a teammate has silenced the AI answerer for THIS conversation.
+   *
+   * Agent-only, and deliberately a plain flag rather than an object: the header switch needs one bit, and
+   * a visitor has no business knowing whether an assistant was consulted. When true the customer's
+   * messages stay inside Quackback and are never sent to the trader's own AI server; see
+   * `shouldConsiderAssistant`, which is where that decision is enforced.
+   */
+  aiDisabled: boolean
   /** Agent-only: a test thread (the try-it round trip, or a teammate writing
    *  in as a customer). Kept out of every metric and deleted after a week. */
   isTest?: boolean

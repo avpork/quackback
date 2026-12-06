@@ -512,7 +512,13 @@ export function toConversationDTO(
   // pass null on visitor paths.
   spamReason: ConversationSpamFiledBy | null = null,
   // The visitor is a teammate's test customer (agent-only).
-  isTest = false
+  isTest = false,
+  // Whether a teammate silenced the AI answerer for this conversation
+  // (agent-only). Callers on visitor paths leave it false: the widget has no
+  // switch for this, and a customer has no business knowing an assistant was
+  // involved. Defaulted so every existing caller keeps compiling and keeps the
+  // assistant answering, which is the behaviour a missing value must never change.
+  aiDisabled = false
 ): ConversationDTO {
   return {
     id: conversation.id,
@@ -543,6 +549,7 @@ export function toConversationDTO(
     sla,
     customAttributes,
     translation,
+    aiDisabled,
     isTest,
   }
 }
@@ -652,7 +659,9 @@ export async function conversationToDTO(
     side === 'agent' ? translationStateFrom(conversation) : null,
     // App-constrained taxonomy (CONVERSATION_SPAM_FILED_BY), like endReason.
     side === 'agent' ? ((conversation.spamReason as ConversationSpamFiledBy | null) ?? null) : null,
-    testOwner !== null
+    testOwner !== null,
+    // The AI switch is agent-only, so a visitor-facing payload always carries false.
+    side === 'agent' ? conversation.aiDisabled === true : false
   )
 }
 
@@ -1799,6 +1808,9 @@ export async function listConversationsForAgent(
       translationEnabled: conversations.translationEnabled,
       detectedCustomerLanguage: conversations.detectedCustomerLanguage,
       translationDismissedAt: conversations.translationDismissedAt,
+      // The per-conversation AI switch, so a list row carries the same state a
+      // single-conversation read does (the header switch reads it either way).
+      aiDisabled: conversations.aiDisabled,
       isTest: isTestThreadSql(conversations.visitorPrincipalId).mapWith(Boolean),
     })
     .from(conversations)

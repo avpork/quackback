@@ -2122,6 +2122,13 @@
       "when": 1791006500000,
       "tag": "0325_connector_user_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1791020000000,
+      "tag": "0326_conversation_ai_disabled",
+      "breakpoints": true
     }
   ]
 }

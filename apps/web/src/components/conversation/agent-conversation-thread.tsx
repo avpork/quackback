@@ -121,7 +121,11 @@ import {
   resolveResolvedStatusId,
 } from '@/lib/shared/tickets'
 import { useLocalTimeZone } from '@/components/ui/local-date'
-import { AgentMessageBubble, UnreadDivider, DayDivider } from '@/components/conversation/message-bubble'
+import {
+  AgentMessageBubble,
+  UnreadDivider,
+  DayDivider,
+} from '@/components/conversation/message-bubble'
 import { ComposerAttachMenuMemo } from '@/components/shared/conversation/composer-attach-menu'
 import {
   ConversationGalleryContext,
@@ -154,6 +158,7 @@ import {
   type ThreadCapabilities,
 } from '@/components/conversation/thread-capabilities'
 import { conversationKeys } from '@/components/conversation/query-keys'
+import { ConversationAiSwitch } from '@/components/conversation/conversation-ai-switch'
 import { MacroPicker } from '@/components/conversation/macro-picker'
 import { WorkflowRunPicker } from '@/components/conversation/workflow-run-picker'
 import { PriorityControl } from '@/components/admin/conversation/priority-control'
@@ -2218,6 +2223,18 @@ export function AgentConversationThread({
   // identical JSX for both kinds, gated internally by `isTicket`/capabilities.
   const headerActions = (
     <div className="ml-auto flex shrink-0 items-center gap-1">
+      {/* The AI switch sits FIRST in the cluster, where it reads as a state for the conversation rather
+          than one more icon among the actions. Only for a conversation (never a ticket, which has no
+          assistant turn of its own) and only for someone who may reply to the customer - the same
+          permission the server requires, so the button can never appear where the write would fail. */}
+      {!isTicket && conversation && permissions.has(PERMISSIONS.CONVERSATION_REPLY) && (
+        <ConversationAiSwitch
+          conversationId={conversation.id}
+          aiDisabled={conversation.aiDisabled}
+          onChanged={refreshThread}
+          className="mr-1"
+        />
+      )}
       {/* Below the inline panel width the details open in a sheet. */}
       {!detailPanelShown && (conversation || ticket) && (
         <DetailsSheetTrigger

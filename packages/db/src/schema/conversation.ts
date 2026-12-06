@@ -152,6 +152,15 @@ export const conversations = pgTable(
     // writes in French. Translate this conversation?") so it never resurfaces
     // for this conversation. Null = never dismissed (or translation already on).
     translationDismissedAt: timestamp('translation_dismissed_at', { withTimezone: true }),
+    // Whether a teammate SUPPRESSED the AI answerer for this conversation.
+    //
+    // Polarity is deliberate: false = "not suppressed" = the assistant answers as usual, so the column
+    // defaults to answering and needs no backfill. Naming it for the suppressed state (rather than an
+    // `aiEnabled` defaulting to true) is what keeps every pre-existing row and every conversation created
+    // by an older build behaving exactly as before.
+    //
+    // Per conversation, not per workspace: a specialist silencing one thread must not silence the rest.
+    aiDisabled: boolean('ai_disabled').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }),
   },

@@ -71,9 +71,11 @@ const routeContextState = {
   session: { user: { name: 'Agent Smith' } },
   settings: { featureFlags: {} },
   // The admin shell's resolved permissions, read by usePermissions (B24 gates
-  // the linked-ticket affordances on these). Default = both ticket
-  // permissions; individual tests narrow it.
-  permissions: ['ticket.view', 'ticket.set_status'] as string[],
+  // the linked-ticket affordances on these). Default = both ticket permissions
+  // plus conversation.reply, which the header's AI switch requires - without it
+  // the button never renders and its assertions would be vacuous. Individual
+  // tests narrow the list.
+  permissions: ['ticket.view', 'ticket.set_status', 'conversation.reply'] as string[],
 }
 vi.mock('@tanstack/react-router', () => ({
   useRouteContext: (opts?: { select?: (context: typeof routeContextState) => unknown }) =>
@@ -346,6 +348,9 @@ vi.mock('@/lib/server/functions/conversation', () => ({
   exportConversationTranscriptFn: vi.fn(),
   snoozeConversationFn: vi.fn(),
   setConversationStatusFn: vi.fn(),
+  // The header's per-conversation AI switch calls this one. The factory lists its exports explicitly, so
+  // omitting it makes the import undefined and the button throws the moment the header renders.
+  setConversationAiDisabledFn: vi.fn(async () => ({ ok: true, conversation: {} })),
 }))
 vi.mock('@/lib/server/functions/sla', () => ({ removeConversationSlaFn: vi.fn() }))
 vi.mock('@/lib/server/functions/blocking', () => ({
@@ -552,6 +557,9 @@ function makeConversation(overrides: Partial<ConversationDTO> = {}): Conversatio
     sla: null,
     customAttributes: {},
     translation: null,
+    // The per-conversation AI switch. False = answering, which is the default a
+    // fresh conversation has; a test that needs it silenced passes an override.
+    aiDisabled: false,
     ...overrides,
   }
 }

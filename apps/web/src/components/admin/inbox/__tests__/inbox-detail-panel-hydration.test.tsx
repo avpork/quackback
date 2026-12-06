@@ -81,6 +81,7 @@ const conversation = {
   sla: null,
   customAttributes: {},
   translation: null,
+  aiDisabled: false,
 } as unknown as ConversationDTO
 
 function panel(client: QueryClient) {

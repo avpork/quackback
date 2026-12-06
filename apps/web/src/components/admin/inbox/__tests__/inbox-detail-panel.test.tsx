@@ -129,6 +129,7 @@ function makeConversation(overrides: Partial<ConversationDTO> = {}): Conversatio
     sla: null,
     customAttributes: {},
     translation: null,
+    aiDisabled: false,
     ...overrides,
   }
 }

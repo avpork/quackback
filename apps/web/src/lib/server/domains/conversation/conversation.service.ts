@@ -2457,6 +2457,12 @@ function assistantActor(principalId: PrincipalId): Actor {
  * channel triggers Quinn today (email + other sources join later phases), and a
  * thread a human deliberately closed must not summon Quinn on the reopen.
  *
+ * THE PER-CONVERSATION AI SWITCH lives here too: a specialist or admin can turn the
+ * AI answerer off for ONE thread (the button in the conversation header), and that
+ * decision must hold for every later customer message on it. This is the earliest
+ * gate that already receives the conversation row, so a suppressed thread costs not
+ * even the assistant's own checks — the message stays entirely inside Quackback.
+ *
  * CONVERGENCE PHASE 1b: a conversation PAIRED with a customer ticket (a
  * "backing conversation") is additionally gated out at the dispatch site via
  * `isPairedWithCustomerTicket` — an async probe, so it can't live in this sync
@@ -2470,6 +2476,9 @@ export function shouldConsiderAssistant(
 ): boolean {
   if (conversation.source !== 'widget') return false
   if (priorStatus === 'closed') return false
+  // A teammate turned the AI off for this conversation. Checked with `=== true` rather than a truthy
+  // test so a row from before the column existed (undefined in an old DTO) keeps answering.
+  if (conversation.aiDisabled === true) return false
   return true
 }
 

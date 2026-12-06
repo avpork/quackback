@@ -100,6 +100,7 @@ function conversation(overrides: Partial<ConversationDTO> = {}): ConversationDTO
     sla: null,
     customAttributes: {},
     translation: null,
+    aiDisabled: false,
     ...overrides,
   }
 }

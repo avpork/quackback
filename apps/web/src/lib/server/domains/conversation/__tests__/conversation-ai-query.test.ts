@@ -1,0 +1,82 @@
+// @vitest-environment node
+/**
+ * The per-conversation AI switch: the reader and the surface rule.
+ *
+ * WHY THE READER IS TESTED SEPARATELY. It is the check the orchestrator trusts on every widget message,
+ * so its two easy mistakes both matter:
+ *   - treating a missing row as "silenced" (a deleted thread would then answer nothing, silently), and
+ *   - letting a `workflow_step` be silenced, which would override a graph the workspace configured.
+ */
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import type { ConversationId } from '@quackback/ids'
+
+const CONV = 'conversation_1' as ConversationId
+
+// The db module is mocked at its own boundary: a single select().from().where().limit() chain whose
+// resolved rows this test controls.
+const rows = vi.hoisted(() => ({ value: [] as unknown[] }))
+vi.mock('@/lib/server/db', () => {
+  const chain = {
+    from: () => chain,
+    where: () => chain,
+    limit: async () => rows.value,
+  }
+  return {
+    db: { select: () => chain },
+    conversations: { id: 'conversations.id', aiDisabled: 'conversations.ai_disabled' },
+    eq: (a: unknown, b: unknown) => [a, b],
+  }
+})
+
+import { isAssistantSilencedFor, isConversationAiDisabled } from '../conversation-ai.query'
+
+beforeEach(() => {
+  rows.value = []
+})
+
+describe('isConversationAiDisabled', () => {
+  it('reports true only when the column is exactly true', async () => {
+    rows.value = [{ aiDisabled: true }]
+    expect(await isConversationAiDisabled(CONV)).toBe(true)
+  })
+
+  it('reports false when the column is false', async () => {
+    rows.value = [{ aiDisabled: false }]
+    expect(await isConversationAiDisabled(CONV)).toBe(false)
+  })
+
+  it('reports null for a conversation that does not exist', async () => {
+    // Null, NOT false: a caller must be able to tell "no such thread" from "answering".
+    rows.value = []
+    expect(await isConversationAiDisabled(CONV)).toBeNull()
+  })
+
+  it('does not read a non-true value as silenced', async () => {
+    // A row from an older build, or a driver that hands back a string, must keep answering: the switch
+    // may only ever silence on a genuine true.
+    rows.value = [{ aiDisabled: undefined }]
+    expect(await isConversationAiDisabled(CONV)).toBe(false)
+    rows.value = [{ aiDisabled: 'true' }]
+    expect(await isConversationAiDisabled(CONV)).toBe(false)
+  })
+})
+
+describe('isAssistantSilencedFor', () => {
+  it('silences the widget surface when the switch is on', async () => {
+    rows.value = [{ aiDisabled: true }]
+    expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(true)
+  })
+
+  it('never silences a workflow_step, whatever the switch says', async () => {
+    // A graph that explicitly asked for the assistant is the workspace's own choice; the per-thread switch
+    // governs the automatic answering and must not override it.
+    rows.value = [{ aiDisabled: true }]
+    expect(await isAssistantSilencedFor(CONV, 'workflow_step')).toBe(false)
+  })
+
+  it('keeps answering when no row matched, on either surface', async () => {
+    rows.value = []
+    expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(false)
+    expect(await isAssistantSilencedFor(CONV, 'workflow_step')).toBe(false)
+  })
+})
