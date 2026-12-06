@@ -33,15 +33,26 @@ const log = logger.child({ component: 'cassandra-credentials' })
 export const CASSANDRA_PROVIDER_REGISTRATION_ID = 'oidc_zl2dzmxg'
 
 /**
- * The host that appears in the Cassandra provider's discovery URL.
+ * The Cassandra provider's discovery URL prefix.
  *
- * The provider is matched on this rather than on `issuer`, because the live row's `issuer` column is
- * NULL while `discovery_url` is set - so discovery is the address that cannot fail to be found.
+ * MATCHED AS AN ANCHORED PREFIX, NOT AS A SUBSTRING, and that distinction is a bug I shipped and then
+ * found in the live data. The install has THREE providers:
  *
- * The tokens themselves carry `iss: https://cassandra.lite-invest.com`; that value is deliberately not
- * compared against, since it lives inside a JWT rather than in our configuration.
+ *   oidc_zl2dzmxg  Cassandra              enabled  https://api-cassandra.lite-invest.com/...
+ *   oidc_8egfew5d  LiteInvest SSO (Test)  DISABLED https://test-cassandra.lite-invest.com/...
+ *   oidc_qhvu0101  LiteInvest             enabled  https://lk.lite-invest.com/...
+ *
+ * A substring match on `cassandra.lite-invest.com` also matched `test-cassandra.lite-invest.com`, and
+ * once an ordering was added it deterministically chose the TEST provider - whose token for this trader
+ * was three months stale. The visible result: a trader told their access had expired while a valid
+ * token sat one row away. Anchoring on the scheme and host, and requiring `enabled`, makes that
+ * impossible.
+ *
+ * The provider is matched on the discovery URL rather than on `issuer` because the live row's `issuer`
+ * column is NULL while `discovery_url` is set. The tokens themselves carry
+ * `iss: https://cassandra.lite-invest.com`; that value lives inside a JWT, not in our configuration.
  */
-export const CASSANDRA_DISCOVERY_HOST = 'cassandra.lite-invest.com'
+export const CASSANDRA_DISCOVERY_PREFIX = 'https://api-cassandra.lite-invest.com/'
 
 export interface CassandraCredential {
   /** The person's api-cassandra access token. Server-only; never logged, never sent to a client. */
@@ -95,11 +106,18 @@ export async function findCassandraProviderRegistrationId(): Promise<string | nu
   const [row] = await db
     .select({ registrationId: identityProvider.registrationId })
     .from(identityProvider)
-    .where(like(identityProvider.discoveryUrl, `%${CASSANDRA_DISCOVERY_HOST}%`))
+    .where(
+      and(
+        // ANCHORED, so `test-cassandra...` cannot match. See CASSANDRA_DISCOVERY_PREFIX.
+        like(identityProvider.discoveryUrl, `${CASSANDRA_DISCOVERY_PREFIX}%`),
+        // An administrator who disabled the provider means it must not be used, so a disabled row can
+        // never supply a token - however its URL reads.
+        eq(identityProvider.enabled, true)
+      )
+    )
     // Deterministic, because the same lookup is made twice per turn (the cheap gate, then the real
-    // read). Without an ordering, a workspace with two matching provider rows could pick a different
-    // one each time - and the two reads would then disagree about whether a credential exists, which
-    // is how a message could be swallowed with nothing posted.
+    // read). Without an ordering, two matching rows could differ between the two reads, and they would
+    // then disagree about whether a credential exists - which is how a message could go unanswered.
     .orderBy(desc(identityProvider.createdAt))
     .limit(1)
   return row?.registrationId ?? null
