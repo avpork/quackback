@@ -46,23 +46,26 @@ import { getLatestInvolvement } from '../assistant.involvement'
 const log = logger.child({ component: 'cassandra-turn' })
 
 /**
- * Shown in the thread when the person HAD a Cassandra sign-in whose access has since expired.
+ * Refresh this far AHEAD of expiry, so a token that would die mid-flight is replaced first.
  *
- * Posted only to someone who actually has a Cassandra account row, so it is a targeted, actionable
- * message. It is deliberately NOT posted for the far more common case of an anonymous visitor, who has
- * no Cassandra account at all - see the `no_credential` branch, which stays silent.
+ * api-cassandra's access tokens last 30 minutes (measured: `expires_in: 1800`), and a trader's question
+ * can arrive at any point in that window, so this margin is what keeps the common case from needing the
+ * post-refusal retry at all.
  */
-const STALE_CREDENTIAL_REPLY =
-  'Не удалось получить ответ: срок доступа к Cassandra истёк. ' +
-  'Войдите в Quackback заново и повторите вопрос.'
+const REFRESH_AHEAD_MS = 5 * 60_000
 
-/** Refresh slightly before expiry, so a token that dies mid-flight is not the common case. */
-const REFRESH_AHEAD_MS = 60_000
+/**
+ * How long a refreshed token is assumed to last when the issuer does not say.
+ *
+ * Measured on the live issuer: `expires_in` is 1800 seconds. This is only a fallback for a response that
+ * omits the field; using it keeps the stored expiry meaningful, so the next turn refreshes on a real
+ * schedule instead of on every single turn.
+ */
+const ASSUMED_TOKEN_LIFETIME_MS = 30 * 60_000
 
 export type CassandraTurnOutcome =
   | { outcome: 'answered'; text: string }
   | { outcome: 'no_credential' }
-  | { outcome: 'stale_credential' }
   | { outcome: 'failed'; error: string }
 
 export interface CassandraTurnDeps {
@@ -114,18 +117,20 @@ export async function tryCassandraAnswer(
 
   const result = await runCassandraAnswerForConversation(conversationId, undefined, deps)
 
-  // WHICH OUTCOMES END THE TURN, and why the distinction matters.
+  // WHICH OUTCOMES END THE TURN.
   //
-  //   answered         -> a reply was posted; the turn is done.
-  //   stale_credential -> a reply explaining the expiry was posted; also done.
-  //   no_credential    -> NOTHING was posted. This is a "not applicable" answer, so the turn must be
-  //                       left to whatever else the workspace has (the model), not consumed.
-  //   failed           -> nothing was posted and no explanation was owed; likewise fall through.
+  // `answered` is the only outcome that POSTED a reply, so it is the only one that may end the turn.
+  // Everything else posted nothing:
   //
-  // Only the two that actually spoke may end the turn. Returning true for `no_credential` used to
-  // swallow a message silently when the cheap gate and the real lookup disagreed - for instance when
-  // the account row changed between the two reads.
-  if (result.outcome === 'answered' || result.outcome === 'stale_credential') return true
+  //   no_credential -> the person has no Cassandra sign-in at all; a "not applicable" answer.
+  //   failed        -> a stale credential that could not be renewed, an unreachable server, or no
+  //                    question to answer. None of these is the trader's to act on, and none of them put
+  //                    words in the thread.
+  //
+  // In every one of those cases the turn is handed back, so a workspace with a model still answers and
+  // one without leaves the thread with the team. Consuming the turn without posting anything is how a
+  // message goes unanswered - which is exactly what happened when this returned true for `no_credential`.
+  if (result.outcome === 'answered') return true
   log.info(
     { conversationId, outcome: result.outcome },
     'cassandra turn not applicable; falling through'
@@ -168,10 +173,19 @@ export async function runCassandraAnswerForConversation(
     return { outcome: 'failed', error: 'no_question' }
   }
 
-  // The stored access token may be old. Renew only when it is actually near/past expiry, so the common
-  // case costs no extra call.
+  // The stored access token is short-lived - api-cassandra issues 30-minute tokens (measured), so a
+  // trader who signed in earlier in the day will usually arrive here with a stale one.
+  //
+  // REFRESH PROACTIVELY, and note the default when the expiry is unknown: an absent expiry is treated as
+  // "probably stale" rather than "probably fine". The previous version returned false for a missing
+  // expiry, which meant a token whose row carried no timestamp was never refreshed at all - it went
+  // straight to the exchange, was refused, and only then did the retry below run. Getting a fresh token
+  // FIRST is both cheaper and the behaviour a trader expects.
+  //
+  // Measured on the live issuer: refreshing works with the stored refresh token, the refresh token does
+  // NOT rotate, and it survives repeated use. So there is no reason to be sparing here.
   let accessToken = credential.accessToken
-  if (isNearExpiry(credential)) {
+  if (isProbablyStale(credential)) {
     accessToken = (await renew(credential, deps)) ?? accessToken
   }
 
@@ -180,7 +194,9 @@ export async function runCassandraAnswerForConversation(
     fetchImpl: deps.fetchImpl,
   })
 
-  // A rejected token is worth exactly one refresh attempt before telling the person to sign in again.
+  // A rejected token is ALWAYS worth a refresh attempt, whatever the stored expiry claimed. The row's
+  // timestamp can be wrong (the auth library may not have written one), and the token can be revoked
+  // early; trusting the timestamp alone left a perfectly refreshable credential unused.
   if (!session.ok && session.error === 'token_rejected') {
     const renewed = await renew(credential, deps)
     if (renewed) {
@@ -193,18 +209,17 @@ export async function runCassandraAnswerForConversation(
   }
 
   if (!session.ok) {
-    // DISTINGUISH "YOUR CREDENTIAL IS DEAD" FROM "THE SERVER DID NOT ANSWER". Both are `!ok`, but only
-    // the first is the person's to fix. Telling someone to sign in again because a host was briefly
-    // unreachable is a false diagnosis, and it also suppressed the fallback model, since
-    // `stale_credential` is treated as having spoken.
-    if (session.error === 'token_rejected') {
-      log.warn({ conversationId }, 'cassandra turn: the stored credential was rejected')
-      await postReply(conversationId, STALE_CREDENTIAL_REPLY, deps)
-      return { outcome: 'stale_credential' }
-    }
-    // Unreachable, timed out, or a server fault: nothing the person can act on, and no explanation is
-    // owed for a transient condition. Fall through so a configured model can still answer.
-    log.warn({ conversationId, error: session.error }, 'cassandra turn: could not reach the server')
+    // NOTHING IS POSTED TO THE THREAD. The trader asked a question and is owed an answer or silence -
+    // not an instruction to sign in again. Telling them to re-authenticate was wrong twice over: the
+    // refresh usually SUCCEEDS once the credential is read correctly, and when it genuinely cannot, the
+    // remedy is ours (see the log line) rather than something a trader should act on mid-conversation.
+    //
+    // `failed` hands the turn back, so a workspace with a model still answers, and one without simply
+    // leaves the thread with the team - which is the correct outcome for a backend credential problem.
+    log.warn(
+      { conversationId, error: session.error },
+      'cassandra turn: no usable session after a refresh attempt'
+    )
     return { outcome: 'failed', error: session.error ?? 'unreachable' }
   }
 
@@ -232,9 +247,16 @@ export async function runCassandraAnswerForConversation(
   return { outcome: 'answered', text: answer.reply }
 }
 
-/** Whether the stored token is close enough to expiry that a refresh is worth attempting. */
-function isNearExpiry(credential: CassandraCredential): boolean {
-  if (!credential.expiresAt) return false
+/**
+ * Whether the stored token should be replaced before use.
+ *
+ * A MISSING EXPIRY MEANS "PROBABLY STALE", not "probably fine". The earlier version returned false when
+ * the expiry was null, so a row without a timestamp was never refreshed proactively: the stale token
+ * went straight to the exchange, was refused, and only then did the retry run. Treating an unknown
+ * expiry as stale costs one cheap call and removes that whole failure mode.
+ */
+function isProbablyStale(credential: CassandraCredential): boolean {
+  if (!credential.expiresAt) return true
   return credential.expiresAt.getTime() - Date.now() < REFRESH_AHEAD_MS
 }
 
@@ -318,12 +340,16 @@ async function renew(
 
   // The credential carries the principal; the credentials module owns the principal -> account
   // translation, so this path never touches the database itself.
+  //
+  // An absent `expires_in` is filled in from the measured lifetime rather than left null. Leaving it
+  // null would keep the row looking stale forever, so every later turn would refresh again - correct
+  // but wasteful. The issuer states 1800 seconds; the fallback is only used when it does not say.
   await persistRefreshedToken({
     principalId: credential.principalId,
     registrationId: credential.registrationId,
     accessToken: refreshed.accessToken,
     refreshToken: refreshed.refreshToken,
-    expiresAt: refreshed.expiresAt,
+    expiresAt: refreshed.expiresAt ?? new Date(Date.now() + ASSUMED_TOKEN_LIFETIME_MS),
     execDb: deps.execDb,
   })
   return refreshed.accessToken

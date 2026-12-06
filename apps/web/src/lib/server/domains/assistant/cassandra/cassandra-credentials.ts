@@ -251,7 +251,8 @@ export async function persistRefreshedToken(input: {
         accessToken: input.accessToken,
         ...(input.refreshToken ? { refreshToken: input.refreshToken } : {}),
         // Only overwrite the expiry when the provider actually stated one. Writing null would erase a
-        // known expiry and stop `isNearExpiry` from ever refreshing proactively again.
+        // known expiry, and an unknown expiry now counts as stale - so it would cause a needless refresh
+        // on every turn rather than the intended one.
         ...(input.expiresAt ? { accessTokenExpiresAt: input.expiresAt } : {}),
         updatedAt: new Date(),
       })

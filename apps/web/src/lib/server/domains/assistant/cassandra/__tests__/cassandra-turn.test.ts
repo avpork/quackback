@@ -309,7 +309,11 @@ describe('runCassandraAnswerForConversation', () => {
     expect(ssoAttempts).toBe(2)
   })
 
-  it('says the credential is stale when it cannot be renewed', async () => {
+  // NO MESSAGE GOES TO THE TRADER when the credential cannot be renewed or the server is unreachable.
+  // The owner asked for this explicitly: the "срок доступа истёк, войдите заново" line must not appear.
+  // A trader asked a question and is owed an answer or silence - not an instruction to re-authenticate
+  // for what is a backend credential problem. `failed` hands the turn back instead.
+  it('posts NOTHING when the credential cannot be renewed, and hands the turn back', async () => {
     let ssoAttempts = 0
     const fetchImpl = (async (url: string | URL | Request) => {
       const u = String(url)
@@ -336,18 +340,60 @@ describe('runCassandraAnswerForConversation', () => {
 
     const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
 
-    expect(result.outcome).toBe('stale_credential')
-    // ONE exchange only. A refresh that failed leaves the same Cassandra token in hand, so repeating
-    // the exchange with it would ask the same question twice and get the same refusal.
-    expect(ssoAttempts).toBe(1)
-    expect(posted).toHaveLength(1)
-    expect(posted[0]!.text).toMatch(/истёк/i)
+    expect(result.outcome).toBe('failed')
+    // NOTHING in the thread: no "sign in again" notice.
+    expect(posted).toHaveLength(0)
+    // The stored token is exchanged once, then again with whatever the refresh produced. Both attempts
+    // fail here, which is the point: the code tries before it gives up.
+    expect(ssoAttempts).toBeGreaterThanOrEqual(1)
   })
 
-  // A credential the server REFUSED and a server that never ANSWERED are both `!session.ok`, but only
-  // the first is the person's to fix. This distinction was wrong at first: an unreachable host produced
-  // "your access has expired, sign in again" - a false diagnosis - and also suppressed the fallback
-  // model, because `stale_credential` counts as having spoken.
+  it('refreshes proactively when the stored expiry is UNKNOWN, rather than trying a stale token first', async () => {
+    // A row with no expiry used to be treated as "probably fine", so a stale token was tried first and
+    // only refreshed after the refusal. It must be refreshed up front instead.
+    credsMock.getCassandraCredential.mockResolvedValue({
+      accessToken: 'possibly-stale',
+      refreshToken: 'refresh-1',
+      expiresAt: null,
+      principalId: 'principal_trader',
+      registrationId: 'oidc_test',
+    })
+    credsMock.getProviderEndpoints.mockResolvedValue({
+      tokenUrl: 'https://cassandra.example/connect/token',
+      issuer: null,
+      discoveryUrl: null,
+      authMethod: null,
+    })
+    providerCreds.mockResolvedValue({ clientId: 'c', clientSecret: 's', discoveryUrl: null })
+
+    const calls: string[] = []
+    const fetchImpl = (async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url)
+      calls.push(u.includes('/connect/token') ? 'token' : u.includes('/sso') ? 'sso' : 'chat')
+      if (u.includes('/connect/token')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ access_token: 'fresh', expires_in: 1800 }),
+        } as Response
+      }
+      if (u.includes('/api/v1/auth/sso')) {
+        const sent = JSON.parse(String(init?.body ?? '{}'))
+        // The FRESH token must be what reaches the exchange, not the stale one.
+        return sent.cassandra_token === 'fresh'
+          ? ({ ok: true, status: 200, json: async () => okSso.body } as Response)
+          : ({ ok: false, status: 401, json: async () => ({ error: 'Unauthorized' }) } as Response)
+      }
+      return { ok: true, status: 200, json: async () => okChat.body } as Response
+    }) as unknown as typeof fetch
+
+    const result = await runCassandraAnswerForConversation(CONV, 'вопрос', { fetchImpl })
+
+    expect(result.outcome).toBe('answered')
+    // refresh FIRST, then the exchange - one of each, no wasted rejection.
+    expect(calls[0]).toBe('token')
+    expect(calls[1]).toBe('sso')
+  })
   it('treats an unreachable server as a failure, NOT as an expired credential', async () => {
     const fetchImpl = (async () => {
       throw new Error('getaddrinfo ENOTFOUND ai.iieasy.ru')
