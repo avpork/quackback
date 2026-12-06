@@ -88,6 +88,53 @@ export function __resetAssistantPrincipalMemo(): void {
 }
 
 /**
+ * Answer the trader's latest question from THEIR Cassandra server, or report that this turn is not
+ * ours to answer.
+ *
+ * WHY THIS IS A SEPARATE PATH FROM THE MODEL TURN. ai.iieasy.ru accepts a question and returns an
+ * answer, running its own model and tools; the trader's own token decides whose data is described. So
+ * there is nothing for a language model here, and none of the model gates apply. Trying this FIRST is
+ * what makes the feature work on an install with no OpenAI key - which is the install this is for.
+ *
+ * ORDER MATTERS FOR COST. The cheapest decisive check runs first: whether the person has a Cassandra
+ * sign-in at all. Most widget conversations belong to someone who does not, and for them this returns
+ * without reading the thread, so the ordinary visitor's turn costs one indexed lookup and nothing else.
+ * The thread is read only once we know a Cassandra answer is possible.
+ *
+ * The gates that apply: the workflow surface is skipped (a graph asking Quinn to answer wants Quinn);
+ * `messenger.assistant?.respond === true` is required, exactly as for the model turn, so a workspace
+ * that switched the assistant off is not answered behind its back.
+ *
+ * Returns true when the Cassandra path handled the turn (whether or not it produced an answer), so the
+ * caller stops rather than falling through to the model and answering twice.
+ */
+async function replyFromCassandra(
+  conversationId: ConversationId,
+  opts?: { surface?: 'widget' | 'workflow_step' }
+): Promise<boolean> {
+  if ((opts?.surface ?? 'widget') !== 'widget') return false
+
+  const { getMessengerConfig } = await import('@/lib/server/domains/settings/settings.widget')
+  const messenger = await getMessengerConfig()
+  if (messenger.assistant?.respond !== true) return false
+
+  // Decisive and cheap: no Cassandra account means this turn is not ours, with no thread read.
+  const { hasCassandraCredential } = await import('./cassandra/cassandra-credentials')
+  if (!(await hasCassandraCredential(conversationId))) return false
+
+  const { runCassandraAnswerForConversation } = await import('./cassandra/cassandra-turn')
+  const result = await runCassandraAnswerForConversation(conversationId)
+
+  // A credential existed a moment ago but produced no answer, and nothing was posted. Falling through
+  // lets a configured model try; if there is none, the thread simply stays with the team.
+  if (result.outcome === 'failed') {
+    log.info({ conversationId, error: result.error }, 'cassandra turn produced no answer')
+    return false
+  }
+  return true
+}
+
+/**
  * Phase 2 live re-check (AI-ATTRIBUTES-PARITY-SPEC.md §3): on an inbound
  * customer message, while Quinn is participating, re-classify JUST the
  * attribute keys some LIVE workflow condition actually references — so a
@@ -171,6 +218,22 @@ export async function runAssistantTurnForConversation(
     stepInstructions?: string | null
   }
 ): Promise<void> {
+  // Cassandra answers FIRST, and deliberately before the model gates below.
+  //
+  // The trader's own server (ai.iieasy.ru) accepts a question and returns an answer, running its own
+  // model and tools. So this path needs NO language model on our side, and none of the gates below
+  // apply to it: `isAssistantConfigured()` would otherwise refuse to answer simply because no OpenAI
+  // key is set, which is exactly the wrong reason. See domains/assistant/cassandra/cassandra-turn.ts.
+  //
+  // Wrapped, because this is an ADDITION to the turn and must never be able to break an install that
+  // does not use it: any failure here - an unreachable server, a missing table, a bad provider row -
+  // falls through to the existing behaviour rather than failing the trader's message.
+  try {
+    if (await replyFromCassandra(conversationId, opts)) return
+  } catch (err) {
+    log.warn({ err, conversationId }, 'cassandra answer path failed; falling back to the assistant')
+  }
+
   if (!isAssistantConfigured()) return
 
   // The plan gate, kept live through the plan limits grace. Without it the

@@ -1,0 +1,209 @@
+/**
+ * Where the assistant gets the trader's Cassandra credential - from the sign-in Quackback already did.
+ *
+ * THE INSIGHT THIS FILE ENCODES. A trader who signs in to Quackback through the Cassandra OIDC provider
+ * has ALREADY given Quackback their api-cassandra access token. It sits in `account.access_token`
+ * because that is where the auth library puts every provider's tokens. Measured on the live stand:
+ * 62 people had rows for provider `oidc_zl2dzmxg`, each with an `access_token` whose claims are
+ * `iss: https://cassandra.lite-invest.com`, `aud: liteinvest.cassandra.api` - the very token the
+ * assistant chain needs.
+ *
+ * So there is nothing for a trader to type a second time, and Quackback stores no password: it already
+ * holds a revocable token that the identity provider issued.
+ *
+ * TWO THINGS THIS FILE DOES NOT DO.
+ *  - It never returns the token to a caller outside the server. `getAccessToken` is server-only, and a
+ *    token never appears in a log line, an error message, or a client payload.
+ *  - It does not decide who the person is. The principal comes from the conversation, which is the
+ *    only trustworthy source; a caller-supplied principal id is never accepted.
+ */
+import { db, account, principal, conversations, and, eq, desc } from '@/lib/server/db'
+import { logger } from '@/lib/server/logger'
+import type { ConversationId } from '@quackback/ids'
+import type { PrincipalId } from '@quackback/ids'
+
+const log = logger.child({ component: 'cassandra-credentials' })
+
+/**
+ * The Cassandra OIDC provider, by its `identity_provider.registration_id` on this workspace.
+ *
+ * This one string is deployment-specific: it is generated when an admin adds the provider. A wrong
+ * value fails loudly (no token found) rather than silently answering about nobody, and
+ * `findCassandraProviderRegistrationId` below can locate it without hardcoding.
+ */
+export const CASSANDRA_PROVIDER_REGISTRATION_ID = 'oidc_zl2dzmxg'
+
+/** The issuer api-cassandra tokens carry; used to recognise the right provider when discovering it. */
+export const CASSANDRA_ISSUER = 'https://cassandra.lite-invest.com'
+
+export interface CassandraCredential {
+  /** The person's api-cassandra access token. Server-only; never logged, never sent to a client. */
+  accessToken: string
+  refreshToken: string | null
+  /** When the access token stops working, if the provider told us. */
+  expiresAt: Date | null
+  /** The `principal` this credential belongs to - the person asking, not the assistant. */
+  principalId: PrincipalId
+  /** The provider registration the token came from, so a refresh can read the matching secret. */
+  registrationId: string
+}
+
+/**
+ * Which conversation belongs to which person.
+ *
+ * `conversations.visitor_principal_id` -> `principal.id` -> `principal.user_id` -> `user.id`.
+ * `principal.user_id` is nullable (service principals have none), so an anonymous visitor resolves to
+ * no user and therefore no credential - which is the correct answer, not an error.
+ */
+export async function resolveVisitorUserId(
+  conversationId: ConversationId
+): Promise<{ principalId: PrincipalId; userId: string | null } | null> {
+  const [row] = await db
+    .select({
+      principalId: conversations.visitorPrincipalId,
+      userId: principal.userId,
+    })
+    .from(conversations)
+    .innerJoin(principal, eq(principal.id, conversations.visitorPrincipalId))
+    .where(eq(conversations.id, conversationId))
+    .limit(1)
+  if (!row) return null
+  return { principalId: row.principalId, userId: row.userId ?? null }
+}
+
+/**
+ * The Cassandra provider's registration id, found by matching the provider's issuer.
+ *
+ * Reading it beats hardcoding: an admin re-adding the provider gets a NEW registration id, and a
+ * constant would then point at a row with no tokens. Falls back to the known constant only when
+ * nothing matches, so a workspace with the expected provider still works if its issuer column is empty.
+ */
+export async function findCassandraProviderRegistrationId(): Promise<string | null> {
+  const { identityProvider } = await import('@/lib/server/db')
+  const [row] = await db
+    .select({ registrationId: identityProvider.registrationId })
+    .from(identityProvider)
+    .where(eq(identityProvider.issuer, CASSANDRA_ISSUER))
+    .limit(1)
+  return row?.registrationId ?? null
+}
+
+/**
+ * The person's stored Cassandra token, or null when they have none.
+ *
+ * Returns null - never throws - for every "this person simply has no credential" case: no user behind
+ * the visitor, no Cassandra sign-in, no token on the row. The caller turns that into a message to the
+ * person rather than a failure, because a trader who never signed in through Cassandra is an ordinary
+ * situation, not a fault.
+ *
+ * `orderBy: desc(createdAt)` mirrors the house idiom: there is no unique constraint on
+ * (user_id, provider_id), and a duplicate row would otherwise make the chosen token arbitrary.
+ */
+export async function getCassandraCredential(
+  conversationId: ConversationId
+): Promise<CassandraCredential | null> {
+  const visitor = await resolveVisitorUserId(conversationId)
+  if (!visitor?.userId) return null
+
+  const registrationId =
+    (await findCassandraProviderRegistrationId()) ?? CASSANDRA_PROVIDER_REGISTRATION_ID
+
+  const [row] = await db
+    .select({
+      accessToken: account.accessToken,
+      refreshToken: account.refreshToken,
+      expiresAt: account.accessTokenExpiresAt,
+    })
+    .from(account)
+    .where(and(eq(account.userId, visitor.userId), eq(account.providerId, registrationId)))
+    .orderBy(desc(account.createdAt))
+    .limit(1)
+
+  if (!row?.accessToken) return null
+
+  return {
+    accessToken: row.accessToken,
+    refreshToken: row.refreshToken ?? null,
+    expiresAt: row.expiresAt ?? null,
+    principalId: visitor.principalId,
+    registrationId,
+  }
+}
+
+/**
+ * A provider's endpoint columns, so a refresh can find where to exchange a token.
+ *
+ * Measured on the live stand: the Cassandra provider row holds `discovery_url` ONLY - its `token_url`
+ * and `issuer` are null. So the caller resolves the token endpoint from discovery, and this simply
+ * reports what the row actually has rather than pretending a column is populated.
+ */
+export async function getProviderEndpoints(registrationId: string): Promise<{
+  tokenUrl: string | null
+  issuer: string | null
+  discoveryUrl: string | null
+  /** Better Auth's name for how the secret reaches the endpoint ('post' | 'basic'). */
+  authMethod: string | null
+} | null> {
+  const { identityProvider } = await import('@/lib/server/db')
+  const [row] = await db
+    .select({
+      tokenUrl: identityProvider.tokenUrl,
+      issuer: identityProvider.issuer,
+      discoveryUrl: identityProvider.discoveryUrl,
+      authMethod: identityProvider.tokenEndpointAuthMethod,
+    })
+    .from(identityProvider)
+    .where(eq(identityProvider.registrationId, registrationId))
+    .limit(1)
+  return row ?? null
+}
+
+/**
+ * Whether this conversation's person has a Cassandra sign-in with a stored token.
+ *
+ * The CHEAP, DECISIVE gate the turn runs first, before reading anything else. Most widget conversations
+ * belong to someone with no Cassandra account - an anonymous portal visitor, or a trader who never
+ * signed in through Cassandra - and this answers that question with one indexed join, so those turns
+ * cost nothing beyond it. Deliberately does not decrypt or return the token: the caller only needs to
+ * know whether to continue.
+ */
+export async function hasCassandraCredential(conversationId: ConversationId): Promise<boolean> {
+  const visitor = await resolveVisitorUserId(conversationId)
+  if (!visitor?.userId) return false
+  const registrationId =
+    (await findCassandraProviderRegistrationId()) ?? CASSANDRA_PROVIDER_REGISTRATION_ID
+  const [row] = await db
+    .select({ accessToken: account.accessToken })
+    .from(account)
+    .where(and(eq(account.userId, visitor.userId), eq(account.providerId, registrationId)))
+    .orderBy(desc(account.createdAt))
+    .limit(1)
+  return Boolean(row?.accessToken)
+}
+
+/**
+ * Replace a stored access token, after a successful refresh.
+ *
+ * Only the two token columns and the expiry move; nothing else on the row is touched, so the auth
+ * library's own bookkeeping stays intact. The refresh token is written only when the provider rotated
+ * it - overwriting a good one with null would break the next refresh.
+ */
+export async function updateStoredAccessToken(input: {
+  userId: string
+  registrationId: string
+  accessToken: string
+  refreshToken?: string | null
+  expiresAt?: Date | null
+}): Promise<void> {
+  await db
+    .update(account)
+    .set({
+      accessToken: input.accessToken,
+      ...(input.refreshToken ? { refreshToken: input.refreshToken } : {}),
+      accessTokenExpiresAt: input.expiresAt ?? null,
+      updatedAt: new Date(),
+    })
+    .where(and(eq(account.userId, input.userId), eq(account.providerId, input.registrationId)))
+  // Deliberately no token material in the log line - only that the row was refreshed.
+  log.info({ registrationId: input.registrationId }, 'cassandra access token refreshed')
+}

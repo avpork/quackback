@@ -57,22 +57,6 @@ services:
       EMAIL_SMTP_USER: ${EMAIL_SMTP_USER:-}
       EMAIL_SMTP_PASS: ${EMAIL_SMTP_PASS:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
-      # The language model the assistant answers with. WITHOUT THESE there is no AI at all:
-      # `isAssistantConfigured()` needs an API key AND a base URL AND a chat model, and with none
-      # of the three the assistant cannot choose a tool or write a reply - the messenger toggle
-      # reads "respond: true" while nothing can respond.
-      #
-      # Passed through as a group so the three move together: a key with no endpoint is refused
-      # (there is no implicit provider default by design), and an endpoint with no model name
-      # leaves every AI feature off. All are optional in the file so the stack still starts on an
-      # install that has not configured one - absent means "AI off", which is a valid state.
-      #
-      # OPENAI_BASE_URL is any OpenAI-compatible endpoint (a hosted provider or a local model);
-      # it is a free-form URL, not restricted to https. AI_CHAT_MODEL is the model name that
-      # endpoint knows.
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
-      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-}
     ports:
       # BOUND TO ALL INTERFACES, and that is deliberate. Do not "harden" this to
       # 127.0.0.1 without first finding where TLS terminates.
