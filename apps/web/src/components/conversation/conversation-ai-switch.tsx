@@ -54,12 +54,11 @@ export function ConversationAiSwitch({
   const title = aiDisabled
     ? intl.formatMessage({
         id: 'admin.conversation.ai.offHint',
-        defaultMessage: 'AI is off for this conversation. Messages stay in Quackback.',
+        defaultMessage: 'AI is off here. Messages stay in Quackback.',
       })
     : intl.formatMessage({
         id: 'admin.conversation.ai.onHint',
-        defaultMessage:
-          'AI answers in this conversation. Turn it off to keep messages in Quackback.',
+        defaultMessage: 'AI answers here. Turn it off to keep messages in Quackback.',
       })
 
   return (

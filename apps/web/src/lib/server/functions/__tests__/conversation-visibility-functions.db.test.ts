@@ -179,6 +179,7 @@ import {
   restoreConversationFromSpamFn,
   sendAgentMessageFn,
   sendConversationTypingFn,
+  setConversationAiDisabledFn,
   setConversationPriorityFn,
   setConversationStatusFn,
   setInboxTranslationEnabledFn,
@@ -360,6 +361,13 @@ describe('conversation server functions check visibility (real DB, rolled back)'
     [
       'setInboxTranslationEnabledFn',
       (_, c) => setInboxTranslationEnabledFn({ data: { conversationId: c.id, enabled: true } }),
+    ],
+    [
+      // The per-conversation AI switch. Same shape as the translation toggle beside it: it takes a
+      // conversationId, so the visibility walk demands a real-DB row proving another teammate's thread is
+      // refused rather than silently written.
+      'setConversationAiDisabledFn',
+      (_, c) => setConversationAiDisabledFn({ data: { conversationId: c.id, aiDisabled: true } }),
     ],
     [
       'dismissInboxTranslationSuggestionFn',

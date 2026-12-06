@@ -405,6 +405,10 @@ describe('replayGateVerdict', () => {
       // nothing existing is read, rewritten or dropped, so a replay creates what is missing and
       // touches nothing else.
       '0325_connector_user_tokens',
+      // CT-503: the per-conversation AI switch. One additive column with a default
+      // (ADD COLUMN IF NOT EXISTS ... NOT NULL DEFAULT false): a replay adds the column and rewrites no
+      // existing row, because the default is applied by the catalog rather than by a data pass.
+      '0326_conversation_ai_disabled',
     ])
     const verdict = replayGateVerdict(before, verdictsFor(replaySetFor(before)), false)
     expect(verdict.ok).toBe(false)
