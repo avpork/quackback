@@ -2074,6 +2074,10 @@ export async function listConversationsForAgent(
         undefined,
         translationStateFrom(c),
         (c.spamReason as ConversationSpamFiledBy | null) ?? null,
+        // `isTest` comes before the allowance in the builder's signature, so it
+        // cannot be skipped: passing the allowance here without it would land a
+        // number in this boolean parameter.
+        c.isTest,
         // The remaining AI allowance, resolved from the row's own counter. The
         // inbox list is agent-only, so every row here gets a number.
         aiRepliesRemainingFor({ used: c.aiRepliesUsed, limit: messengerLimit })

@@ -47,6 +47,19 @@ vi.mock('@/lib/server/domains/conversation/conversation.service', () => ({
   }),
 }))
 
+// The reply budget, which this path now spends from and gates on. Mocked at the
+// module boundary because both halves touch the database (the counter is a column
+// on the conversation, the limit is a settings row) and this test is about the
+// CASSANDRA chain; the budget's own arithmetic and statements have their own tests.
+const budgetMock = vi.hoisted(() => ({
+  hasAiRepliesLeft: vi.fn(async () => true),
+  spendAiReplyAndMaybeHandOff: vi.fn(async () => ({ used: 1, limit: 3, exhausted: false })),
+}))
+vi.mock('../../conversation/conversation-ai.budget', () => budgetMock)
+vi.mock('../../conversation/conversation-ai.spend', () => ({
+  spendAiReplyAndMaybeHandOff: budgetMock.spendAiReplyAndMaybeHandOff,
+}))
+
 vi.mock('../../assistant.principal', () => ({
   ensureAssistantPrincipal: vi.fn(async () => ({
     id: 'principal_quinn',

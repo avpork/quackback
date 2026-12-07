@@ -47,6 +47,18 @@ vi.mock('@/lib/server/domains/conversation/conversation.service', () => ({
   }),
 }))
 
+// The reply budget the answered path spends from; mocked because both halves hit
+// the database (a conversation column and a settings row) and these tests are about
+// the token-refresh chain.
+const budgetMock = vi.hoisted(() => ({
+  hasAiRepliesLeft: vi.fn(async () => true),
+  spendAiReplyAndMaybeHandOff: vi.fn(async () => ({ used: 1, limit: 3, exhausted: false })),
+}))
+vi.mock('../../conversation/conversation-ai.budget', () => budgetMock)
+vi.mock('../../conversation/conversation-ai.spend', () => ({
+  spendAiReplyAndMaybeHandOff: budgetMock.spendAiReplyAndMaybeHandOff,
+}))
+
 vi.mock('../../assistant.principal', () => ({
   ensureAssistantPrincipal: vi.fn(async () => ({ id: 'principal_quinn', displayName: 'Quinn' })),
 }))
