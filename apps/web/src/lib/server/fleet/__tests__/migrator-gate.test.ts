@@ -413,6 +413,10 @@ describe('replayGateVerdict', () => {
       // value filled from tokens the users already have. Nothing is dropped and no existing attribute is
       // rewritten: the write requires the metadata key to be absent, so a replay matches nothing.
       '0327_capex_account_number',
+      // CT-503: the Capex segment rule and the attribute label. Two config rows on small tables, no
+      // DDL and nothing dropped; the guard leaves a rule or label an owner has since edited alone, so a
+      // replay matches nothing.
+      '0328_capex_segment_and_label',
     ])
     const verdict = replayGateVerdict(before, verdictsFor(replaySetFor(before)), false)
     expect(verdict.ok).toBe(false)

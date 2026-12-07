@@ -2136,6 +2136,13 @@
       "when": 1791106400000,
       "tag": "0327_capex_account_number",
       "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1791192800000,
+      "tag": "0328_capex_segment_and_label",
+      "breakpoints": true
     }
   ]
 }

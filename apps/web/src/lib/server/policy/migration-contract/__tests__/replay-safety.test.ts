@@ -370,6 +370,7 @@ describe('the real corpus', () => {
       '0323_clear_legacy_header_settings.sql',
       '0325_connector_user_tokens.sql',
       '0327_capex_account_number.sql',
+      '0328_capex_segment_and_label.sql',
     ])
   })
 
