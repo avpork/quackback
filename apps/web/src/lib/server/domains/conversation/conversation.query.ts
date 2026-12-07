@@ -2074,10 +2074,12 @@ export async function listConversationsForAgent(
         undefined,
         translationStateFrom(c),
         (c.spamReason as ConversationSpamFiledBy | null) ?? null,
-        // `isTest` comes before the allowance in the builder's signature, so it
-        // cannot be skipped: passing the allowance here without it would land a
-        // number in this boolean parameter.
+        // `isTest`, `aiDisabled` and the allowance come in that order in the
+        // builder's signature, and all three are positional: skipping one lands the
+        // next value in the wrong parameter (a number in a boolean), which is a
+        // typecheck error at best and a wrong DTO at worst.
         c.isTest,
+        c.aiDisabled === true,
         // The remaining AI allowance, resolved from the row's own counter. The
         // inbox list is agent-only, so every row here gets a number.
         aiRepliesRemainingFor({ used: c.aiRepliesUsed, limit: messengerLimit })

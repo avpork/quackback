@@ -51,12 +51,17 @@ vi.mock('@/lib/server/domains/conversation/conversation.service', () => ({
 // module boundary because both halves touch the database (the counter is a column
 // on the conversation, the limit is a settings row) and this test is about the
 // CASSANDRA chain; the budget's own arithmetic and statements have their own tests.
+//
+// The specifier is the `@/` ALIAS, matching what the module under test imports and
+// what the mocks above use. A relative path here would resolve against THIS file's
+// directory (`cassandra/__tests__/`), not the module's, and would name a directory
+// that does not exist - so the mock would silently not apply.
 const budgetMock = vi.hoisted(() => ({
   hasAiRepliesLeft: vi.fn(async () => true),
   spendAiReplyAndMaybeHandOff: vi.fn(async () => ({ used: 1, limit: 3, exhausted: false })),
 }))
-vi.mock('../../conversation/conversation-ai.budget', () => budgetMock)
-vi.mock('../../conversation/conversation-ai.spend', () => ({
+vi.mock('@/lib/server/domains/conversation/conversation-ai.budget', () => budgetMock)
+vi.mock('@/lib/server/domains/conversation/conversation-ai.spend', () => ({
   spendAiReplyAndMaybeHandOff: budgetMock.spendAiReplyAndMaybeHandOff,
 }))
 
