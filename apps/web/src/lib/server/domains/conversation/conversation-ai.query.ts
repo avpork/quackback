@@ -13,22 +13,6 @@
  */
 import { db, conversations, eq } from '@/lib/server/db'
 import type { ConversationId } from '@quackback/ids'
-import { normalizeAiReplyLimit, aiRepliesExhausted } from '@/lib/shared/assistant/reply-budget'
-
-/** The one row read this module needs: the switch and the answers already delivered. */
-async function readAiState(
-  conversationId: ConversationId
-): Promise<{ aiDisabled: boolean; aiRepliesUsed: number } | null> {
-  const [row] = await db
-    .select({
-      aiDisabled: conversations.aiDisabled,
-      aiRepliesUsed: conversations.aiRepliesUsed,
-    })
-    .from(conversations)
-    .where(eq(conversations.id, conversationId))
-    .limit(1)
-  return row ? { aiDisabled: row.aiDisabled === true, aiRepliesUsed: row.aiRepliesUsed } : null
-}
 
 /**
  * Whether the assistant is silenced for this conversation.
@@ -40,38 +24,52 @@ async function readAiState(
 export async function isConversationAiDisabled(
   conversationId: ConversationId
 ): Promise<boolean | null> {
-  const state = await readAiState(conversationId)
-  return state ? state.aiDisabled : null
+  const [row] = await db
+    .select({ aiDisabled: conversations.aiDisabled })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .limit(1)
+  return row ? row.aiDisabled === true : null
 }
 
 /**
  * Whether the assistant must stay silent for this conversation ON THIS SURFACE.
  *
- * The surface rule lives here, beside the reader, so the orchestrator that asks stays three lines and the
- * two cannot drift apart. A `workflow_step` is deliberately exempt: a graph that explicitly asked for the
- * assistant is the workspace's own configured choice, and the existing convention is that such a graph is
- * not overridden (see conversation.service.ts). For the same reason an exhausted reply budget does not
- * block a workflow step - the graph asks for an answer, and the budget governs the automatic replies.
+ * THIS IS THE SWITCH ONLY, and the reply budget is deliberately NOT checked here. Reading the budget means
+ * reading the workspace's messenger config, and this runs on every customer message - so folding it in would
+ * put a settings read on the hot path for a case the switch already covers: spending the last answer SETS
+ * `ai_disabled`. The one case the switch cannot express (an admin lowering the limit below what a thread
+ * already spent, where no write happened) is caught where the limit is ALREADY being read for other reasons -
+ * the Cassandra path's own budget gate, and the model path's `respond` check.
  *
- * TWO WAYS TO BE SILENT, and both are checked because neither implies the other:
- *
- *   - the teammate's switch, which is what the header button writes;
- *   - a spent reply budget, which SETS that switch but can also be spent with the switch still off - an
- *     admin who lowered the limit below what a thread already used, where no write happened.
+ * A `workflow_step` is exempt, as before: a graph that explicitly asked for the assistant is the workspace's
+ * own configured choice, and the existing convention is that such a graph is not overridden (see
+ * conversation.service.ts). The budget governs the automatic replies, not a graph's explicit request.
  */
 export async function isAssistantSilencedFor(
   conversationId: ConversationId,
   surface: 'widget' | 'workflow_step'
 ): Promise<boolean> {
-  if (surface !== 'workflow_step') {
-    const state = await readAiState(conversationId)
-    // A missing row is NOT silenced: a deleted thread will not be answered anyway, and
-    // reading it as silenced would silently stop the assistant for a database hiccup.
-    if (!state) return false
-    if (state.aiDisabled) return true
-    const { getMessengerConfig } = await import('@/lib/server/domains/settings/settings.widget')
-    const limit = normalizeAiReplyLimit((await getMessengerConfig()).assistant?.replyLimit)
-    if (aiRepliesExhausted({ used: state.aiRepliesUsed, limit })) return true
-  }
+  if (surface !== 'widget') return false
+  // A missing row is NOT silenced: a deleted thread will not be answered anyway,
+  // and reading it as silenced would silently stop the assistant for a hiccup.
+  return (await isConversationAiDisabled(conversationId)) === true
+}
+
+/**
+ * Whether the assistant may spend one of the thread's answers, logging when it may not.
+ *
+ * THE BUDGET GATE, kept here with the rest of "may the assistant answer here" rather than beside the spend:
+ * the caller already reaches this module for the switch, and the orchestrator that calls it sits on a line
+ * ceiling where a second import is a line it cannot spare.
+ *
+ * WHY IT READS THE LIMIT ITSELF, unlike {@link isAssistantSilencedFor}. That function runs on EVERY customer
+ * message, so it must not add a settings read to the common path; this one is called after the caller has
+ * already read the workspace config for other reasons, so the budget's limit is the only extra value needed.
+ */
+export async function maySpendAiReply(conversationId: ConversationId): Promise<boolean> {
+  const { hasAiRepliesLeft } = await import('./conversation-ai.budget')
+  if (await hasAiRepliesLeft(conversationId)) return true
+  log.info({ conversationId }, 'assistant turn skipped: ai reply allowance spent')
   return false
 }

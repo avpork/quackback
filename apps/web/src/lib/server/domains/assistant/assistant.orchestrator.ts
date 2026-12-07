@@ -182,16 +182,17 @@ export async function runAssistantTurnForConversation(
     return
   }
 
-  // THE PER-CONVERSATION SWITCH, before either source. The dispatch site already refuses via
-  // `shouldConsiderAssistant`, but this orchestrator is reachable directly (a workflow action, a preview,
-  // tests), so the switch is re-checked rather than trusted to one caller. Both answer sources sit below,
-  // so one check silences the trader's server AND our model. See conversation-ai.query.ts.
-  const { isAssistantSilencedFor } =
+  // THE PER-CONVERSATION SWITCH AND THE REPLY BUDGET, before either source. The dispatch site already
+  // refuses a switched-off thread via `shouldConsiderAssistant`, but this orchestrator is reachable directly
+  // (a workflow action, a preview, tests), so both are re-checked rather than trusted to one caller. Both
+  // answer sources sit below, so one check silences the trader's server AND our model.
+  const { isAssistantSilencedFor, maySpendAiReply } =
     await import('@/lib/server/domains/conversation/conversation-ai.query')
   if (await isAssistantSilencedFor(conversationId, opts?.surface ?? 'widget')) {
     log.info({ conversationId }, 'assistant turn skipped: ai off for this conversation')
     return
   }
+  if (opts?.surface !== 'workflow_step' && !(await maySpendAiReply(conversationId))) return
 
   // Cassandra answers next, and deliberately before the `isAssistantConfigured()` gate below.
   //

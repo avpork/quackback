@@ -504,9 +504,14 @@ describe('<InboxDetailPanel> AI reply allowance', () => {
 
     renderPanel(makeConversation({ aiRepliesRemaining: 2 }))
 
-    // Scoped to the row: a bare '2' could match a contact-card activity count.
+    // The ROW, not a bare '2': the contact card also shows Posts/Comments/Votes
+    // counts, so a text query would match whichever element happened to hold the
+    // same digit. The label sits in an inner div and the value in its sibling, so
+    // the row is the label's grandparent (see DetailRow in detail-row.tsx).
     const label = await screen.findByText('AI messages left')
-    expect(label.closest('div')).toHaveTextContent('2')
+    const row = label.closest('div')?.parentElement
+    expect(row).toHaveTextContent('AI messages left')
+    expect(row).toHaveTextContent('2')
   })
 
   it('shows zero rather than hiding the row, so an exhausted thread is visible as such', async () => {
@@ -515,11 +520,10 @@ describe('<InboxDetailPanel> AI reply allowance', () => {
 
     renderPanel(makeConversation({ aiRepliesRemaining: 0 }))
 
-    // The row, not a bare '0': the contact card also shows Posts/Comments/Votes
-    // counts, and any of those can be zero, so a `getByText('0')` would match
-    // several elements and say nothing about which one this is.
     const label = await screen.findByText('AI messages left')
-    expect(label.closest('div')).toHaveTextContent('0')
+    const row = label.closest('div')?.parentElement
+    expect(row).toHaveTextContent('AI messages left')
+    expect(row).toHaveTextContent('0')
   })
 
   it('hides the row when the count is unknown', async () => {
