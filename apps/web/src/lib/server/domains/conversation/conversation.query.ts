@@ -66,6 +66,7 @@ import { customerVisibleMessageSql } from '@/lib/server/messages/customer-audien
 import { conversationFilter } from '@/lib/server/policy/conversations'
 import { isTestThreadSql } from './conversation.test-data'
 import { testOwnerOf } from '@/lib/server/test-data'
+import { aiRepliesRemaining as aiRepliesRemainingFor } from '@/lib/shared/assistant/reply-budget'
 import type { Actor } from '@/lib/server/policy/types'
 import { priorityRankSql } from '@/lib/server/utils/priority-rank'
 import {
@@ -487,6 +488,8 @@ export function toConversationDTO(
     | 'resolvedAt'
     | 'endReason'
     | 'spamReason'
+    | 'aiDisabled'
+    | 'aiRepliesUsed'
   >,
   visitor: ConversationAuthorDTO,
   assignedAgent: ConversationAuthorDTO | null,
@@ -518,7 +521,11 @@ export function toConversationDTO(
   // switch for this, and a customer has no business knowing an assistant was
   // involved. Defaulted so every existing caller keeps compiling and keeps the
   // assistant answering, which is the behaviour a missing value must never change.
-  aiDisabled = false
+  aiDisabled = false,
+  // Answers the AI may still give in this thread (agent-only); null on visitor
+  // paths. Resolved by `conversationToDTO`, which is where the workspace limit is
+  // read, so every caller of this builder gets the same arithmetic.
+  aiRepliesRemaining: number | null = null
 ): ConversationDTO {
   return {
     id: conversation.id,
@@ -550,6 +557,7 @@ export function toConversationDTO(
     customAttributes,
     translation,
     aiDisabled,
+    aiRepliesRemaining,
     isTest,
   }
 }
@@ -641,6 +649,20 @@ export async function conversationToDTO(
   // The author read above already told the process whether the visitor is a
   // test customer, so this answers without another query.
   const testOwner = side === 'agent' ? await testOwnerOf(conversation.visitorPrincipalId) : null
+  // The AI reply budget is agent-only, so the visitor path resolves nothing and
+  // pays nothing. The settings import is DYNAMIC, the convention on this hot
+  // path (see cassandra-turn.ts): it keeps the settings graph — which reaches
+  // S3 and the audit log — out of this module's static dependencies, and the
+  // module is cached after the first load while the settings row itself is read
+  // through `getMessengerConfig`'s own cache.
+  let aiRepliesRemaining: number | null = null
+  if (side === 'agent') {
+    const { getMessengerConfig } = await import('@/lib/server/domains/settings/settings.widget')
+    aiRepliesRemaining = aiRepliesRemainingFor({
+      used: conversation.aiRepliesUsed,
+      limit: (await getMessengerConfig()).assistant?.replyLimit,
+    })
+  }
   return toConversationDTO(
     conversation,
     authors.get(conversation.visitorPrincipalId) ?? fallbackAuthor(conversation.visitorPrincipalId),
@@ -661,7 +683,8 @@ export async function conversationToDTO(
     side === 'agent' ? ((conversation.spamReason as ConversationSpamFiledBy | null) ?? null) : null,
     testOwner !== null,
     // The AI switch is agent-only, so a visitor-facing payload always carries false.
-    side === 'agent' ? conversation.aiDisabled === true : false
+    side === 'agent' ? conversation.aiDisabled === true : false,
+    aiRepliesRemaining
   )
 }
 

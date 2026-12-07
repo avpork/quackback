@@ -1,0 +1,25 @@
+-- @contract: additive
+-- CT-503: count how many answers the AI has given in one support thread, so it can stop after a set number.
+--
+-- WHY THIS COLUMN EXISTS. The assistant answers a trader's question from the trader's own server
+-- (ai.iieasy.ru): a question in, an answer out. With no bound, a thread where the customer keeps writing
+-- would be answered forever, including questions that need a person. The owner's rule: the assistant
+-- answers a fixed number of questions per thread (3 by default, configurable in AI & Automation), then the
+-- thread belongs to the team.
+--
+-- WHY IT COUNTS "USED" AND NOT "REMAINING". The column records what happened - answers delivered - which
+-- only ever grows. What the product shows ("Сообщений AI: 2") is the remainder, computed as limit - used.
+-- Storing the remainder instead would mean an admin who RAISES the limit grants nothing to threads that
+-- already spent replies, because their stored remainder is already 0.
+--
+-- WHY 0 IS THE DEFAULT. `0` = "no answers used" = every existing thread and every new one starts with its
+-- full allowance, exactly as the feature behaves today. No backfill: the default is what a pre-existing
+-- row should mean. The opposite polarity would have needed `default 3` plus a rewrite of every row.
+--
+-- A plain integer, mirroring `ai_disabled` next to it: per-conversation state on the conversation row
+-- rather than in a jsonb blob, because the assistant gate reads it on the hot path for every message.
+--
+-- NOTHING READS THIS COLUMN UNTIL THE APP SHIPS THE CODE THAT DOES, so an older replica answering a
+-- message mid-deploy writes nothing here and simply behaves as it does today.
+ALTER TABLE "conversations"
+  ADD COLUMN IF NOT EXISTS "ai_replies_used" integer NOT NULL DEFAULT 0;

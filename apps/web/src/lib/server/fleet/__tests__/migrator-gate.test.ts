@@ -417,6 +417,10 @@ describe('replayGateVerdict', () => {
       // DDL and nothing dropped; the guard leaves a rule or label an owner has since edited alone, so a
       // replay matches nothing.
       '0328_capex_segment_and_label',
+      // CT-503: the per-conversation AI reply budget. One additive column with a default
+      // (ADD COLUMN IF NOT EXISTS ... NOT NULL DEFAULT 0): a replay adds the column and rewrites no
+      // row, because 0 is what a pre-existing thread should mean.
+      '0329_conversation_ai_replies_used',
     ])
     const verdict = replayGateVerdict(before, verdictsFor(replaySetFor(before)), false)
     expect(verdict.ok).toBe(false)

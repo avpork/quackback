@@ -1077,6 +1077,24 @@ export const InboxDetailPanel = memo(function InboxDetailPanel({
               </span>
             </Row>
           )}
+          {/* How many answers the AI still has here. Shown for a conversation only
+              (a ticket has no assistant turn of its own), and only when the caller
+              resolved a count - `null` means "not known", which is not the same as
+              zero and must not read as "exhausted". The label asks the question and
+              the value answers it, the pairing every other row in this list uses. */}
+          {!isTicketItem && conversation && conversation.aiRepliesRemaining != null && (
+            <Row
+              icon={SparklesIcon}
+              label={intl.formatMessage({
+                id: 'admin.inbox.properties.aiReplies',
+                defaultMessage: 'AI messages left',
+              })}
+            >
+              <span className="text-sm font-medium tabular-nums text-foreground">
+                {conversation.aiRepliesRemaining}
+              </span>
+            </Row>
+          )}
         </div>
 
         {/* 4. Attributes use one consistent section for either item kind. */}

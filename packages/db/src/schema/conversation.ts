@@ -161,6 +161,16 @@ export const conversations = pgTable(
     //
     // Per conversation, not per workspace: a specialist silencing one thread must not silence the rest.
     aiDisabled: boolean('ai_disabled').notNull().default(false),
+    // How many answers the AI has already given in this thread.
+    //
+    // Records what HAPPENED (delivered answers, only ever growing); what the product shows is the
+    // remainder, `limit - used`. Storing the remainder instead would mean an admin who raises the limit
+    // grants nothing to threads that already spent replies - their stored remainder is already 0.
+    //
+    // `0` means "no answers used", so every row from before this column and every new thread starts with
+    // its full allowance and no backfill is needed. The limit itself is a workspace setting, not a column:
+    // it is one number for the whole workspace, read beside this one on the assistant's hot path.
+    aiRepliesUsed: integer('ai_replies_used').notNull().default(0),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }),
   },

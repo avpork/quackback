@@ -16,9 +16,8 @@ import type {
   MessengerConfig,
 } from './settings.types'
 import { DEFAULT_MESSENGER_CONFIG, resolveFeatureFlags } from './settings.types'
-import { NotFoundError, ValidationError } from '@/lib/shared/errors'
-import type { AssistantConfigAuditActor } from './settings.assistant'
-import { recordAuditEventInTransaction } from '@/lib/server/audit/log'
+import { normalizeAiReplyLimit } from '@/lib/shared/assistant/reply-budget'
+import { ValidationError } from '@/lib/shared/errors'
 import {
   assistantConfigSchema,
   DEFAULT_ASSISTANT_CONFIG,
@@ -159,6 +158,9 @@ export function publicMessengerConfig(
       ? {
           enabled: messenger.assistant.enabled,
           respond: messenger.assistant.respond,
+          // Read by the admin page that edits it; the widget itself never consults
+          // it, and the server enforces the budget regardless.
+          replyLimit: normalizeAiReplyLimit(messenger.assistant.replyLimit),
           name: identity.name,
           avatarUrl: identity.avatarUrl
             ? absolutizeOffHostAssetUrl(identity.avatarUrl)
@@ -252,50 +254,6 @@ export function widgetActivationConfig(
     defaultBoard: publicBoardSlug,
     tabs: { ...existing.tabs, feedback: true },
   }
-}
-
-/** Update only the web-widget deployment flags; behavior config is never touched. */
-export async function updateWidgetAssistantDeployment(
-  input: { enabled: boolean; respond: boolean },
-  actor: AssistantConfigAuditActor
-): Promise<{ enabled: boolean; respond: boolean }> {
-  const result = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .select({ id: settings.id, widgetConfig: settings.widgetConfig })
-      .from(settings)
-      .limit(1)
-      .for('update')
-    if (!row) throw new NotFoundError('SETTINGS_NOT_FOUND', 'Settings not found')
-
-    const config = parseWidgetConfig(row.widgetConfig)
-    const current = config.messenger?.assistant ?? {}
-    const messenger = {
-      ...(config.messenger ?? DEFAULT_MESSENGER_CONFIG),
-      assistant: { enabled: input.enabled, respond: input.respond },
-    }
-    await tx
-      .update(settings)
-      .set({ widgetConfig: JSON.stringify({ ...config, messenger }) })
-      .where(eq(settings.id, row.id))
-
-    const { headers, ...auditActor } = actor
-    await recordAuditEventInTransaction(tx, {
-      event: 'assistant.deployment.changed',
-      actor: auditActor,
-      headers,
-      target: { type: 'settings', id: row.id },
-      metadata: {
-        changedPaths: ['widget.assistant.enabled', 'widget.assistant.respond'],
-        transitions: [
-          { path: 'widget.assistant.enabled', from: current.enabled ?? true, to: input.enabled },
-          { path: 'widget.assistant.respond', from: current.respond ?? true, to: input.respond },
-        ],
-      },
-    })
-    return input
-  })
-  await invalidateSettingsCache()
-  return result
 }
 
 /**

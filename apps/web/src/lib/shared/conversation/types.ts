@@ -402,6 +402,20 @@ export interface ConversationDTO {
    * `shouldConsiderAssistant`, which is where that decision is enforced.
    */
   aiDisabled: boolean
+  /**
+   * How many answers the AI has left in THIS conversation, or null on a
+   * visitor-facing payload.
+   *
+   * A remainder, not a count of what happened: the thread row stores the number
+   * of answers DELIVERED, and the limit is a workspace setting, so the pair is
+   * resolved into "what is left" once here rather than in every component that
+   * shows it. Null (not 0) on the visitor side, because a customer must not be
+   * able to tell how much of an assistant's allowance a thread has spent.
+   *
+   * The header switch turns itself off at 0, so the two always agree about
+   * whether the assistant may still answer.
+   */
+  aiRepliesRemaining: number | null
   /** Agent-only: a test thread (the try-it round trip, or a teammate writing
    *  in as a customer). Kept out of every metric and deleted after a week. */
   isTest?: boolean
@@ -486,6 +500,7 @@ export const HANDOFF_REASON_LABELS: Record<string, string> = {
   safety: 'safety topic',
   system_error: 'AI agent hit an error',
   awaiting_confirmation: 'AI agent is waiting for a teammate to confirm an action',
+  reply_budget_exhausted: 'AI agent used its reply allowance for this conversation',
 }
 
 /** Quinn's activity on one conversation, for the agent details panel. Null when

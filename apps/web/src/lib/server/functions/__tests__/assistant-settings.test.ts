@@ -58,7 +58,9 @@ vi.mock('@/lib/server/domains/assistant/assistant.runtime', () => ({
   isAssistantConfigured: hoisted.isAssistantConfigured,
 }))
 
-vi.mock('@/lib/server/domains/settings/settings.widget', () => ({
+// The deployment writer lives in its own module (settings.assistant-deployment), split
+// out of settings.widget when the answer budget pushed that file past its ceiling.
+vi.mock('@/lib/server/domains/settings/settings.assistant-deployment', () => ({
   updateWidgetAssistantDeployment: hoisted.updateWidgetAssistantDeployment,
 }))
 
@@ -340,5 +342,32 @@ describe('assistant settings V2 boundary', () => {
       { enabled: true, respond: true },
       { ...AUDIT_ACTOR, headers: hoisted.requestHeaders }
     )
+  })
+
+  it('forwards the answer budget when the caller sends one', async () => {
+    // The budget is set from the same form as Pause/Resume, so it must survive the
+    // same boundary; the validator bounds it, and the service normalizes it.
+    hoisted.updateWidgetAssistantDeployment.mockResolvedValue({
+      enabled: true,
+      respond: true,
+      replyLimit: 5,
+    })
+    await expect(
+      updateWidgetAssistantDeploymentFn({ data: { enabled: true, respond: true, replyLimit: 5 } })
+    ).resolves.toEqual({ enabled: true, respond: true, replyLimit: 5 })
+
+    expect(hoisted.updateWidgetAssistantDeployment).toHaveBeenCalledWith(
+      { enabled: true, respond: true, replyLimit: 5 },
+      { ...AUDIT_ACTOR, headers: hoisted.requestHeaders }
+    )
+  })
+
+  it('refuses an answer budget past the ceiling before it reaches the service', async () => {
+    // Reachable over HTTP, and the value multiplies a third-party call per thread,
+    // so the bound is enforced at the boundary as well as in the service.
+    await expect(
+      updateWidgetAssistantDeploymentFn({ data: { enabled: true, respond: true, replyLimit: 999 } })
+    ).rejects.toThrow()
+    expect(hoisted.updateWidgetAssistantDeployment).not.toHaveBeenCalled()
   })
 })

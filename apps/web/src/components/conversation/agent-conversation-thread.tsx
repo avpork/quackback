@@ -2231,6 +2231,9 @@ export function AgentConversationThread({
         <ConversationAiSwitch
           conversationId={conversation.id}
           aiDisabled={conversation.aiDisabled}
+          // The remaining allowance, so the button flips to "Turn on AI" the moment
+          // the assistant has answered as many questions as the workspace allows.
+          aiRepliesRemaining={conversation.aiRepliesRemaining}
           onChanged={refreshThread}
           className="mr-1"
         />

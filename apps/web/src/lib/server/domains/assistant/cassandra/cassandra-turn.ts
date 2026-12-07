@@ -115,6 +115,17 @@ export async function tryCassandraAnswer(
   const messenger = await getMessengerConfig()
   if (messenger.assistant?.respond !== true) return false
 
+  // THE REPLY BUDGET, checked here rather than only in the orchestrator, because
+  // this path is reachable directly (the deployed probe calls it) and because the
+  // decision to skip must happen BEFORE the trader's server is asked anything.
+  // `hasAiRepliesLeft` fails open on an unreadable row; the thread's own switch is
+  // the caller's gate.
+  const { hasAiRepliesLeft } = await import('../conversation-ai.budget')
+  if (!(await hasAiRepliesLeft(conversationId))) {
+    log.info({ conversationId }, 'cassandra turn skipped: ai reply allowance spent')
+    return false
+  }
+
   const result = await runCassandraAnswerForConversation(conversationId, undefined, deps)
 
   // WHICH OUTCOMES END THE TURN.
@@ -244,6 +255,15 @@ export async function runCassandraAnswerForConversation(
   )
 
   await postReply(conversationId, answer.reply, deps)
+
+  // Spend one answer from the thread's allowance, AFTER the reply is posted: an
+  // answer the trader actually received is what costs, and the last one both
+  // silences the assistant and hands the thread to the team. Best effort inside
+  // the helper, so a hand-off problem cannot turn a delivered answer into a
+  // failure here.
+  const { spendAiReplyAndMaybeHandOff } = await import('../conversation-ai.spend')
+  await spendAiReplyAndMaybeHandOff(conversationId)
+
   return { outcome: 'answered', text: answer.reply }
 }
 

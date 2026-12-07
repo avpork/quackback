@@ -16,6 +16,7 @@ import {
 } from '@/components/admin/automation/assistant-form'
 import { AssistantIdentityCard } from '@/components/admin/automation/assistant-identity-card'
 import { AssistantVoiceCard } from '@/components/admin/automation/assistant-basics-card'
+import { AssistantReplyBudgetCard } from '@/components/admin/automation/assistant-reply-budget-card'
 import { AgentKnowledgeCard } from '@/components/admin/automation/assistant-knowledge-card'
 import { GuidanceRulesCard } from '@/components/admin/automation/guidance-rules-card'
 
@@ -86,6 +87,9 @@ function AssistantAgentSettings() {
   const [deployment, setDeployment] = useState<WidgetAssistantDeployment>({
     enabled: initialDeployment?.enabled ?? true,
     respond: initialDeployment?.respond ?? true,
+    // Undefined falls back to the shared default inside the budget helpers, so a
+    // workspace that has never chosen a number needs no value stored here.
+    replyLimit: initialDeployment?.replyLimit,
   })
   // The Agent answers in Messenger, which needs the Support inbox; tickets alone do not give it one.
   const inboxOn = Boolean(flags?.supportInbox)
@@ -182,6 +186,7 @@ function AssistantAgentSettings() {
               <TabsContent value="basics" keepMounted className="space-y-6">
                 <AssistantIdentityCard />
                 <AssistantVoiceCard />
+                <AssistantReplyBudgetCard deployment={deployment} onChange={setDeployment} />
                 <AdditionalInstructionsCard />
               </TabsContent>
 

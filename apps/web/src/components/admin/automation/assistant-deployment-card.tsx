@@ -15,6 +15,8 @@ import { PERMISSIONS } from '@/lib/shared/permissions'
 export interface WidgetAssistantDeployment {
   enabled: boolean
   respond: boolean
+  /** Per-conversation answer allowance; absent means the shared default. */
+  replyLimit?: number
 }
 
 /**
@@ -85,9 +87,13 @@ export function AgentPauseControl({
 
   async function confirmChange() {
     if (confirmingEnabled === null) return
+    // `replyLimit` rides along so pausing or resuming never clears the answer
+    // allowance an admin set on the card above: this mutation replaces the whole
+    // stored `assistant` object, so an omitted field would be written back as
+    // absent (and read as the default).
     const next = confirmingEnabled
-      ? { enabled: true, respond: true }
-      : { enabled: deployment.enabled, respond: false }
+      ? { enabled: true, respond: true, replyLimit: deployment.replyLimit }
+      : { enabled: deployment.enabled, respond: false, replyLimit: deployment.replyLimit }
     try {
       await updateDeployment.mutateAsync(next)
     } catch {

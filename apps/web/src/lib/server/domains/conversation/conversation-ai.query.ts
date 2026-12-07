@@ -34,12 +34,22 @@ export async function isConversationAiDisabled(
  * The surface rule lives here, beside the reader, so the orchestrator that asks stays three lines and the
  * two cannot drift apart. A `workflow_step` is deliberately exempt: a graph that explicitly asked for the
  * assistant is the workspace's own configured choice, and the existing convention is that such a graph is
- * not overridden (see conversation.service.ts).
+ * not overridden (see conversation.service.ts). For the same reason an exhausted reply budget does not
+ * block a workflow step - the graph asks for an answer, and the budget governs the automatic replies.
  */
 export async function isAssistantSilencedFor(
   conversationId: ConversationId,
   surface: 'widget' | 'workflow_step'
 ): Promise<boolean> {
   if (surface !== 'widget') return false
-  return (await isConversationAiDisabled(conversationId)) === true
+  if ((await isConversationAiDisabled(conversationId)) === true) return true
+  // The reply budget as well as the stored switch. Exhaustion SETS the switch, so
+  // the common case is already caught above; this also covers the case the switch
+  // cannot express - an admin LOWERING the limit below what a thread has already
+  // spent, where no write happened and the thread is over budget with the switch
+  // still off. Read lazily so the switch, which is in the row already asked for,
+  // decides first.
+  const { hasAiRepliesLeft } = await import('./conversation-ai.budget')
+  if (await hasAiRepliesLeft(conversationId)) return false
+  return true
 }

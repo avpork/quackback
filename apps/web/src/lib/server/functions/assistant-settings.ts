@@ -13,6 +13,7 @@ import { logger } from '@/lib/server/logger'
 import { PERMISSIONS } from '@/lib/shared/permissions'
 import { requireAuth, assertAnyPermission, assertPermission } from './auth-helpers'
 import { AI_ANY_PERMISSIONS, aiPermissionForAgent } from '@/lib/shared/ai-permissions'
+import { MAX_AI_REPLY_LIMIT } from '@/lib/shared/assistant/reply-budget'
 import { z } from 'zod'
 
 const log = logger.child({ component: 'assistant-settings' })
@@ -103,10 +104,19 @@ export const updateAssistantToolRulesFn = createServerFn({ method: 'POST' })
   })
 
 export const updateWidgetAssistantDeploymentFn = createServerFn({ method: 'POST' })
-  .validator(z.object({ enabled: z.boolean(), respond: z.boolean() }))
+  .validator(
+    z.object({
+      enabled: z.boolean(),
+      respond: z.boolean(),
+      // Bounded at the boundary as well as normalized in the service: this is
+      // reachable over HTTP, and the ceiling is what stops an extra digit from
+      // multiplying how often a thread may call the trader's own AI server.
+      replyLimit: z.number().int().min(0).max(MAX_AI_REPLY_LIMIT).optional(),
+    })
+  )
   .handler(async ({ data }) => {
     const ctx = await requireAuth({ permission: PERMISSIONS.AI_CUSTOMER_MANAGE })
     const { updateWidgetAssistantDeployment } =
-      await import('@/lib/server/domains/settings/settings.widget')
+      await import('@/lib/server/domains/settings/settings.assistant-deployment')
     return updateWidgetAssistantDeployment(data, configActor(ctx))
   })

@@ -19,6 +19,7 @@ import type { SectionDomainMap } from '@/lib/shared/section-domains'
 // module to import it for the one server-side parse-failure log below.
 import { logger } from '@/lib/server/logger'
 import { DEFAULT_WELCOME_MESSAGE } from '@/lib/shared/conversation/default-greeting'
+import { DEFAULT_AI_REPLY_LIMIT } from '@/lib/shared/assistant/reply-budget'
 
 const log = logger.child({ component: 'settings-types' })
 
@@ -627,8 +628,30 @@ export interface UpdateDeveloperConfigInput {
 export interface AssistantDeploymentConfig {
   enabled?: boolean
   respond?: boolean
+  /**
+   * How many answers the AI may give PER CONVERSATION before it stops and the
+   * thread belongs to the team. Absent means the default (3) — see
+   * `@/lib/shared/assistant/reply-budget`.
+   *
+   * Stored here rather than in `assistant_config` because the assistant's gate
+   * already reads this object on every turn, so the limit costs no extra read,
+   * and because it is a DEPLOYMENT decision (how much of the trader's own AI
+   * server a thread may use) like `enabled`/`respond`, next to which it sits in
+   * AI & Automation → Basics.
+   */
+  replyLimit?: number
 }
 
+/**
+ * The AI-assistant fields the widget may see.
+ *
+ * `replyLimit` IS included, deliberately, even though a customer has no business
+ * with the number: the admin page that edits it reads this same projection
+ * (`publicWidgetConfig.messenger.assistant`), and the field has to be reachable
+ * from there. What actually keeps the number client-safe is that the WIDGET
+ * never reads it - it is admin-only UI state, not a value the widget gates on,
+ * and the server is what enforces the budget either way.
+ */
 export interface PublicAssistantConfig extends AssistantDeploymentConfig {
   name: string
   avatarUrl: string | null
@@ -830,7 +853,10 @@ export const DEFAULT_MESSENGER_CONFIG: MessengerConfig = {
   // Admins pause replies under Automation → Agent. The widget master stays
   // off until Support is turned on (or Show on your website) so a pasted
   // snippet does not go live by itself.
-  assistant: { enabled: true, respond: true },
+  // `replyLimit` is the per-conversation answer budget (3, the owner's rule).
+  // Written explicitly rather than left to a read-time default so the settings
+  // page and the assistant gate read the same number from one place.
+  assistant: { enabled: true, respond: true, replyLimit: DEFAULT_AI_REPLY_LIMIT },
 }
 
 export const DEFAULT_WIDGET_CONFIG: WidgetConfig = {
@@ -861,6 +887,9 @@ export const LEGACY_WIDGET_CONFIG: WidgetConfig = {
   messenger: {
     ...DEFAULT_MESSENGER_CONFIG,
     enabled: false,
+    // No `replyLimit`: this object stamps the PRE-budget behaviour, where replies
+    // were off entirely. A limit here would be a number nothing consults, and an
+    // absent one resolves to the default the moment replies are turned on.
     assistant: { enabled: true, respond: false },
   },
 }

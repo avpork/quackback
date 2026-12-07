@@ -33,6 +33,12 @@ import type { ConversationDTO } from '@/lib/shared/conversation/types'
  * The actor gate is `canActAsAgent`, the same one the reply composer uses, so anyone who can answer a
  * customer can also decide whether the assistant may. That is intentional: making this a
  * settings-level permission would leave the specialist who notices a bad AI answer unable to stop it.
+ *
+ * TURNING IT ON RENEWS THE ALLOWANCE. The assistant stops by itself once it has spent the workspace's
+ * answers for the thread (see conversation-ai.budget.ts), which sets this same flag. So the button that
+ * turns it back on is also the one that grants another round - the owner's rule, "turn it on again, but
+ * again for three questions". The counter resets in the same write as the flag, so a teammate can never
+ * enable a thread and find it already exhausted.
  */
 export async function setConversationAiDisabled(
   conversationId: ConversationId,
@@ -48,7 +54,14 @@ export async function setConversationAiDisabled(
 
   const [updated] = await db
     .update(conversations)
-    .set({ aiDisabled, updatedAt: new Date() })
+    .set({
+      aiDisabled,
+      // Enabling grants a fresh allowance; disabling leaves the spent count
+      // alone, so turning it off and on again is what refills it - and a thread
+      // someone merely paused keeps the answers it had already used.
+      ...(aiDisabled ? {} : { aiRepliesUsed: 0 }),
+      updatedAt: new Date(),
+    })
     .where(eq(conversations.id, conversationId))
     .returning()
 

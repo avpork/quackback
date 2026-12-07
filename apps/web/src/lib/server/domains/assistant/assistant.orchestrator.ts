@@ -63,6 +63,7 @@ import {
 } from '.'
 import { logger } from '@/lib/server/logger'
 import { WorkspaceKeyedCache } from '@/lib/server/workspaces/workspace-keyed'
+import { spendAiReplyAndMaybeHandOff } from '@/lib/server/domains/conversation/conversation-ai.spend'
 
 const log = logger.child({ component: 'assistant-orchestrator' })
 
@@ -457,6 +458,11 @@ export async function runAssistantTurnForConversation(
         (call) => call.name === 'end_conversation' && call.outcome === 'executed'
       ),
     })
+
+    // Spend one of the thread's AI answers, and hand the thread to the team when
+    // that was the last one allowed. Skipped as a hand-off when this very turn
+    // already handed off (`handsOff`), whose own marker the customer has seen.
+    await spendAiReplyAndMaybeHandOff(conversationId, { skipHandoff: handsOff })
 
     if (result.escalation?.mode === 'handoff') {
       if (!involvement) {
