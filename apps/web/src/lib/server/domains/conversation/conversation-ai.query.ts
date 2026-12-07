@@ -7,12 +7,16 @@
  * whose only dependency is the database, instead of dragging the service's graph (DTO building,
  * visibility checks, realtime publishing) onto the hot path.
  *
- * WHY THE TWO ARE READ TOGETHER. They answer one question - may the assistant answer here - and they live
- * on the SAME ROW. Reading the switch and the counter in two queries would double this path's database work
- * for every customer message to learn one row's contents; the two are selected once, below.
+ * WHY THE SWITCH IS NOT READ WITH THE BUDGET. The switch is checked on EVERY customer message, so it must
+ * stay one indexed row read; resolving the budget needs the workspace's configured limit, which is a second
+ * read that only the paths already holding that config should pay. `maySpendAiReply` below is that second
+ * check, called by the assistant gates after they have read the config for their own reasons.
  */
 import { db, conversations, eq } from '@/lib/server/db'
 import type { ConversationId } from '@quackback/ids'
+import { logger } from '@/lib/server/logger'
+
+const log = logger.child({ component: 'conversation-ai-query' })
 
 /**
  * Whether the assistant is silenced for this conversation.

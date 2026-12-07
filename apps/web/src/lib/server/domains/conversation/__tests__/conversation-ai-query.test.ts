@@ -44,7 +44,23 @@ vi.mock('@/lib/server/domains/settings/settings.widget', () => ({
   getMessengerConfig: async () => ({ assistant: { replyLimit: messenger.limit } }),
 }))
 
-import { isAssistantSilencedFor, isConversationAiDisabled } from '../conversation-ai.query'
+// The budget gate logs its refusal; mocked so this file does not depend on the
+// logger's own graph (it binds the process role and reads process.env).
+const loggerMock = vi.hoisted(() => {
+  const child: Record<string, unknown> = {}
+  child.child = () => child
+  child.info = vi.fn()
+  child.warn = vi.fn()
+  child.error = vi.fn()
+  return { logger: child }
+})
+vi.mock('@/lib/server/logger', () => loggerMock)
+
+import {
+  isAssistantSilencedFor,
+  isConversationAiDisabled,
+  maySpendAiReply,
+} from '../conversation-ai.query'
 
 beforeEach(() => {
   rows.value = []
@@ -97,27 +113,48 @@ describe('isAssistantSilencedFor', () => {
     expect(await isAssistantSilencedFor(CONV, 'workflow_step')).toBe(false)
   })
 
-  it('keeps answering while the thread has answers left', async () => {
+  it('keeps answering while the switch is off, whatever the counter says', async () => {
+    // The switch is the ONLY thing this reader decides on: it runs on every customer
+    // message, so it must not pay for the workspace's configured limit. The counter is
+    // resolved by `maySpendAiReply`, covered in the next block.
     rows.value = [{ aiDisabled: false, aiRepliesUsed: 2 }]
+    expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(false)
+    rows.value = [{ aiDisabled: false, aiRepliesUsed: 3 }]
+    expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(false)
+    rows.value = [{ aiDisabled: false, aiRepliesUsed: 99 }]
     expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(false)
   })
 
-  it('silences the widget once the allowance is spent, even with the switch off', async () => {
-    // The case the switch alone cannot express: an admin LOWERED the limit below
-    // what this thread already spent, so no write happened and the switch is
-    // still false while the thread is over budget.
+  it('never silences a workflow_step, whatever the switch says', async () => {
+    rows.value = [{ aiDisabled: true, aiRepliesUsed: 99 }]
+    expect(await isAssistantSilencedFor(CONV, 'workflow_step')).toBe(false)
+  })
+})
+
+describe('maySpendAiReply', () => {
+  it('allows a spend while the thread has answers left', async () => {
+    rows.value = [{ aiDisabled: false, aiRepliesUsed: 2 }]
+    expect(await maySpendAiReply(CONV)).toBe(true)
+  })
+
+  it('refuses once the allowance is spent, even with the switch off', async () => {
+    // The case the switch cannot express: an admin LOWERED the limit below what this
+    // thread already spent, so no write happened and the switch is still false while
+    // the thread is over budget.
     rows.value = [{ aiDisabled: false, aiRepliesUsed: 3 }]
-    expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(true)
+    expect(await maySpendAiReply(CONV)).toBe(false)
   })
 
   it('honours a limit an admin raised: more answers become available again', async () => {
     rows.value = [{ aiDisabled: false, aiRepliesUsed: 3 }]
     messenger.limit = 5
-    expect(await isAssistantSilencedFor(CONV, 'widget')).toBe(false)
+    expect(await maySpendAiReply(CONV)).toBe(true)
   })
 
-  it('never silences a workflow_step on an exhausted budget', async () => {
-    rows.value = [{ aiDisabled: false, aiRepliesUsed: 99 }]
-    expect(await isAssistantSilencedFor(CONV, 'workflow_step')).toBe(false)
+  it('fails OPEN for a conversation that cannot be read', async () => {
+    // A missing row is a thread that will not be answered anyway; refusing here
+    // would silently stop the assistant for a database hiccup.
+    rows.value = []
+    expect(await maySpendAiReply(CONV)).toBe(true)
   })
 })
