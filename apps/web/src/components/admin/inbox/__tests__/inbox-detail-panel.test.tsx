@@ -130,6 +130,9 @@ function makeConversation(overrides: Partial<ConversationDTO> = {}): Conversatio
     customAttributes: {},
     translation: null,
     aiDisabled: false,
+    // Null by default, matching a visitor-facing payload: the AI allowance row is
+    // agent-only, so a test that does not set it sees no row.
+    aiRepliesRemaining: null,
     ...overrides,
   }
 }
@@ -487,6 +490,44 @@ describe('<InboxDetailPanel> Capex account number', () => {
     renderPanel()
 
     expect(await screen.findByText('S0149')).toBeInTheDocument()
+  })
+})
+
+describe('<InboxDetailPanel> AI reply allowance', () => {
+  afterEach(() => {
+    panelShown = false
+  })
+
+  it('shows how many AI answers are left in the conversation', async () => {
+    routeContextState.principal = undefined
+    panelShown = true
+
+    renderPanel(makeConversation({ aiRepliesRemaining: 2 }))
+
+    expect(await screen.findByText('AI messages left')).toBeInTheDocument()
+    expect(screen.getByText('2')).toBeInTheDocument()
+  })
+
+  it('shows zero rather than hiding the row, so an exhausted thread is visible as such', async () => {
+    routeContextState.principal = undefined
+    panelShown = true
+
+    renderPanel(makeConversation({ aiRepliesRemaining: 0 }))
+
+    expect(await screen.findByText('AI messages left')).toBeInTheDocument()
+    expect(screen.getByText('0')).toBeInTheDocument()
+  })
+
+  it('hides the row when the count is unknown', async () => {
+    // `null` means "not resolved", which is not the same as zero and must not be
+    // rendered as if the assistant had run out of answers.
+    routeContextState.principal = undefined
+    panelShown = true
+
+    renderPanel(makeConversation({ aiRepliesRemaining: null }))
+
+    expect(await screen.findByText('Properties')).toBeInTheDocument()
+    expect(screen.queryByText('AI messages left')).not.toBeInTheDocument()
   })
 })
 

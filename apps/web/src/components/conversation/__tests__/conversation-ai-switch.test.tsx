@@ -21,7 +21,11 @@ import { ConversationAiSwitch } from '../conversation-ai-switch'
 
 const CONVERSATION_ID = 'conversation_1' as never
 
-function renderSwitch(props: { aiDisabled: boolean; onChanged?: () => void }) {
+function renderSwitch(props: {
+  aiDisabled: boolean
+  aiRepliesRemaining?: number | null
+  onChanged?: () => void
+}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
@@ -29,6 +33,7 @@ function renderSwitch(props: { aiDisabled: boolean; onChanged?: () => void }) {
         <ConversationAiSwitch
           conversationId={CONVERSATION_ID}
           aiDisabled={props.aiDisabled}
+          aiRepliesRemaining={props.aiRepliesRemaining}
           onChanged={props.onChanged}
         />
       </IntlProvider>
@@ -99,5 +104,47 @@ describe('ConversationAiSwitch', () => {
       'title',
       expect.stringMatching(/stay in Quackback/i)
     )
+  })
+})
+
+describe('ConversationAiSwitch and the reply budget', () => {
+  it('keeps offering to turn AI off while answers remain', () => {
+    renderSwitch({ aiDisabled: false, aiRepliesRemaining: 2 })
+    expect(screen.getByRole('button', { name: /Turn off AI/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+  })
+
+  it('flips to "Turn on AI" once the allowance is spent, though the switch is off', () => {
+    // The bug this prevents: a spent budget with the stored flag still false would
+    // leave the button reading "Turn off AI" on a thread that can no longer answer.
+    renderSwitch({ aiDisabled: false, aiRepliesRemaining: 0 })
+    const button = screen.getByRole('button', { name: /Turn on AI/i })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(button).toHaveAttribute(
+      'title',
+      expect.stringMatching(/used its answers for this conversation/i)
+    )
+  })
+
+  it('turning it on from an exhausted budget asks the server to enable, which renews it', async () => {
+    renderSwitch({ aiDisabled: false, aiRepliesRemaining: 0 })
+    fireEvent.click(screen.getByRole('button', { name: /Turn on AI/i }))
+    await waitFor(() =>
+      expect(setConversationAiDisabledFn).toHaveBeenCalledWith({
+        data: { conversationId: CONVERSATION_ID, aiDisabled: false },
+      })
+    )
+  })
+
+  it('shows the allowance to assistive tech, and omits it when unknown', () => {
+    const { unmount } = renderSwitch({ aiDisabled: false, aiRepliesRemaining: 1 })
+    expect(screen.getByRole('button')).toHaveAttribute('data-ai-replies-remaining', '1')
+    unmount()
+
+    // `null` means "not known", which must not render as zero.
+    renderSwitch({ aiDisabled: false, aiRepliesRemaining: null })
+    expect(screen.getByRole('button')).not.toHaveAttribute('data-ai-replies-remaining')
   })
 })
