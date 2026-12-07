@@ -68,6 +68,25 @@ const mockEnforceAiTokenBudget = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@/lib/server/domains/settings/tier-enforce', () => ({
   enforceAiTokenBudget: mockEnforceAiTokenBudget,
 }))
+
+// The reply budget, mocked at the module boundary.
+//
+// WHY: the orchestrator spends one answer from the thread's allowance after posting a
+// reply, which is a SECOND update of the `conversations` row - and these tests assert
+// on the updates the ORCHESTRATOR makes (the reply's status change), via a db double
+// that records every `set`. Leaving the real budget in place would add its own write
+// to that record and make the assertions about the orchestrator's write ambiguous.
+// The budget's own arithmetic and statements are covered by its dedicated tests.
+const mockSpendAiReply = vi.hoisted(() =>
+  vi.fn(async () => ({ used: 1, limit: 3, exhausted: false }))
+)
+vi.mock('@/lib/server/domains/conversation/conversation-ai.spend', () => ({
+  spendAiReplyAndMaybeHandOff: mockSpendAiReply,
+}))
+vi.mock('@/lib/server/domains/conversation/conversation-ai.budget', () => ({
+  hasAiRepliesLeft: vi.fn(async () => true),
+  spendAiReply: vi.fn(async () => ({ used: 1, limit: 3, exhausted: false })),
+}))
 vi.mock(
   '@/lib/server/domains/plan-limits/plan-limits.service',
   async () =>

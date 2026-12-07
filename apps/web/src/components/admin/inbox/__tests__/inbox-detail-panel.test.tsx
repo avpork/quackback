@@ -504,8 +504,9 @@ describe('<InboxDetailPanel> AI reply allowance', () => {
 
     renderPanel(makeConversation({ aiRepliesRemaining: 2 }))
 
-    expect(await screen.findByText('AI messages left')).toBeInTheDocument()
-    expect(screen.getByText('2')).toBeInTheDocument()
+    // Scoped to the row: a bare '2' could match a contact-card activity count.
+    const label = await screen.findByText('AI messages left')
+    expect(label.closest('div')).toHaveTextContent('2')
   })
 
   it('shows zero rather than hiding the row, so an exhausted thread is visible as such', async () => {
@@ -514,8 +515,11 @@ describe('<InboxDetailPanel> AI reply allowance', () => {
 
     renderPanel(makeConversation({ aiRepliesRemaining: 0 }))
 
-    expect(await screen.findByText('AI messages left')).toBeInTheDocument()
-    expect(screen.getByText('0')).toBeInTheDocument()
+    // The row, not a bare '0': the contact card also shows Posts/Comments/Votes
+    // counts, and any of those can be zero, so a `getByText('0')` would match
+    // several elements and say nothing about which one this is.
+    const label = await screen.findByText('AI messages left')
+    expect(label.closest('div')).toHaveTextContent('0')
   })
 
   it('hides the row when the count is unknown', async () => {

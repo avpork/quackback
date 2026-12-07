@@ -26,6 +26,7 @@ import {
 } from '../settings.widget'
 import { getWidgetInstallStatus } from '../widget-install-pairing'
 import { deepMerge } from '../settings.helpers'
+import { DEFAULT_AI_REPLY_LIMIT } from '@/lib/shared/assistant/reply-budget'
 
 function fixtureRow(widget: WidgetConfig, featureFlags?: Record<string, boolean>) {
   return {
@@ -42,6 +43,9 @@ describe('Widget Config Types', () => {
       expect(DEFAULT_MESSENGER_CONFIG.assistant).toEqual({
         enabled: true,
         respond: true,
+        // The per-conversation answer budget, written explicitly so the settings
+        // page and the assistant's gate read one number from one place.
+        replyLimit: DEFAULT_AI_REPLY_LIMIT,
       })
     })
   })
@@ -161,6 +165,10 @@ describe('Widget Config Types', () => {
       )
       expect(projected.assistant).toEqual({
         enabled: true,
+        // Resolved to the default when the stored config carries no number, so the
+        // admin page always has a value to show rather than a blank field. The
+        // widget itself does not consult it; the server enforces the budget.
+        replyLimit: DEFAULT_AI_REPLY_LIMIT,
         name: 'Quinn',
         avatarUrl: null,
       })
