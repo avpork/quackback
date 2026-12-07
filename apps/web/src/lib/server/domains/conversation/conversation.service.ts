@@ -400,9 +400,6 @@ export async function sendVisitorMessage(
       )
 
   let created = false
-  // The conversation's status BEFORE this message, so the assistant trigger can
-  // tell a genuinely reopened thread from one a human deliberately closed.
-  let priorStatus: ConversationStatus | null = null
   // A customer message on a conversation in Spam is kept, but the thread stays
   // closed and in Spam with no alerts — see isHeldInSpam.
   let heldInSpam = false
@@ -444,7 +441,6 @@ export async function sendVisitorMessage(
         }
       }
       conversation = existing
-      priorStatus = existing.status
       heldInSpam = isHeldInSpam(existing)
     } else {
       const start = canStartConversation(actor)
@@ -701,7 +697,7 @@ export async function sendVisitorMessage(
   // `let_assistant_answer` action is NOT gated — a graph that deliberately
   // hands a thread to Quinn is the workspace's own choice, and the intake
   // table's "workflows FIRE" row keeps those graphs working.
-  if (shouldConsiderAssistant(txResult.conversation, priorStatus)) {
+  if (shouldConsiderAssistant(txResult.conversation)) {
     void isPairedWithCustomerTicket(txResult.conversation.id)
       .then((paired) => {
         if (paired) return undefined
@@ -2454,8 +2450,23 @@ function assistantActor(principalId: PrincipalId): Actor {
 
 /**
  * Cheap synchronous gate before spending on an assistant turn: only the widget
- * channel triggers Quinn today (email + other sources join later phases), and a
- * thread a human deliberately closed must not summon Quinn on the reopen.
+ * channel triggers Quinn today (email + other sources join later phases), the
+ * conversation must not be closed, and a teammate must not have silenced it.
+ *
+ * THE CLOSED CHECK READS THE CONVERSATION'S STATUS AFTER THIS MESSAGE, not the
+ * status it had before. That distinction is the whole behaviour: a customer
+ * writing into a closed thread REOPENS it (applyVisitorReopenStatus), and the
+ * expectation is that the AI answers them again — a trader whose question was
+ * closed by a teammate and who writes back must not be left in silence. Passing
+ * the PRE-message status here used to skip exactly those turns, which is what
+ * left such a customer unanswered while their message sat in an open thread.
+ *
+ * A conversation still closed AFTER the message is one the customer did not
+ * reopen, and that must stay silent:
+ *   - a rating or button tap answering a block on a closed thread (the SF3
+ *     carve-out in applyVisitorReopenStatus) is not a question;
+ *   - a channel configured with `reopenOnReply: 'never'` keeps the thread closed
+ *     by the workspace's own choice.
  *
  * THE PER-CONVERSATION AI SWITCH lives here too: a specialist or admin can turn the
  * AI answerer off for ONE thread (the button in the conversation header), and that
@@ -2470,12 +2481,9 @@ function assistantActor(principalId: PrincipalId): Actor {
  * which fails the check above on its own; the pair probe is what covers LEGACY
  * widget-source pairs (a messenger conversation linked after the fact).
  */
-export function shouldConsiderAssistant(
-  conversation: Conversation,
-  priorStatus: ConversationStatus | null
-): boolean {
+export function shouldConsiderAssistant(conversation: Conversation): boolean {
   if (conversation.source !== 'widget') return false
-  if (priorStatus === 'closed') return false
+  if (conversation.status === 'closed') return false
   // A teammate turned the AI off for this conversation. Checked with `=== true` rather than a truthy
   // test so a row from before the column existed (undefined in an old DTO) keeps answering.
   if (conversation.aiDisabled === true) return false

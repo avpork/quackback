@@ -372,28 +372,28 @@ beforeEach(() => {
 })
 
 describe('shouldConsiderAssistant', () => {
-  it('considers a widget conversation reopened from a live/new state', () => {
-    expect(shouldConsiderAssistant(conversationRow() as never, 'open')).toBe(true)
-    expect(shouldConsiderAssistant(conversationRow() as never, null)).toBe(true)
+  it('considers a widget conversation that is open after this message', () => {
+    expect(shouldConsiderAssistant(conversationRow() as never)).toBe(true)
+    expect(shouldConsiderAssistant(conversationRow({ status: 'open' }) as never)).toBe(true)
   })
 
   it('skips non-widget sources (email joins in a later phase)', () => {
-    expect(shouldConsiderAssistant(conversationRow({ source: 'email' }) as never, 'open')).toBe(
-      false
-    )
+    expect(shouldConsiderAssistant(conversationRow({ source: 'email' }) as never)).toBe(false)
   })
 
   it('skips a ticket-intake backing conversation (source ticket_form, channel messenger)', () => {
     expect(
       shouldConsiderAssistant(
-        conversationRow({ channel: 'messenger', source: 'ticket_form' }) as never,
-        'open'
+        conversationRow({ channel: 'messenger', source: 'ticket_form' }) as never
       )
     ).toBe(false)
   })
 
-  it('skips a thread a human deliberately closed', () => {
-    expect(shouldConsiderAssistant(conversationRow() as never, 'closed')).toBe(false)
+  it('skips a thread that is still closed after this message', () => {
+    // Closed AFTER the message means the customer did not reopen it: a post-close CSAT tap, or a
+    // channel configured with reopenOnReply 'never'. A message that DOES reopen the thread arrives
+    // here as 'open' and is answered - see conversation-ai-switch.test.ts for that case.
+    expect(shouldConsiderAssistant(conversationRow({ status: 'closed' }) as never)).toBe(false)
   })
 })
 
