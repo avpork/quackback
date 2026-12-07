@@ -67,6 +67,9 @@ import { conversationFilter } from '@/lib/server/policy/conversations'
 import { isTestThreadSql } from './conversation.test-data'
 import { testOwnerOf } from '@/lib/server/test-data'
 import { aiRepliesRemaining as aiRepliesRemainingFor } from '@/lib/shared/assistant/reply-budget'
+// `readableAiReplyLimit` rather than the settings reader directly: the DTO must
+// resolve a count even when the workspace has no settings row (see its docblock).
+import { readableAiReplyLimit } from './conversation-ai.budget'
 import type { Actor } from '@/lib/server/policy/types'
 import { priorityRankSql } from '@/lib/server/utils/priority-rank'
 import {
@@ -649,18 +652,19 @@ export async function conversationToDTO(
   // The author read above already told the process whether the visitor is a
   // test customer, so this answers without another query.
   const testOwner = side === 'agent' ? await testOwnerOf(conversation.visitorPrincipalId) : null
-  // The AI reply budget is agent-only, so the visitor path resolves nothing and
-  // pays nothing. The settings import is DYNAMIC, the convention on this hot
-  // path (see cassandra-turn.ts): it keeps the settings graph — which reaches
-  // S3 and the audit log — out of this module's static dependencies, and the
-  // module is cached after the first load while the settings row itself is read
-  // through `getMessengerConfig`'s own cache.
+  // The AI reply budget is agent-only, so the visitor path resolves nothing and pays nothing.
+  //
+  // THE SETTINGS READ IS GUARDED, and that is load-bearing rather than defensive habit: building a
+  // conversation DTO must not depend on the workspace having a settings row. A database without one is a
+  // real state (a minimal install, a test fixture, a half-provisioned workspace) and every other field on
+  // this DTO comes from the conversation itself. An unreadable config resolves the budget against the
+  // DEFAULT limit, which is the same number a workspace that never chose one gets - whereas letting the
+  // throw escape would break every caller that renders a conversation, for a field that is only a count.
   let aiRepliesRemaining: number | null = null
   if (side === 'agent') {
-    const { getMessengerConfig } = await import('@/lib/server/domains/settings/settings.widget')
     aiRepliesRemaining = aiRepliesRemainingFor({
       used: conversation.aiRepliesUsed,
-      limit: (await getMessengerConfig()).assistant?.replyLimit,
+      limit: await readableAiReplyLimit(),
     })
   }
   return toConversationDTO(
@@ -1834,6 +1838,10 @@ export async function listConversationsForAgent(
       // The per-conversation AI switch, so a list row carries the same state a
       // single-conversation read does (the header switch reads it either way).
       aiDisabled: conversations.aiDisabled,
+      // The replies spent, so a list row can resolve the remaining allowance the
+      // same way. Both fields come from this one row, so the list needs no extra
+      // query for the budget.
+      aiRepliesUsed: conversations.aiRepliesUsed,
       isTest: isTestThreadSql(conversations.visitorPrincipalId).mapWith(Boolean),
     })
     .from(conversations)
@@ -2001,6 +2009,9 @@ export async function listConversationsForAgent(
 
   const hasMore = rows.length > limit
   const page = hasMore ? rows.slice(0, limit) : rows
+  // One settings read for the whole page, not one per row: the limit is a
+  // workspace-wide number, so every row resolves against the same value.
+  const messengerLimit = await readableAiReplyLimit()
 
   if (page.length === 0) {
     return { conversations: [], hasMore: false, nextCursor: null }
@@ -2062,7 +2073,10 @@ export async function listConversationsForAgent(
         // behavior for the inbox list) — the caller's default (`{}`) applies.
         undefined,
         translationStateFrom(c),
-        (c.spamReason as ConversationSpamFiledBy | null) ?? null
+        (c.spamReason as ConversationSpamFiledBy | null) ?? null,
+        // The remaining AI allowance, resolved from the row's own counter. The
+        // inbox list is agent-only, so every row here gets a number.
+        aiRepliesRemainingFor({ used: c.aiRepliesUsed, limit: messengerLimit })
       ),
       isTest: c.isTest,
     })),

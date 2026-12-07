@@ -560,6 +560,9 @@ function makeConversation(overrides: Partial<ConversationDTO> = {}): Conversatio
     // The per-conversation AI switch. False = answering, which is the default a
     // fresh conversation has; a test that needs it silenced passes an override.
     aiDisabled: false,
+    // The remaining AI allowance the switch also reads. Null matches a
+    // visitor-facing payload; a test about the allowance sets it explicitly.
+    aiRepliesRemaining: null,
     ...overrides,
   }
 }

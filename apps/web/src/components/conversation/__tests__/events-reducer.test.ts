@@ -101,6 +101,8 @@ function conversation(overrides: Partial<ConversationDTO> = {}): ConversationDTO
     customAttributes: {},
     translation: null,
     aiDisabled: false,
+    // Null (not 0): an unresolved allowance must not read as an exhausted one.
+    aiRepliesRemaining: null,
     ...overrides,
   }
 }

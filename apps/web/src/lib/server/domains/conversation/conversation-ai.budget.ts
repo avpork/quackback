@@ -31,6 +31,26 @@ async function configuredLimit(): Promise<number> {
   return normalizeAiReplyLimit((await getMessengerConfig()).assistant?.replyLimit)
 }
 
+/**
+ * The configured allowance, or the default when the settings cannot be read.
+ *
+ * WHY THIS IS SEPARATE FROM {@link configuredLimit}. That one is the GATE's read, where a workspace whose
+ * settings are unreadable should fail the turn rather than answer on a guess. This one is the DISPLAY path -
+ * building a conversation DTO for the inbox - where an unreadable settings row must not break the list: the
+ * budget is one field on a DTO whose every other value comes from the conversation itself, and a workspace
+ * without a settings row (a minimal install, a test fixture, a half-provisioned one) is a real state.
+ *
+ * The fallback is the same DEFAULT a workspace that never chose a number gets, so the worst case is a count
+ * rendered against 3 instead of against a value nobody could read.
+ */
+export async function readableAiReplyLimit(): Promise<number> {
+  try {
+    return await configuredLimit()
+  } catch {
+    return normalizeAiReplyLimit(undefined)
+  }
+}
+
 /** Answers already delivered in this conversation, or null when there is no such row. */
 async function usedReplies(conversationId: ConversationId): Promise<number | null> {
   const [row] = await db

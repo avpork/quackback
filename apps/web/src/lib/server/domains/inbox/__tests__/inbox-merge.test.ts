@@ -48,6 +48,7 @@ function conversationItem(over: {
     customAttributes: {},
     translation: null,
     aiDisabled: false,
+    aiRepliesRemaining: null,
   } as unknown as ConversationDTO
   return { kind: 'conversation', conversation, linkedTicket: null, searchSnippet: null }
 }
