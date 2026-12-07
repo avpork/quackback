@@ -120,7 +120,10 @@ export async function tryCassandraAnswer(
   // decision to skip must happen BEFORE the trader's server is asked anything.
   // `hasAiRepliesLeft` fails open on an unreadable row; the thread's own switch is
   // the caller's gate.
-  const { hasAiRepliesLeft } = await import('../conversation-ai.budget')
+  // `../../conversation/...`: this file sits in `assistant/cassandra/`, so the
+  // conversation domain is two levels up - one level lands inside `assistant/`,
+  // where no such module exists.
+  const { hasAiRepliesLeft } = await import('../../conversation/conversation-ai.budget')
   if (!(await hasAiRepliesLeft(conversationId))) {
     log.info({ conversationId }, 'cassandra turn skipped: ai reply allowance spent')
     return false
@@ -261,7 +264,7 @@ export async function runCassandraAnswerForConversation(
   // silences the assistant and hands the thread to the team. Best effort inside
   // the helper, so a hand-off problem cannot turn a delivered answer into a
   // failure here.
-  const { spendAiReplyAndMaybeHandOff } = await import('../conversation-ai.spend')
+  const { spendAiReplyAndMaybeHandOff } = await import('../../conversation/conversation-ai.spend')
   await spendAiReplyAndMaybeHandOff(conversationId)
 
   return { outcome: 'answered', text: answer.reply }
