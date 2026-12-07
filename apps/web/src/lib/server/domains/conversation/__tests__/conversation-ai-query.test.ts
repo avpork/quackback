@@ -18,22 +18,46 @@ import type { ConversationId } from '@quackback/ids'
 
 const CONV = 'conversation_1' as ConversationId
 
-// The db module is mocked at its own boundary: a single select().from().where().limit() chain whose
-// resolved rows this test controls.
+// The db module is mocked at its own boundary, and the mock PROJECTS the way Drizzle
+// does: `select({ used: conversations.aiRepliesUsed })` must hand the caller a row
+// keyed `used`, not `aiRepliesUsed`. Without the projection the module's read of
+// `row.used` is undefined, every count resolves to zero, and the budget looks
+// unlimited no matter what the test seeds - which is exactly how a mock stops testing
+// the thing it was written for.
 const rows = vi.hoisted(() => ({ value: [] as unknown[] }))
 vi.mock('@/lib/server/db', () => {
-  const chain = {
-    from: () => chain,
-    where: () => chain,
-    limit: async () => rows.value,
+  const conversations = {
+    id: 'conversations.id',
+    aiDisabled: 'conversations.ai_disabled',
+    aiRepliesUsed: 'conversations.ai_replies_used',
+  }
+  /** The source-row property a selected column expression refers to. */
+  const sourceKeyOf = (expression: unknown) =>
+    Object.keys(conversations).find(
+      (key) => conversations[key as keyof typeof conversations] === expression
+    )
+  const chain = (shape?: Record<string, unknown>) => {
+    const self = {
+      from: () => self,
+      where: () => self,
+      limit: async () => {
+        if (!shape) return rows.value
+        // Project each selected key from the row it refers to.
+        return rows.value.map((row) => {
+          const out: Record<string, unknown> = {}
+          for (const [outKey, expression] of Object.entries(shape)) {
+            const source = sourceKeyOf(expression)
+            out[outKey] = source ? (row as Record<string, unknown>)[source] : undefined
+          }
+          return out
+        })
+      },
+    }
+    return self
   }
   return {
-    db: { select: () => chain },
-    conversations: {
-      id: 'conversations.id',
-      aiDisabled: 'conversations.ai_disabled',
-      aiRepliesUsed: 'conversations.ai_replies_used',
-    },
+    db: { select: (shape?: Record<string, unknown>) => chain(shape) },
+    conversations,
     eq: (a: unknown, b: unknown) => [a, b],
   }
 })
