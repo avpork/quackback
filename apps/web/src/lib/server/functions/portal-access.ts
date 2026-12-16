@@ -3,6 +3,7 @@
  * and update portal access settings (admin only).
  */
 import { z } from 'zod'
+import { ensureTypeId } from '@quackback/ids'
 import { sessionRole, toSessionScope, type Role } from '@/lib/shared/roles'
 import { createServerFn, createServerOnlyFn } from '@tanstack/react-start'
 import type { UserId, PrincipalId, SegmentId } from '@quackback/ids'
@@ -234,7 +235,9 @@ async function resolvePortalAccess(): Promise<PortalAccessDecision> {
     }
   }
 
-  const { evaluatePortalAccess } = await import('@/lib/server/domains/settings/portal-access')
+  const { evaluatePortalAccess, isMemberOfAnyAllowedSegment } = await import(
+    '@/lib/server/domains/settings/portal-access'
+  )
   // Widget identify is verified-only (backend-signed ssoToken; GH issue
   // #300), so HMAC verification is structural, not a per-workspace toggle.
   const identifyVerificationEnabled = true
@@ -248,7 +251,11 @@ async function resolvePortalAccess(): Promise<PortalAccessDecision> {
       const { segmentIdsForPrincipal } =
         await import('@/lib/server/domains/segments/segment-membership.service')
       const memberSet = await segmentIdsForPrincipal(principalId as PrincipalId)
-      isInAllowedSegment = allowedSegmentIds.some((id) => memberSet.has(id as SegmentId))
+      // Compare by the UUID each id denotes: the allowlist may hold either the
+      // TypeID an admin save writes or a raw UUID written by hand, while
+      // `segmentIdsForPrincipal` always yields TypeIDs. Plain string equality
+      // silently denies every member when the forms differ.
+      isInAllowedSegment = isMemberOfAnyAllowedSegment(allowedSegmentIds, memberSet)
     } catch (err) {
       log.warn({ err }, 'segment lookup failed, failing closed')
       isInAllowedSegment = false
@@ -434,6 +441,14 @@ export const updatePortalAccessFn = createServerFn({ method: 'POST' })
     // in portalConfig.access.allowedSegmentIds — they'd never match a
     // membership at runtime, but the audit log captures the garbage as
     // an "intended change" and the UI re-displays them on the next load.
+    //
+    // Store the CANONICAL TypeID form. A client may send either the TypeID
+    // the picker offers or the segment's raw UUID (an API caller working
+    // from `segments.id` in SQL would send the UUID). Both denote the same
+    // segment, so both are canonicalized to the TypeID the picker and
+    // `segmentIdsForPrincipal` use — otherwise the stored form silently
+    // depends on which client wrote it. `evaluatePortalAccess` compares by
+    // UUID as well, so an existing raw-UUID value keeps working.
     let nextSegmentIds: SegmentId[]
     if (data.allowedSegmentIds === undefined) {
       nextSegmentIds = (before.access?.allowedSegmentIds ?? []) as SegmentId[]
@@ -441,15 +456,34 @@ export const updatePortalAccessFn = createServerFn({ method: 'POST' })
       nextSegmentIds = []
     } else {
       const requested = Array.from(new Set(data.allowedSegmentIds))
+      // Canonicalize to the TypeID where possible, so a caller that sent the
+      // raw UUID is stored in the form the picker uses. An id that is neither
+      // a UUID nor a valid segment TypeID keeps its raw string, exactly as
+      // before this change: the existence check below still decides what is
+      // kept, so unknown ids are dropped as they always were.
+      const wanted = requested.map((id) => {
+        try {
+          return ensureTypeId(id, 'segment') as string
+        } catch {
+          return id
+        }
+      })
       const { db, segments: segmentsTable, inArray, isNull, and } = await import('@/lib/server/db')
       const found = await db
         .select({ id: segmentsTable.id })
         .from(segmentsTable)
-        .where(
-          and(inArray(segmentsTable.id, requested as SegmentId[]), isNull(segmentsTable.deletedAt))
-        )
+        .where(and(inArray(segmentsTable.id, wanted as SegmentId[]), isNull(segmentsTable.deletedAt)))
       const valid = new Set(found.map((r) => String(r.id)))
-      nextSegmentIds = requested.filter((id) => valid.has(id)) as SegmentId[]
+      // Two spellings of one segment both canonicalize to the same TypeID, so
+      // the de-dupe has to run after canonicalization, not before.
+      const seen = new Set<string>()
+      const kept: SegmentId[] = []
+      for (const id of wanted) {
+        if (!valid.has(id) || seen.has(id)) continue
+        seen.add(id)
+        kept.push(id as SegmentId)
+      }
+      nextSegmentIds = kept
     }
 
     const updated = await updatePortalConfig({

@@ -614,6 +614,15 @@ describe('resolvePortalAccessForRequest — segment lookup', () => {
   }
   const PRINCIPAL_RECORD = { type: 'user', role: 'user', id: 'principal_seg' }
 
+  // Real ids from the workspace that hit the incident. Each pair is ONE segment
+  // in its two spellings: the uuid stored in `segments.id`, and the TypeID the
+  // app serializes (see packages/ids/src/drizzle.ts).
+  //   All Cassandra Users — uuid 01a096eb-8890-7bb8-a104-3437a1b305e2
+  //   All User            — uuid 01a096da-4cbe-7bb8-a103-5f6a12f73dad
+  const SEGMENT_UUID = '01a096eb-8890-7bb8-a104-3437a1b305e2'
+  const SEGMENT_TYPEID = 'segment_01m2beq24gfewa211m6ygv61f2'
+  const OTHER_SEGMENT_TYPEID = 'segment_01m2bdmk5yfewa20tzd89fefdd'
+
   it('grants via segment when the user is in an allowed segment', async () => {
     mockGetSession.mockResolvedValue(SESSION)
     mockPrincipalFindFirst.mockResolvedValue(PRINCIPAL_RECORD)
@@ -634,6 +643,69 @@ describe('resolvePortalAccessForRequest — segment lookup', () => {
       access: { visibility: 'private', allowedDomains: [], allowedSegmentIds: ['seg_1'] },
     })
     mockSegmentIdsForPrincipal.mockResolvedValue(new Set(['seg_other']))
+
+    const result = await resolvePortalAccessForRequest()
+
+    expect(result.granted).toBe(false)
+    expect(result.reason).toBe('unauthorized')
+  })
+
+  /**
+   * Regression for the production incident of 2026-12-16.
+   *
+   * The allowlist held a segment's raw UUID while membership is reported as a
+   * TypeID, and the gate compared the two with `memberSet.has(id)` — plain
+   * string equality. The same segment therefore never matched, and a private
+   * portal denied every member of it while showing the access-denied card.
+   *
+   * These two ids denote ONE segment (All Cassandra Users); the test fails on
+   * the pre-fix comparison and passes once both sides are reduced to the UUID.
+   */
+  it('grants when the allowlist uses the UUID spelling of an allowed segment', async () => {
+    mockGetSession.mockResolvedValue(SESSION)
+    mockPrincipalFindFirst.mockResolvedValue(PRINCIPAL_RECORD)
+    mockGetPortalConfig.mockResolvedValue({
+      access: {
+        visibility: 'private',
+        allowedDomains: [],
+        allowedSegmentIds: [SEGMENT_UUID],
+      },
+    })
+    mockSegmentIdsForPrincipal.mockResolvedValue(new Set([SEGMENT_TYPEID]))
+
+    const result = await resolvePortalAccessForRequest()
+
+    expect(result).toEqual({ granted: true, reason: 'segment' })
+  })
+
+  it('grants when membership is reported as the UUID spelling', async () => {
+    mockGetSession.mockResolvedValue(SESSION)
+    mockPrincipalFindFirst.mockResolvedValue(PRINCIPAL_RECORD)
+    mockGetPortalConfig.mockResolvedValue({
+      access: {
+        visibility: 'private',
+        allowedDomains: [],
+        allowedSegmentIds: [SEGMENT_TYPEID],
+      },
+    })
+    mockSegmentIdsForPrincipal.mockResolvedValue(new Set([SEGMENT_UUID]))
+
+    const result = await resolvePortalAccessForRequest()
+
+    expect(result).toEqual({ granted: true, reason: 'segment' })
+  })
+
+  it('still denies a DIFFERENT segment expressed in either spelling', async () => {
+    mockGetSession.mockResolvedValue(SESSION)
+    mockPrincipalFindFirst.mockResolvedValue(PRINCIPAL_RECORD)
+    mockGetPortalConfig.mockResolvedValue({
+      access: {
+        visibility: 'private',
+        allowedDomains: [],
+        allowedSegmentIds: [SEGMENT_UUID],
+      },
+    })
+    mockSegmentIdsForPrincipal.mockResolvedValue(new Set([OTHER_SEGMENT_TYPEID]))
 
     const result = await resolvePortalAccessForRequest()
 
