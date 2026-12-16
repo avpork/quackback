@@ -1,3 +1,4 @@
+import { ensureTypeId, toUuid } from '@quackback/ids'
 import type { Role } from '@/lib/shared/roles'
 /**
  * Portal-level access evaluation.
@@ -115,6 +116,48 @@ function emailDomain(email: string | null): string | null {
   const at = email.lastIndexOf('@')
   if (at === -1) return null
   return email.slice(at + 1).toLowerCase()
+}
+
+/**
+ * Canonical comparison key for a segment id: the UUID both forms denote.
+ *
+ * A segment id reaches this gate in two forms. `allowedSegmentIds` is a jsonb
+ * text array an admin save writes as a TypeID (`segment_01m2…`), but a
+ * hand-written SQL change can write the same segment as a raw UUID
+ * (`01a096eb-…`); `segmentIdsForPrincipal` always yields the TypeID form.
+ * String equality therefore reports "not a member" for a UUID stored in the
+ * allowlist, silently denying every member of that segment — the private
+ * portal shows the access-denied screen to users who are demonstrably in the
+ * allowed segment.
+ *
+ * Both forms are reduced to the UUID, which is equal exactly when the two ids
+ * denote the same segment. An id that is neither a UUID nor a valid segment
+ * TypeID keeps its raw string: that cannot throw inside the access decision,
+ * and since the member side is always a canonical UUID (the column decoder
+ * yields `fromUuid` output) such a key cannot collide with a member, so a
+ * malformed entry can only ever deny — never grant.
+ */
+function segmentIdKey(id: string): string {
+  try {
+    return toUuid(ensureTypeId(id, 'segment'))
+  } catch {
+    return id
+  }
+}
+
+/**
+ * Whether the caller is a member of any segment in the allowlist, comparing
+ * ids by the UUID they denote rather than by their serialized spelling. See
+ * {@link segmentIdKey}.
+ */
+export function isMemberOfAnyAllowedSegment(
+  allowedSegmentIds: readonly string[],
+  memberIds: ReadonlySet<string>
+): boolean {
+  if (allowedSegmentIds.length === 0 || memberIds.size === 0) return false
+  const members = new Set<string>()
+  for (const id of memberIds) members.add(segmentIdKey(id))
+  return allowedSegmentIds.some((id) => members.has(segmentIdKey(id)))
 }
 
 // =============================================================================

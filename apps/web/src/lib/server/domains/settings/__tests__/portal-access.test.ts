@@ -4,7 +4,7 @@
  * Pure function — no DB, no mocks needed.
  */
 import { describe, it, expect } from 'vitest'
-import { evaluatePortalAccess } from '../portal-access'
+import { evaluatePortalAccess, isMemberOfAnyAllowedSegment } from '../portal-access'
 
 describe('evaluatePortalAccess — public portal', () => {
   it('always grants when visibility is public, no session', () => {
@@ -467,5 +467,61 @@ describe('evaluatePortalAccess — segment branch edge cases', () => {
       isInAllowedSegment: true,
     })
     expect(result).toEqual({ granted: true, reason: 'domain' })
+  })
+})
+
+/**
+ * Regression: the allowlist stored a segment's raw UUID while membership is
+ * reported as a TypeID, so `memberSet.has(id)` was false for every member and
+ * a private portal denied users who were demonstrably in the allowed segment.
+ *
+ * Real ids from the affected workspace:
+ *   All Cassandra Users — uuid 01a096eb-8890-7bb8-a104-3437a1b305e2
+ *                         typeid segment_01m2beq24gfewa211m6ygv61f2
+ *   All User            — uuid 01a096da-4cbe-7bb8-a103-5f6a12f73dad
+ *                         typeid segment_01m2bdmk5yfewa20tzd89fefdd
+ */
+const SEGMENT_UUID = '01a096eb-8890-7bb8-a104-3437a1b305e2'
+const SEGMENT_TYPEID = 'segment_01m2beq24gfewa211m6ygv61f2'
+const OTHER_UUID = '01a096da-4cbe-7bb8-a103-5f6a12f73dad'
+const OTHER_TYPEID = 'segment_01m2bdmk5yfewa20tzd89fefdd'
+
+describe('isMemberOfAnyAllowedSegment — id spelling must not decide access', () => {
+  it('matches a TypeID allowlist entry against a TypeID membership (the normal case)', () => {
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_TYPEID], new Set([SEGMENT_TYPEID]))).toBe(true)
+  })
+
+  it('matches a raw-UUID allowlist entry against a TypeID membership (the regression)', () => {
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_UUID], new Set([SEGMENT_TYPEID]))).toBe(true)
+  })
+
+  it('matches a TypeID allowlist entry against a raw-UUID membership', () => {
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_TYPEID], new Set([SEGMENT_UUID]))).toBe(true)
+  })
+
+  it('matches a raw-UUID allowlist entry against a raw-UUID membership', () => {
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_UUID], new Set([SEGMENT_UUID]))).toBe(true)
+  })
+
+  it('still refuses a different segment expressed in either form', () => {
+    const members = new Set([OTHER_TYPEID])
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_TYPEID], members)).toBe(false)
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_UUID], members)).toBe(false)
+    // Both forms of the same segment are one segment, not two.
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_UUID, OTHER_UUID], members)).toBe(true)
+  })
+
+  it('returns false for an empty allowlist or no memberships', () => {
+    expect(isMemberOfAnyAllowedSegment([], new Set([SEGMENT_TYPEID]))).toBe(false)
+    expect(isMemberOfAnyAllowedSegment([SEGMENT_TYPEID], new Set())).toBe(false)
+  })
+
+  it('does not throw on an unparseable entry, and never lets it grant', () => {
+    const members = new Set([SEGMENT_TYPEID])
+    expect(isMemberOfAnyAllowedSegment(['segment_not-a-real-typeid'], members)).toBe(false)
+    expect(isMemberOfAnyAllowedSegment([''], members)).toBe(false)
+    expect(isMemberOfAnyAllowedSegment(['segment_not-a-real-typeid', SEGMENT_UUID], members)).toBe(
+      true
+    )
   })
 })
